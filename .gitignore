@@ -14,6 +14,7 @@ captures/
 out/
 *.class
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 
 # Node (Marketplace JS tests)
 node_modules/

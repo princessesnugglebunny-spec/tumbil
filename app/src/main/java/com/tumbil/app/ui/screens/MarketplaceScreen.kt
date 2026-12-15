@@ -425,6 +425,7 @@ private class MarketplaceClient(
 
     private var lastBounce = ""
     private var lastBounceAt = 0L
+    private var lastAutoTestUrl = ""
     private val recentBounces = ArrayDeque<Long>()
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
@@ -499,6 +500,15 @@ private class MarketplaceClient(
         onPageReady(view, url)
         // Some Facebook pages render white until the view is invalidated.
         view.postDelayed({ view.invalidate() }, 400)
+        // Record what Marketplace actually rendered once per URL.
+        if (url.contains("/marketplace") && url != lastAutoTestUrl) {
+            lastAutoTestUrl = url
+            view.postDelayed({
+                view.evaluateJavascript(SELF_TEST_JS) { value ->
+                    PageLog.record("AUTO", value.stringResult() ?: value)
+                }
+            }, 6000)
+        }
     }
 
     /** Sends the page home. Returns false when the loop guard lets it load instead. */
@@ -690,7 +700,7 @@ private fun runSelfTest(view: WebView, scope: CoroutineScope) {
 
 /** JSON summary of the loaded page. */
 private const val SELF_TEST_JS =
-    """(function(){var t=(document.body&&document.body.innerText)||'';return JSON.stringify({url:location.href,title:document.title,text:t.length,items:document.querySelectorAll('a[href*="/marketplace/item/"]').length,hidden:[].filter.call(document.querySelectorAll('*'),function(e){return e.style&&e.style.display==='none'}).length});})()"""
+    """(function(){var t=(document.body&&document.body.innerText)||'';return JSON.stringify({url:location.href,title:document.title,text:t.length,items:document.querySelectorAll('a[href*="/marketplace/item/"]').length,hidden:[].filter.call(document.querySelectorAll('*'),function(e){return e.style&&e.style.display==='none'}).length,sample:t.slice(0,160).replace(/\s+/g,' ')});})()"""
 
 /**
  * Imports the latest visible message of each Messenger thread row.

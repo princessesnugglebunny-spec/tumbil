@@ -6,8 +6,8 @@ defer.
 
 | ID | Origin | Gap | Evidence | Treatment | Status |
 |---|---|---|---|---|---|
-| G1 | verification | APK not built (no Android SDK in the workspace; operator said not to worry about it) | `app/build.gradle.kts`; no `ANDROID_HOME` | defer | open |
-| G2 | verification | No on-device UI/agent run (no emulator: no `/dev/kvm`) | environment check | defer | open |
+| G1 | verification | APK not built locally (no Android SDK in the workspace) | GitHub Actions builds debug + release APKs | adapt | closed |
+| G2 | verification | No on-device UI/agent run locally (no emulator: no `/dev/kvm`) | CI runs emulator smoke tests and launches the release APK | adapt | partial |
 | G3 | agent runtime | Graphify memory graph, pattern learning, app intelligence and AI app chaining | `agent/*` compact runtime in `app/` | defer | open |
 | G4 | agent runtime | Skills engine and MCP client | `assets/skills/` not carried | defer | open |
 | G5 | agent runtime | Automation scheduler (WorkManager jobs) | `notify/ReminderWorker.kt` runs one daily reminder job; rule engine not carried | adapt | partial |

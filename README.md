@@ -9,12 +9,13 @@ sell it, and issue a GST invoice. A local copilot and Sniper watch the same data
 
 ## Status
 
-- `core` — domain, rules, services, agent tools, Sniper scoring, gamification. **94 JVM
+- `core` — domain, rules, services, agent tools, Sniper scoring, gamification. **175 JVM
   tests green** (JDK 21, Kotlin 2.1).
 - `app` — Compose UI (Flow design), Marketplace WebView, SQLite snapshot persistence,
   Copilot, Sniper scan, accessibility executor, floating assistant, voice in/out.
-- The APK is not built in this workspace (no Android SDK). Core logic is executed and
-  tested; the Android layer is static-reviewed. See [rebrand-gaps.md](rebrand-gaps.md).
+- APKs are built by GitHub Actions: a debug build and a minified release build (about
+  4.6 MB). The release APK is launched on an emulator before publishing. See
+  [rebrand-gaps.md](rebrand-gaps.md) for what is still deferred.
 
 ## Why it is different
 

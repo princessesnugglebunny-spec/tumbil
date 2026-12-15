@@ -20,7 +20,7 @@ class AppSmokeTest {
 
     @Test
     fun todayIsTheStartScreen() {
-        compose.onNodeWithText("Your brief", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Today").assertIsDisplayed()
         compose.onNodeWithText("MARKET").assertIsDisplayed()
     }
 

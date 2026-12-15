@@ -1,14 +1,17 @@
 package com.tumbil.app
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.fragment.app.FragmentActivity
+import com.tumbil.app.ui.AppLockGate
 import com.tumbil.app.ui.TumbilApp
 import com.tumbil.app.ui.theme.TumbilTheme
 
 /** The single activity hosting the Compose application. */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val container: AppContainer
         get() = (application as TumbilApplication).container
@@ -17,8 +20,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
             TumbilTheme {
-                TumbilApp(container)
+                AppLockGate(activity = this@MainActivity, enabled = lockEnabled) {
+                    TumbilApp(container)
+                }
             }
         }
     }

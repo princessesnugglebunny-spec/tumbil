@@ -51,6 +51,7 @@ import com.tumbil.app.AppContainer
 import com.tumbil.app.agent.AgentSettings
 import com.tumbil.app.agent.overlay.OverlayService
 import com.tumbil.app.messaging.MessagingListenerService
+import com.tumbil.app.ui.canUseAppLock
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.components.FlowTopBar
@@ -284,6 +285,29 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
 
+            SectionLabel("Security")
+            TumbilCard {
+                val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
+                val lockAvailable = canUseAppLock(context)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("App lock", modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = lockEnabled,
+                        enabled = lockAvailable,
+                        onCheckedChange = { container.deviceSettings.saveAppLockEnabled(it) },
+                    )
+                }
+                Text(
+                    if (lockAvailable) {
+                        "Asks for fingerprint, face or your device PIN when Tumbil opens."
+                    } else {
+                        "Set up a fingerprint, face or device PIN first."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             SectionLabel("Backup")
             TumbilCard {
                 Text(
@@ -291,7 +315,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Button(onClick = {
                         val directory = File(context.cacheDir, "shared").apply { mkdirs() }
                         val file = File(directory, "tumbil-backup.json")
@@ -304,8 +328,25 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         }
                         context.startActivity(Intent.createChooser(intent, "Export backup"))
                     }) { Text("Export") }
+                    OutlinedButton(onClick = {
+                        val directory = File(context.cacheDir, "shared").apply { mkdirs() }
+                        val file = File(directory, "tumbil-backup.enc")
+                        file.writeText(container.encryptedBackup.encrypt(container.backup.exportJson()))
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Export encrypted backup"))
+                    }) { Text("Export encrypted") }
                     OutlinedButton(onClick = { showImport = true }) { Text("Import") }
                 }
+                Text(
+                    "Encrypted backups use a key in this phone's Keystore, so they restore on this install only. The plain export is portable.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             SectionLabel("About")
@@ -339,7 +380,12 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
             confirmButton = {
                 TextButton(enabled = text.isNotBlank(), onClick = {
                     try {
-                        container.backup.importJson(text)
+                        val payload = if (container.encryptedBackup.isEncrypted(text)) {
+                            container.encryptedBackup.decrypt(text)
+                        } else {
+                            text
+                        }
+                        container.backup.importJson(payload)
                         showImport = false
                         scope.launch { snackbar.showSnackbar("Backup restored") }
                     } catch (error: Exception) {

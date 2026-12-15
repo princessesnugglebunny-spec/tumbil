@@ -3,6 +3,8 @@ package com.tumbil.app
 import android.content.Context
 import com.tumbil.app.agent.AgentSettings
 import com.tumbil.app.agent.LlmClient
+import com.tumbil.app.data.AndroidBackupKey
+import com.tumbil.app.data.DeviceSettings
 import com.tumbil.app.data.LocalRepositories
 import com.tumbil.app.data.SnapshotStore
 import com.tumbil.app.marketplace.MarketplacePageContext
@@ -12,6 +14,7 @@ import com.tumbil.core.agent.RuleProvider
 import com.tumbil.core.agent.ToolRegistry
 import com.tumbil.core.agent.ToolServices
 import com.tumbil.core.backup.BackupBundle
+import com.tumbil.core.backup.EncryptedBackup
 import com.tumbil.core.backup.BackupGateway
 import com.tumbil.core.backup.BackupService
 import com.tumbil.core.model.UuidIdGenerator
@@ -54,6 +57,12 @@ class AppContainer(context: Context) {
 
     /** Page open in the Marketplace WebView, for agent context. */
     val pageContext: MarketplacePageContext = MarketplacePageContext()
+
+    /** Device-local settings such as the app lock. */
+    val deviceSettings = DeviceSettings(appContext)
+
+    /** AES-GCM envelope for encrypted backup export/import. */
+    val encryptedBackup: EncryptedBackup
 
     /** Bitmap import, optimisation and storage for QA photos. */
     val photoStore: PhotoStore

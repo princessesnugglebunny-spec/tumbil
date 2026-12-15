@@ -209,7 +209,7 @@ fun TodayScreen(
                             "Agent actions waiting",
                             "${proposals.size} proposal${if (proposals.size == 1) "" else "s"} to review",
                             "Review",
-                            onCopilot,
+                            onAction = onCopilot,
                         )
                     }
                     followUps.take(2).forEach { followUp ->

@@ -114,7 +114,12 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
                     items(rows, key = { it.job.id }) { row ->
-                        JobCard(row, container, onClick = { onOpenJob(row.job.id) })
+                        JobCard(
+                            row = row,
+                            container = container,
+                            onClick = { onOpenJob(row.job.id) },
+                            modifier = Modifier.animateItem(),
+                        )
                     }
                 }
             }
@@ -151,15 +156,16 @@ private fun JobCard(
     row: JobRow,
     container: AppContainer,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onAdvance: (() -> Unit)? = null,
 ) {
     val margin = container.jobs.margin(row.job.id)
-    TumbilCard(onClick = onClick) {
+    TumbilCard(modifier = modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(row.stock.name, style = MaterialTheme.typography.titleMedium)
+                Text(row.stock.name, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "${row.stock.category.label} \u00b7 ${row.job.stage.label}",
+                    "${row.stock.category.label} \u00b7 ${row.job.passedChecks()}/${row.job.checklist.size} checks",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -205,7 +211,7 @@ private fun JobsBoard(
             val stageRows = rows.filter { it.job.stage == stage }
             Column(Modifier.width(260.dp).fillMaxHeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stage.label, style = MaterialTheme.typography.titleMedium)
+                    Text(stage.label.uppercase(), style = MaterialTheme.typography.labelSmall)
                     Spacer(Modifier.weight(1f))
                     StatusPill("${stageRows.size}")
                 }
@@ -216,6 +222,7 @@ private fun JobsBoard(
                             row = row,
                             container = container,
                             onClick = { onOpenJob(row.job.id) },
+                            modifier = Modifier.animateItem(),
                             onAdvance = {
                                 scope.launch {
                                     try {

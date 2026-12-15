@@ -43,6 +43,8 @@ import com.tumbil.core.agent.AgentFacts
 import com.tumbil.app.ui.components.SparkDot
 import com.tumbil.app.ui.components.SparkState
 import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.Stamp
+import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
@@ -175,8 +177,12 @@ fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
         }
 
         if (proposals.isNotEmpty()) {
-            TumbilCard {
-                Text("Waiting for you", style = MaterialTheme.typography.titleMedium)
+            TicketCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Waiting for you", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    Stamp("approval", rotate = 4f)
+                }
                 proposals.forEach { proposal ->
                     Text(proposal.summary, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

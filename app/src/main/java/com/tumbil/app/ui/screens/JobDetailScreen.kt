@@ -105,7 +105,11 @@ fun JobDetailScreen(
                 divider = {},
             ) {
                 tabs.forEachIndexed { index, label ->
-                    Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
+                    Tab(
+                        selected = tab == index,
+                        onClick = { tab = index },
+                        text = { Text(label.uppercase(), style = MaterialTheme.typography.labelSmall) },
+                    )
                 }
             }
             when (tab) {

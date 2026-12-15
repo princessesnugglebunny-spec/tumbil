@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,7 +32,10 @@ import com.tumbil.app.pdf.InvoicePdf
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
+import com.tumbil.app.ui.components.PerforatedDivider
+import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
@@ -53,7 +55,11 @@ fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit, onB
         ) {
             item {
                 TumbilCard {
-                    Text("BAS position", style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("BAS position", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.weight(1f))
+                        Stamp("BAS", rotate = 4f)
+                    }
                     Text(
                         "${bas.invoiceCount} issued invoice${if (bas.invoiceCount == 1) "" else "s"}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -80,7 +86,7 @@ fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit, onB
                 }
             }
             items(data.invoices.sortedByDescending { it.issuedAt }, key = { it.id }) { invoice ->
-                TumbilCard(onClick = { onOpenInvoice(invoice.id) }) {
+                TicketCard(onClick = { onOpenInvoice(invoice.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(invoice.number, style = MaterialTheme.typography.titleMedium)
@@ -130,10 +136,18 @@ fun InvoiceDetailScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         FlowTopBar(invoice.number, subtitle = invoice.status.label, onBack = onBack)
-        TumbilCard {
-            Text(invoice.buyerName, style = MaterialTheme.typography.titleMedium)
+        TicketCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(invoice.buyerName, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.weight(1f))
+                Stamp(
+                    invoice.status.label,
+                    rotate = 3f,
+                    colour = if (invoice.status == InvoiceStatus.PAID) BrandColors.Success else BrandColors.Warning,
+                )
+            }
             Text(stockName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HorizontalDivider(Modifier.padding(vertical = Space.sm))
+            PerforatedDivider(Modifier.padding(vertical = Space.sm))
             invoice.lines.forEach { line ->
                 Row {
                     Text(
@@ -144,7 +158,7 @@ fun InvoiceDetailScreen(
                     MoneyText(line.totalIncGst())
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = Space.sm))
+            PerforatedDivider(Modifier.padding(vertical = Space.sm))
             Row {
                 Text("Subtotal ex GST", modifier = Modifier.weight(1f))
                 MoneyText(split.exGst)

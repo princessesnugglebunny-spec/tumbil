@@ -30,6 +30,7 @@ import com.tumbil.core.service.KnowledgeService
 import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.PhotoService
 import com.tumbil.core.service.PricingService
+import com.tumbil.core.service.ResearchService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
 import com.tumbil.core.skills.SkillEngine
@@ -93,6 +94,7 @@ class AppContainer(context: Context) {
     val stocktake: StocktakeService
     val photos: PhotoService
     val pricing: PricingService
+    val research: ResearchService
     val listings: ListingService
     val backup: BackupService
 
@@ -132,6 +134,7 @@ class AppContainer(context: Context) {
         val ruleProvider = RuleProvider()
         photos = PhotoService(repositories.media, ids, clock)
         pricing = PricingService(repositories.stock, repositories.sales, repositories.jobs, repositories.sniper)
+        research = ResearchService(repositories.jobs, repositories.stock, repositories.knowledge, jobs)
         listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)
         tools = ToolRegistry.standard(
             ToolServices(

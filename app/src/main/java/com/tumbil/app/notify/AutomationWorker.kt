@@ -1,17 +1,26 @@
 package com.tumbil.app.notify
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.tumbil.app.AppContainer
 import com.tumbil.app.TumbilApplication
-import com.tumbil.core.model.AutomationKind
+import com.tumbil.core.model.AutomationEffect
+import com.tumbil.core.model.Job
+import com.tumbil.core.model.JobStage
 import com.tumbil.core.rules.AutomationInputs
 import com.tumbil.core.rules.AutomationRules
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.days
 
 /**
  * Runs the enabled automation rules once, records what fired, and posts one
- * notification per effect. Deposit rules also create a follow-up task.
+ * notification per effect. Deposit rules also create a follow-up task, and
+ * early-stage jobs get their research lines.
  */
 class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -33,9 +42,17 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 staffResponseMinutes = container.repositories.settings.slaPolicy().staffResponseMinutes,
             ),
         )
-        if (result.effects.isEmpty()) return Result.success()
-        container.repositories.automation.saveState(result.state)
-        result.effects.forEachIndexed { index, effect ->
+        if (result.effects.isNotEmpty()) {
+            container.repositories.automation.saveState(result.state)
+            execute(container, result.effects)
+        }
+        research(container, data.jobs)
+        return Result.success()
+    }
+
+    /** Runs effects: follow-ups for deals and one notification each. */
+    private fun execute(container: AppContainer, effects: List<AutomationEffect>) {
+        effects.forEachIndexed { index, effect ->
             if (effect.createFollowUp && effect.dealId != null) {
                 container.deals.addFollowUp(
                     title = effect.title,
@@ -52,11 +69,21 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 text = effect.body,
             )
         }
-        return Result.success()
+    }
+
+    /** Adds research lines to a few early-stage jobs that have none yet. */
+    private fun research(container: AppContainer, jobs: List<Job>) {
+        jobs.filter { it.stage == JobStage.RECEIVED || it.stage == JobStage.DIAGNOSING }
+            .filter { job -> job.checklist.none { it.label.startsWith("[research]") } }
+            .take(MAX_RESEARCH)
+            .forEach { job ->
+                runCatching { container.research.research(job.id) }
+            }
     }
 
     private companion object {
         const val NOTIFICATION_BASE = 200
+        const val MAX_RESEARCH = 3
     }
 }
 
@@ -67,21 +94,14 @@ object AutomationScheduler {
 
     /** Enqueues the periodic worker, keeping any existing schedule. */
     fun schedule(context: Context) {
-        val request = androidx.work.PeriodicWorkRequestBuilder<AutomationWorker>(
-            1,
-            java.util.concurrent.TimeUnit.DAYS,
-        )
+        val request = PeriodicWorkRequestBuilder<AutomationWorker>(1, TimeUnit.DAYS)
             .setConstraints(
-                androidx.work.Constraints.Builder()
+                Constraints.Builder()
                     .setRequiresBatteryNotLow(true)
                     .build(),
             )
             .build()
-        androidx.work.WorkManager.getInstance(context)
-            .enqueueUniquePeriodicWork(
-                WORK_NAME,
-                androidx.work.ExistingPeriodicWorkPolicy.KEEP,
-                request,
-            )
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 }

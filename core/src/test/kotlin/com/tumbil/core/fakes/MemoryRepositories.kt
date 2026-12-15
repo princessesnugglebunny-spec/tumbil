@@ -191,6 +191,9 @@ class MemoryAgentRepository : AgentRepository {
     override fun saveProposal(proposal: ActionProposal) = proposals.put(proposal)
     override fun memory(): List<MemoryFact> = memory.values()
     override fun saveMemory(fact: MemoryFact) = memory.put(fact)
+    override fun deleteMemory(key: String) {
+        memory.remove(key)
+    }
     override fun autonomy(): AutonomySettings = autonomy
     override fun saveAutonomy(settings: AutonomySettings) {
         autonomy = settings

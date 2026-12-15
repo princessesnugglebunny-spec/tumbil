@@ -146,6 +146,11 @@ class AgentService(
     /** Returns remembered facts sorted by key. */
     fun memory(): List<MemoryFact> = agent.memory().sortedBy { it.key }
 
+    /** Forgets a remembered fact. */
+    fun forget(key: String) {
+        agent.deleteMemory(key)
+    }
+
     /** Builds the morning brief lines from current state. */
     fun brief(inputs: BriefInputs): List<String> {
         val kpis = inputs.kpis

@@ -4,6 +4,7 @@ import com.tumbil.core.backup.BackupBundle
 import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.KnowledgeHit
+import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.MoneyRules
 import com.tumbil.core.service.DashboardKpis
@@ -30,6 +31,7 @@ object AgentSnapshot {
         data: BackupBundle,
         kpis: DashboardKpis,
         knowledge: List<KnowledgeHit> = emptyList(),
+        memory: List<MemoryFact> = emptyList(),
         marketplaceUrl: String? = null,
         marketplaceText: String? = null,
         limit: Int = 8,
@@ -107,6 +109,10 @@ object AgentSnapshot {
             sections += "KNOWLEDGE:\n" + knowledge.joinToString("\n") {
                 "- ${it.documentTitle}: ${it.text.take(160)}"
             }
+        }
+
+        if (memory.isNotEmpty()) {
+            sections += "MEMORY:\n" + memory.take(10).joinToString("\n") { "- ${it.key}: ${it.value}" }
         }
 
         if (!marketplaceUrl.isNullOrBlank()) {

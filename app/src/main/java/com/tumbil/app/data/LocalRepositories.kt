@@ -214,6 +214,8 @@ class LocalMediaRepository(private val workspace: WorkspaceState) : MediaReposit
     override fun memory(): List<MemoryFact> = workspace.data.value.memory
     override fun saveMemory(fact: MemoryFact) =
         workspace.update { it.copy(memory = it.memory.filterNot { row -> row.key == fact.key } + fact) }
+    override fun deleteMemory(key: String) =
+        workspace.update { it.copy(memory = it.memory.filterNot { row -> row.key == key }) }
     override fun autonomy(): AutonomySettings = workspace.data.value.autonomy
     override fun saveAutonomy(settings: AutonomySettings) =
         workspace.update { it.copy(autonomy = settings) }

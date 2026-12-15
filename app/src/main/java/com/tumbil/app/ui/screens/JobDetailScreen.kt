@@ -217,6 +217,36 @@ private fun JobOverviewTab(
         }
 
         TumbilCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Research", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Safety lines and matching notes from your knowledge base.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = {
+                    runCatching { container.research.research(job.id) }
+                        .onSuccess { result ->
+                            scope.launch {
+                                snackbar.showSnackbar(
+                                    if (result.added.isEmpty()) {
+                                        "Nothing new to add"
+                                    } else {
+                                        "${result.added.size} research items added"
+                                    },
+                                )
+                            }
+                        }
+                        .onFailure { error ->
+                            scope.launch { snackbar.showSnackbar(error.message ?: "Research failed") }
+                        }
+                }) { Text("Research") }
+            }
+        }
+
+        TumbilCard {
             Text("Compliance (advisory)", style = MaterialTheme.typography.titleMedium)
             Text(
                 "These are recorded as advice and never block a listing.",

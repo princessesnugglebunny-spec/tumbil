@@ -5,6 +5,7 @@ import com.tumbil.core.model.Quest
 import com.tumbil.core.model.QuestPeriod
 import com.tumbil.core.model.XpEvent
 import com.tumbil.core.model.XpEventType
+import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -63,5 +64,41 @@ class GamifyRulesTest {
         assertTrue(first.any { it.id == "first-sale" })
         val again = GamifyRules.badgesFor(listOf(sale), 1, level, first, Fixtures.at)
         assertEquals(emptyList<Any>(), again)
+    }
+
+    @Test
+    fun `ten sales earn both sale badges`() {
+        val events = (1..10).map { XpEvent("e$it", XpEventType.SALE_COMPLETED, at = Fixtures.at) }
+        val badges = GamifyRules.badgesFor(events, 1, GamifyRules.levelFor(0), emptyList(), Fixtures.at)
+        assertTrue(badges.any { it.id == "first-sale" })
+        assertTrue(badges.any { it.id == "ten-sales" })
+    }
+
+    @Test
+    fun `recap counts only the last seven days`() {
+        val today = LocalDate(2026, 12, 15)
+        val events = listOf(
+            XpEvent("e1", XpEventType.SALE_COMPLETED, at = Instant.parse("2026-12-15T01:00:00Z")),
+            XpEvent("e2", XpEventType.STOCK_ADDED, at = Instant.parse("2026-12-14T01:00:00Z")),
+            XpEvent("e3", XpEventType.SALE_COMPLETED, at = Instant.parse("2026-12-10T01:00:00Z")),
+            XpEvent("e4", XpEventType.STOCK_ADDED, at = Instant.parse("2026-12-01T01:00:00Z")),
+        )
+        val recap = GamifyRules.recap(events, today)
+        assertEquals(60, recap.totalXp)
+        assertEquals(3, recap.activeDays)
+        assertEquals(XpEventType.SALE_COMPLETED, recap.topAction)
+        assertEquals(7, recap.byDay.size)
+        assertEquals(today, recap.byDay.last().day)
+    }
+
+    @Test
+    fun `daily quests rotate through the whole pool`() {
+        val days = (0..9).map { offset -> LocalDate(2026, 12, 1 + offset) }
+        val seen = days
+            .flatMap { day -> GamifyRules.questsFor(day).filter { it.period == QuestPeriod.DAILY } }
+            .map { it.eventType }
+            .toSet()
+        assertEquals(5, seen.size)
+        assertEquals(GamifyRules.questsFor(days.first()), GamifyRules.questsFor(days.first()))
     }
 }

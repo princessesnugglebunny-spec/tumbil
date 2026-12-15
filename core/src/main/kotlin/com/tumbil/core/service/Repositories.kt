@@ -213,6 +213,9 @@ interface AgentRepository {
     /** Inserts or replaces [fact]. */
     fun saveMemory(fact: MemoryFact)
 
+    /** Removes the fact with [key]. */
+    fun deleteMemory(key: String)
+
     /** Returns the autonomy switches. */
     fun autonomy(): AutonomySettings
 

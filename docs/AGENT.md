@@ -77,5 +77,19 @@ optional and degrade to typing.
 
 ## Memory
 
-Remembered facts (`AgentRepository.memory`), agent runs (`AgentRun`) and proposals are kept
-in the workspace and included in backups. A full memory graph is a documented gap.
+Remembered facts (`AgentRepository.memory`) are editable in Settings, included in every
+LLM question through `AgentSnapshot`, and kept in the workspace and its backups. Agent
+runs and proposals are audited the same way. A full memory graph is a documented gap.
+
+## Skills
+
+`SkillEngine` matches a command against bundled trigger phrases (`call *`, `text * to *`,
+`set alarm for *` …). A match fills variables from the wildcards. When no LLM is
+configured, the matched skill's action template runs directly, with a confirmation per
+risky step; when one is, the skill is appended to the prompt as a concrete plan.
+
+## Research
+
+`ResearchService` adds `[research]` checklist lines from category safety rules (electrical
+tag, gas licence, recall check, rating label) and matching knowledge-base notes. It runs on
+demand from a job and automatically for early-stage jobs in the daily worker.

@@ -8,6 +8,7 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.InvoiceLine
 import com.tumbil.core.model.KnowledgeHit
 import com.tumbil.core.model.Message
+import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.MessageDirection
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.SniperMatch
@@ -75,6 +76,17 @@ class AgentSnapshotTest {
         assertTrue(text.contains("Westinghouse fridge"))
         assertTrue(text.contains("KNOWLEDGE:"))
         assertTrue(text.contains("Washer notes"))
+    }
+
+    @Test
+    fun `memory is included`() {
+        val text = AgentSnapshot.build(
+            bundle(),
+            kpis(),
+            memory = listOf(MemoryFact("labor_rate", "30", Fixtures.at)),
+        )
+        assertTrue(text.contains("MEMORY:"))
+        assertTrue(text.contains("labor_rate: 30"))
     }
 
     @Test

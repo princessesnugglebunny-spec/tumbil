@@ -11,11 +11,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,6 +63,18 @@ fun TumbilApp(container: AppContainer) {
     val route = backStackEntry?.destination?.route
     var copilotOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val data by container.repositories.data.collectAsState()
+    val xpSnackbar = remember { SnackbarHostState() }
+    var seenEvents by remember { mutableStateOf(data.xpEvents.size) }
+
+    LaunchedEffect(data.xpEvents.size) {
+        val size = data.xpEvents.size
+        if (size > seenEvents) {
+            seenEvents = size
+            val event = data.xpEvents.last()
+            xpSnackbar.showSnackbar("+${event.type.xp} XP \u00b7 ${event.type.label}")
+        }
+    }
     val destinations = listOf(
         BottomDestination(Routes.TODAY, "Today", Icons.Outlined.WbSunny),
         BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
@@ -67,6 +84,7 @@ fun TumbilApp(container: AppContainer) {
     )
 
     Scaffold(
+        snackbarHost = { SnackbarHost(xpSnackbar) },
         bottomBar = {
             if (route in Routes.root) {
                 TumbilBottomBar(

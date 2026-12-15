@@ -85,6 +85,7 @@ fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
                     data = data,
                     kpis = container.dashboard.kpis(),
                     knowledge = container.knowledge.search(trimmed, limit = 2),
+                    memory = container.agent.memory(),
                     marketplaceUrl = container.pageContext.url(),
                     marketplaceText = container.pageContext.text(),
                 )

@@ -143,6 +143,57 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 )
             }
 
+            SectionLabel("Agent memory")
+            TumbilCard {
+                val facts = data.memory
+                if (facts.isEmpty()) {
+                    Text(
+                        "Nothing remembered yet. Facts added here go into every agent question.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                facts.forEach { fact ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(fact.key, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                fact.value,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = { container.agent.forget(fact.key) }) { Text("Forget") }
+                    }
+                }
+                var factKey by rememberSaveable { mutableStateOf("") }
+                var factValue by rememberSaveable { mutableStateOf("") }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(
+                        value = factKey,
+                        onValueChange = { factKey = it },
+                        label = { Text("Key") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = factValue,
+                        onValueChange = { factValue = it },
+                        label = { Text("Value") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Button(
+                    enabled = factKey.isNotBlank() && factValue.isNotBlank(),
+                    onClick = {
+                        container.agent.remember(factKey.trim(), factValue.trim())
+                        factKey = ""
+                        factValue = ""
+                    },
+                ) { Text("Remember") }
+            }
+
             SectionLabel("Autonomy")
             TumbilCard {
                 Text(

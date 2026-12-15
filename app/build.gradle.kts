@@ -37,9 +37,32 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 
+    signingConfigs {
+        create("stable") {
+            val encoded = System.getenv("TUMBIL_KEYSTORE_B64")
+            if (!encoded.isNullOrBlank()) {
+                val keystore = layout.buildDirectory.file("keystore/tumbil.jks").get().asFile
+                keystore.parentFile?.mkdirs()
+                keystore.writeBytes(java.util.Base64.getDecoder().decode(encoded))
+                storeFile = keystore
+                storePassword = System.getenv("TUMBIL_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TUMBIL_KEY_ALIAS") ?: "tumbil"
+                keyPassword = System.getenv("TUMBIL_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (!System.getenv("TUMBIL_KEYSTORE_B64").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
+        }
         release {
             isMinifyEnabled = true
+            if (!System.getenv("TUMBIL_KEYSTORE_B64").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

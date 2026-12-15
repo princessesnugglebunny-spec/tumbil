@@ -104,7 +104,13 @@ fun TumbilApp(container: AppContainer) {
                     onCopilot = { copilotOpen = true },
                 )
             }
-            composable(Routes.MARKETPLACE) { MarketplaceScreen(container) }
+            composable(Routes.MARKETPLACE) {
+                MarketplaceScreen(
+                    container = container,
+                    onCopilot = { copilotOpen = true },
+                    onOpenInbox = { nav.navigate(Routes.INBOX) },
+                )
+            }
             composable(Routes.JOBS) {
                 JobsScreen(container, onOpenJob = { nav.navigate(Routes.job(it)) })
             }

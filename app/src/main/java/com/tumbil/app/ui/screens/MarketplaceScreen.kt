@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,8 +34,10 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -94,7 +98,11 @@ import org.json.JSONTokener
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun MarketplaceScreen(container: AppContainer) {
+fun MarketplaceScreen(
+    container: AppContainer,
+    onCopilot: () -> Unit = {},
+    onOpenInbox: () -> Unit = {},
+) {
     val context = LocalContext.current
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
@@ -107,6 +115,7 @@ fun MarketplaceScreen(container: AppContainer) {
     var pendingPublish by remember { mutableStateOf<ListingDraft?>(null) }
     var showLog by remember { mutableStateOf(false) }
     var cleanups by remember { mutableStateOf(true) }
+    var currentPath by remember { mutableStateOf("") }
     var desktop by remember { mutableStateOf(false) }
     var mobileUa by remember { mutableStateOf("") }
     val rootUntil = remember { AtomicLong(0L) }
@@ -255,6 +264,15 @@ fun MarketplaceScreen(container: AppContainer) {
                     }
                 },
             )
+            MarketplaceContextRail(
+                path = currentPath,
+                onImport = { importListing(webView, scripts, container, scope, snackbar) },
+                onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
+                onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
+                onFillDraft = { showDrafts = true },
+                onCopilot = onCopilot,
+                onInbox = onOpenInbox,
+            )
             val error = loadError
             if (error != null) {
                 Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
@@ -300,7 +318,9 @@ fun MarketplaceScreen(container: AppContainer) {
                             policy = policy,
                             rootUntil = rootUntil,
                             scripts = scripts,
+                            onUrlChanged = { url -> currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath },
                             onPageReady = { view, url ->
+                                currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath
                                 injectPageScripts(view, url, scripts, container, cleanups)
                                 val draft = pendingPublish
                                 if (draft != null && url.contains("/marketplace/create")) {
@@ -419,6 +439,7 @@ private class MarketplaceClient(
     private val policy: MarketplacePolicy,
     private val rootUntil: AtomicLong,
     private val scripts: Map<String, String>,
+    private val onUrlChanged: (String) -> Unit,
     private val onPageReady: (WebView, String) -> Unit,
     private val onError: (String) -> Unit,
 ) : WebViewClient() {
@@ -431,6 +452,7 @@ private class MarketplaceClient(
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
         PageLog.record("START", url)
+        onUrlChanged(url)
         val uri = url.toUriOrNull() ?: return
         if (!policy.isFacebookHost(uri) || policy.loginRedirect(uri) != null) return
         if (!policy.isAllowed(uri)) bounce(view, url)
@@ -455,6 +477,7 @@ private class MarketplaceClient(
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
         PageLog.record("ADDR", url)
+        onUrlChanged(url)
         val uri = url.toUriOrNull() ?: return
         if (!policy.isFacebookHost(uri)) return
         policy.loginRedirect(uri)?.let { target ->
@@ -553,6 +576,47 @@ private fun applyClientHints(webView: WebView, mobile: Boolean) {
         .setMobile(mobile)
         .build()
     WebSettingsCompat.setUserAgentMetadata(webView.settings, metadata)
+}
+
+/** Context actions for whatever Marketplace page is open. */
+@Composable
+private fun MarketplaceContextRail(
+    path: String,
+    onImport: () -> Unit,
+    onScan: () -> Unit,
+    onSync: () -> Unit,
+    onFillDraft: () -> Unit,
+    onCopilot: () -> Unit,
+    onInbox: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Space.lg, vertical = Space.sm),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        when {
+            path.startsWith("/marketplace/create") -> {
+                AssistChip(onClick = onFillDraft, label = { Text("Fill from draft") })
+                AssistChip(onClick = onCopilot, label = { Text("Ask") })
+            }
+            path.startsWith("/marketplace/item") -> {
+                AssistChip(onClick = onImport, label = { Text("Import") })
+                AssistChip(onClick = onCopilot, label = { Text("Ask") })
+            }
+            path.startsWith("/marketplace") -> {
+                AssistChip(onClick = onScan, label = { Text("Scan results") })
+                AssistChip(onClick = onCopilot, label = { Text("Ask") })
+            }
+            path.startsWith("/messages") || path.startsWith("/messenger") -> {
+                AssistChip(onClick = onSync, label = { Text("Sync chats") })
+                AssistChip(onClick = onInbox, label = { Text("Open inbox") })
+            }
+            else -> AssistChip(onClick = onCopilot, label = { Text("Ask Tumbil") })
+        }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
 }
 
 /** Reads the bundled page-fix scripts once. */

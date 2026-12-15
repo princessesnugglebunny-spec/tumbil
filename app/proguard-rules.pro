@@ -13,3 +13,6 @@
 -keepclassmembers class com.tumbil.app.marketplace.** {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Tink (via security-crypto) references compile-only errorprone annotations.
+-dontwarn com.google.errorprone.annotations.**

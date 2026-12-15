@@ -90,7 +90,13 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon
+            ./gradlew :app:assembleRelease --no-daemon
+            adb install -r app/build/outputs/apk/release/app-release.apk
+            adb shell am start -W -n com.tumbil.app/.MainActivity
+            sleep 8
+            test -n "$(adb shell pidof com.tumbil.app)"
         env:
           TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}
           TUMBIL_KEYSTORE_PASSWORD: ${{ secrets.TUMBIL_KEYSTORE_PASSWORD }}

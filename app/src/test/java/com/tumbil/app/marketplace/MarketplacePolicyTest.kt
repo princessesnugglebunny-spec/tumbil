@@ -84,4 +84,20 @@ class MarketplacePolicyTest {
         val uri = URI("https://m.facebook.com/?next=https%3A%2F%2Fm.facebook.com%2Fmarketplace%2F&other=1")
         assertEquals("https%3A%2F%2Fm.facebook.com%2Fmarketplace%2F", policy().queryParameter(uri, "next"))
     }
+
+    @Test
+    fun `login interstitial is redirected twice then allowed`() {
+        val uri = URI("https://m.facebook.com/unified/login_via/app/?next=https%3A%2F%2Fm.facebook.com%2Fmarketplace%2F")
+        val policy = policy()
+        assertEquals(
+            "https://m.facebook.com/?next=https%3A%2F%2Fm.facebook.com%2Fmarketplace%2F",
+            policy.loginRedirect(uri),
+        )
+        assertEquals(
+            "https://m.facebook.com/login/?next=https%3A%2F%2Fm.facebook.com%2Fmarketplace%2F",
+            policy.loginRedirect(uri),
+        )
+        assertEquals(null, policy.loginRedirect(uri))
+        assertEquals(null, policy.loginRedirect(URI("https://m.facebook.com/marketplace/")))
+    }
 }

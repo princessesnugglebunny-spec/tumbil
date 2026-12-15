@@ -1,10 +1,16 @@
 package com.tumbil.app
 
 import android.app.Application
+import com.tumbil.app.notify.ReminderScheduler
 
-/** Owns the single [AppContainer] for the process. */
+/** Owns the single [AppContainer] for the process and schedules daily reminders. */
 class TumbilApplication : Application() {
 
     /** Lazily built dependency container. */
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        ReminderScheduler.schedule(this)
+    }
 }

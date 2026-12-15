@@ -44,7 +44,9 @@ import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.BriefInputs
 import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.DeliveryStatus
+import com.tumbil.core.model.ReminderKind
 import com.tumbil.core.model.ProposalStatus
+import com.tumbil.core.rules.ReminderRules
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -80,6 +82,14 @@ fun TodayScreen(
     val gamify = remember(data) { container.gamify.state() }
     val level = remember(data) { container.gamify.level() }
     val recent = data.stock.sortedByDescending { it.createdAt }.take(3)
+    val reminders = remember(data) {
+        ReminderRules.due(
+            now = container.clock.now(),
+            followUps = data.followUps,
+            deliveries = data.deliveries,
+            warranties = data.warranties,
+        )
+    }
     var showAddStock by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
@@ -218,6 +228,27 @@ fun TodayScreen(
                             actionLabel = "Open",
                             onAction = { onOpen(Routes.DEALS) },
                         )
+                    }
+                }
+            }
+        }
+
+        if (reminders.isNotEmpty()) {
+            item {
+                TumbilCard {
+                    SectionTitle("Reminders")
+                    reminders.take(4).forEach { reminder ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(reminder.title, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    reminder.detail,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            StatusPill(reminder.kind.label, if (reminder.kind == ReminderKind.WARRANTY) BrandColors.Warning else BrandColors.Petrol)
+                        }
                     }
                 }
             }

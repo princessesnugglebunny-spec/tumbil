@@ -16,11 +16,16 @@ class MarketplacePolicy(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
 
+    private val loginRedirects = ArrayDeque<Long>()
+
     /** Returns true when [uri] belongs to Facebook or one of its short-link/CDN hosts. */
     fun isFacebookHost(uri: URI): Boolean {
         val host = uri.host?.lowercase() ?: return false
         return FACEBOOK_HOSTS.any { host == it || host.endsWith(".$it") }
     }
+
+    /** Returns true when the WebView has a Facebook session cookie. */
+    fun isLoggedIn(): Boolean = loggedIn()
 
     /** Returns true when [uri] may load inside the WebView. */
     fun isAllowed(uri: URI): Boolean {
@@ -34,6 +39,30 @@ class MarketplacePolicy(
         if (allowMessages && MESSAGE_PREFIXES.any { path.startsWith(it) }) return true
         val host = uri.host?.lowercase().orEmpty()
         return !host.endsWith("facebook.com") && !host.endsWith("fb.com")
+    }
+
+    /**
+     * Returns a login URL to use instead of Facebook's app-handoff interstitial.
+     *
+     * The interstitial is an empty shell in a WebView, so the first attempt goes
+     * to the logged-out home page with `next`, the second to the login form, and
+     * a third visit within 15 seconds is allowed to load as-is. Returns null when
+     * the URL is not the interstitial or the attempts are exhausted.
+     */
+    fun loginRedirect(uri: URI): String? {
+        if (!uri.path.orEmpty().startsWith("/unified/login_via")) return null
+        val current = now()
+        while (loginRedirects.isNotEmpty() && current - loginRedirects.first() > 15_000) {
+            loginRedirects.removeFirst()
+        }
+        if (loginRedirects.size >= 2) return null
+        loginRedirects.addLast(current)
+        val next = queryParameter(uri, "next") ?: HOME
+        return if (loginRedirects.size == 1) {
+            "https://m.facebook.com/?next=$next"
+        } else {
+            "https://m.facebook.com/login/?next=$next"
+        }
     }
 
     /** Returns the value of query parameter [name], or null. */

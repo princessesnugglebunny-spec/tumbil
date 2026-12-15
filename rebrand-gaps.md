@@ -10,7 +10,7 @@ defer.
 | G2 | verification | No on-device UI/agent run (no emulator: no `/dev/kvm`) | environment check | defer | open |
 | G3 | agent runtime | Graphify memory graph, pattern learning, app intelligence and AI app chaining | `agent/*` compact runtime in `app/` | defer | open |
 | G4 | agent runtime | Skills engine and MCP client | `assets/skills/` not carried | defer | open |
-| G5 | agent runtime | Automation scheduler (WorkManager jobs) | `agent/overlay/OverlayService.kt` is the only service | defer | open |
+| G5 | agent runtime | Automation scheduler (WorkManager jobs) | `notify/ReminderWorker.kt` runs one daily reminder job; rule engine not carried | adapt | partial |
 | G6 | agent runtime | Screen-watch mode and notification listener | not present | defer | open |
 | G7 | agent runtime | OCR (ML Kit); screen text comes from the accessibility tree | `agent/accessibility/ScreenReader.kt` | adapt | open |
 | G8 | agent runtime | Local llama.cpp model downloader | not present | defer | open |
@@ -23,7 +23,7 @@ defer.
 | G15 | CRM domain | Embeddings/vector store | token-overlap search (`core/service/KnowledgeService.kt`) | defer | open |
 | G16 | CRM domain | Postgres/Docker/PWA/Tailscale/multi-user auth | on-device snapshot store (`app/data/`) | decline | closed |
 | G17 | CRM domain | Server REST API (272 routes) | in-process services (`core/service/`) | decline | closed |
-| G18 | Marketplace shell | Client-hint spoofing (Sec-CH-UA metadata) | `MarketplacePolicy` + WebView setup | defer | open |
+| G18 | Marketplace shell | Client-hint spoofing (Sec-CH-UA metadata) | `MarketplaceScreen.applyClientHints` | adopt | closed |
 | G19 | Marketplace shell | Debug event strip and scroll-performance report | not present | decline | closed |
 
 ## Rules

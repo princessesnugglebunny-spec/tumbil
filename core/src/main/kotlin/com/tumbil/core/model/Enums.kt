@@ -147,6 +147,7 @@ enum class XpEventType(val xp: Int, val label: String) {
     INVOICE_ISSUED(10, "Invoice issued"),
     SNIPER_MATCH(3, "Sniper match"),
     AGENT_APPROVAL(2, "Agent action approved"),
+    ONBOARDING_COMPLETED(20, "First run completed"),
 }
 
 /** Cadence of a gamification quest. */

@@ -1,5 +1,6 @@
 package com.tumbil.app
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,16 +9,23 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.Description
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 
 /** Device smoke tests: the app starts and the stock flow works end to end. */
 @RunWith(AndroidJUnit4::class)
 class AppSmokeTest {
 
+    private val compose = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val chain: TestRule = RuleChain.outerRule(OnboardingSeenRule()).around(compose)
 
     @Test
     fun todayIsTheStartScreen() {
@@ -33,8 +41,8 @@ class AppSmokeTest {
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText(name).performClick()
-        compose.onNodeWithText("Overview").assertIsDisplayed()
-        compose.onNodeWithText("Checklist").assertIsDisplayed()
+        compose.onNodeWithText("OVERVIEW").assertIsDisplayed()
+        compose.onNodeWithText("CHECKLIST").assertIsDisplayed()
     }
 
     @Test
@@ -54,5 +62,19 @@ class AppSmokeTest {
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText(name).assertIsDisplayed()
+    }
+}
+
+/** Marks the first-run tour as seen before the activity launches. */
+class OnboardingSeenRule(private val seen: Boolean = true) : TestRule {
+    override fun apply(base: Statement, description: Description): Statement = object : Statement() {
+        override fun evaluate() {
+            InstrumentationRegistry.getInstrumentation().targetContext
+                .getSharedPreferences("tumbil_device", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("onboarding_seen", seen)
+                .commit()
+            base.evaluate()
+        }
     }
 }

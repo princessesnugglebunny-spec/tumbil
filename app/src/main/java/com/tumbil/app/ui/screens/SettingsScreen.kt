@@ -358,6 +358,9 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text("Version 1.0.0", style = MaterialTheme.typography.labelSmall)
+                TextButton(onClick = { container.deviceSettings.saveOnboardingSeen(false) }) {
+                    Text("Replay tutorial")
+                }
             }
             Spacer(Modifier.padding(bottom = Space.xxl))
         }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentActivity
 import com.tumbil.app.ui.AppLockGate
+import com.tumbil.app.ui.onboarding.OnboardingScreen
 import com.tumbil.app.ui.TumbilApp
 import com.tumbil.app.ui.theme.TumbilTheme
 
@@ -21,9 +22,14 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         setContent {
             val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
+            val onboardingSeen by container.deviceSettings.onboardingSeen.collectAsState()
             TumbilTheme {
                 AppLockGate(activity = this@MainActivity, enabled = lockEnabled) {
-                    TumbilApp(container)
+                    if (onboardingSeen) {
+                        TumbilApp(container)
+                    } else {
+                        OnboardingScreen(container)
+                    }
                 }
             }
         }

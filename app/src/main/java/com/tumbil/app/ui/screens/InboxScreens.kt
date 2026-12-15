@@ -58,6 +58,7 @@ import com.tumbil.core.model.MessageDirection
 import kotlinx.coroutines.launch
 
 /** Thread colour for a conversation status. */
+@Composable
 private fun threadColour(status: ConversationStatus): Color = when (status) {
     ConversationStatus.OPEN -> BrandColors.Petrol
     ConversationStatus.WAITING_STAFF -> BrandColors.Warning

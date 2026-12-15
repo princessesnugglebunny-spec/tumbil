@@ -306,8 +306,8 @@ fun ActionRow(
     title: String,
     subtitle: String,
     actionLabel: String,
-    onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    onAction: () -> Unit,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = Space.xs),

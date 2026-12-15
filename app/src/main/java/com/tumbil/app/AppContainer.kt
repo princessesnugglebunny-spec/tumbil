@@ -2,6 +2,7 @@ package com.tumbil.app
 
 import android.content.Context
 import com.tumbil.app.agent.AgentSettings
+import com.tumbil.app.agent.SkillCatalog
 import com.tumbil.app.agent.LlmClient
 import com.tumbil.app.data.AndroidBackupKey
 import com.tumbil.app.data.DeviceSettings
@@ -31,6 +32,7 @@ import com.tumbil.core.service.PhotoService
 import com.tumbil.core.service.PricingService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
+import com.tumbil.core.skills.SkillEngine
 import com.tumbil.core.service.StocktakeService
 import com.tumbil.core.support.SystemTimeSource
 import com.tumbil.core.support.TimeSource
@@ -67,6 +69,9 @@ class AppContainer(context: Context) {
     /** Bitmap import, optimisation and storage for QA photos. */
     val photoStore: PhotoStore
 
+    /** Bundled phone skills matched against commands. */
+    val skills: SkillEngine
+
     /** CRM agent with tool proposals and approvals. */
     val agent: AgentService
 
@@ -97,6 +102,7 @@ class AppContainer(context: Context) {
         agentSettings = AgentSettings(appContext)
         llm = LlmClient(agentSettings)
         photoStore = PhotoStore(appContext)
+        skills = SkillCatalog(appContext).load()
         encryptedBackup = EncryptedBackup(AndroidBackupKey())
         gamify = GamifyService(repositories.gamify, ids, clock)
         stock = StockService(repositories.stock, repositories.jobs, ids, clock, gamify)

@@ -4,16 +4,22 @@ import android.content.Context
 import com.tumbil.app.agent.accessibility.ActionExecutor
 import com.tumbil.app.agent.accessibility.ScreenReader
 import com.tumbil.app.agent.accessibility.TumbilAccessibilityService
+import com.tumbil.core.skills.SkillEngine
+import com.tumbil.core.skills.SkillMatch
+import com.tumbil.core.skills.fillVariables
 
 /**
- * Plans and executes a phone-control task with the configured LLM.
+ * Plans and executes a phone-control task.
  *
- * Every risky step is confirmed by [confirm] before it runs. The engine stops
- * at the first failure and reports what happened.
+ * A matching skill can run on its own (with confirmations) or give the model a
+ * concrete plan. With a model configured, the plan is generated from the
+ * command, the screen and the matched skill; without one, a matched skill is
+ * executed directly.
  */
 class AgentEngine(
     private val context: Context,
     private val llm: LlmClient,
+    private val skills: SkillEngine? = null,
     private val confirm: suspend (String) -> Boolean,
 ) {
 
@@ -21,14 +27,29 @@ class AgentEngine(
     suspend fun run(command: String, onState: (String) -> Unit): Result<String> {
         val service = TumbilAccessibilityService.current()
             ?: return Result.failure(IllegalStateException("Turn on the Tumbil accessibility service first"))
-        if (!llm.isConfigured()) {
-            return Result.failure(IllegalStateException("Add an LLM provider in Settings first"))
-        }
-        val reader = ScreenReader(service)
         val executor = ActionExecutor(service, context)
+        val skillEngine = skills
+        val skillMatch = skillEngine?.find(command)
+
+        if (!llm.isConfigured()) {
+            return if (skillMatch == null) {
+                Result.failure(IllegalStateException("Add an LLM provider in Settings first"))
+            } else {
+                runSkill(executor, skillMatch, onState)
+            }
+        }
+
+        val reader = ScreenReader(service)
         val screen = reader.screenText().take(4000)
         onState("Thinking\u2026")
-        val response = llm.complete(SYSTEM_PROMPT, "COMMAND: $command\n\nCURRENT SCREEN:\n$screen")
+        val userMessage = buildString {
+            append("COMMAND: $command\n\nCURRENT SCREEN:\n$screen")
+            if (skillMatch != null && skillEngine != null) {
+                append("\n\nMATCHED SKILL\n")
+                append(skillEngine.context(skillMatch))
+            }
+        }
+        val response = llm.complete(SYSTEM_PROMPT, userMessage)
             .getOrElse { return Result.failure(it) }
         val actions = runCatching { ActionPlanParser.parse(response) }
             .getOrElse { return Result.failure(it) }
@@ -45,6 +66,38 @@ class AgentEngine(
             if (!result.ok) return Result.failure(IllegalStateException(result.message))
         }
         return Result.success("Done")
+    }
+
+    /** Executes a matched skill's action template with confirmations. */
+    private suspend fun runSkill(
+        executor: ActionExecutor,
+        match: SkillMatch,
+        onState: (String) -> Unit,
+    ): Result<String> {
+        val actions = match.skill.actionTemplate.map { action ->
+            AgentAction(
+                action = action.action,
+                text = action.text?.let { fillVariables(it, match.variables) },
+                value = action.value?.let { fillVariables(it, match.variables) },
+                packageName = action.packageName,
+                label = action.label,
+                timeoutMs = action.timeoutMs ?: 3000,
+            )
+        }
+        if (actions.isEmpty()) {
+            return Result.failure(IllegalStateException("${match.skill.name} has no actions"))
+        }
+        for ((index, action) in actions.withIndex()) {
+            if (action.isRisky() &&
+                !confirm("${match.skill.name}, step ${index + 1}: ${action.describe()}. Allow?")
+            ) {
+                return Result.failure(IllegalStateException("Stopped by you"))
+            }
+            onState("${match.skill.name}: ${action.describe()}")
+            val result = executor.execute(action)
+            if (!result.ok) return Result.failure(IllegalStateException(result.message))
+        }
+        return Result.success(match.skill.successVerification.ifBlank { "Done" })
     }
 
     private companion object {

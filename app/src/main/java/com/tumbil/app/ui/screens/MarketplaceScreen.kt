@@ -69,6 +69,7 @@ import androidx.webkit.WebViewFeature
 import com.tumbil.app.AppContainer
 import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.MarketplacePolicy
+import com.tumbil.app.marketplace.TumbilBridge
 import com.tumbil.app.marketplace.PageLog
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.SparkButton
@@ -122,6 +123,7 @@ fun MarketplaceScreen(
     var desktop by remember { mutableStateOf(false) }
     var mobileUa by remember { mutableStateOf("") }
     var fallbackTried by remember { mutableStateOf(false) }
+    var bridgeRequest by remember { mutableStateOf<String?>(null) }
     val rootUntil = remember { AtomicLong(0L) }
     val scripts = remember { loadScripts(context) }
 
@@ -373,6 +375,11 @@ fun MarketplaceScreen(
                                 return true
                             }
                         }
+                        val browser = this
+                        addJavascriptInterface(
+                            TumbilBridge { name -> browser.post { bridgeRequest = name } },
+                            "TumbilBridge",
+                        )
                         loadUrl(MarketplacePolicy.HOME)
                         webView = this
                     }
@@ -382,6 +389,39 @@ fun MarketplaceScreen(
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+
+    val request = bridgeRequest
+    if (request != null) {
+        AlertDialog(
+            onDismissRequest = { bridgeRequest = null },
+            title = { Text("From the page") },
+            text = {
+                Text(
+                    "The Tumbil panel asked to run \"${
+                        when (request) {
+                            "import" -> "Import listing"
+                            "scan" -> "Scan with Sniper"
+                            "sync" -> "Sync chats"
+                            else -> request
+                        }
+                    }\". Run it?",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    bridgeRequest = null
+                    when (request) {
+                        "import" -> importListing(webView, scripts, container, scope, snackbar)
+                        "scan" -> scanWithSniper(webView, scripts, container, scope, snackbar)
+                        "sync" -> syncThreads(webView, scripts, container, scope, snackbar)
+                    }
+                }) { Text("Run") }
+            },
+            dismissButton = {
+                TextButton(onClick = { bridgeRequest = null }) { Text("Cancel") }
+            },
+        )
     }
 
     if (showDrafts) {
@@ -670,6 +710,7 @@ private fun loadScripts(context: Context): Map<String, String> = listOf(
     "overlay_check",
     "sync_threads",
     "publish_fill",
+    "panel",
 ).associateWith { name ->
     context.assets.open("marketplace/$name.js").bufferedReader().use { it.readText() }
 }
@@ -693,6 +734,7 @@ private fun injectPageScripts(
     val isCreate = path.startsWith("/marketplace/create")
     if (isMarketplace && !isCreate && cleanups) {
         view.evaluateJavascript(scripts.getValue("chrome"), null)
+        view.evaluateJavascript(scripts.getValue("panel"), null)
         view.evaluateJavascript(scripts.getValue("photo"), null)
         view.evaluateJavascript(scripts.getValue("zoom"), null)
         val filters = container.repositories.settings.filterSettings()

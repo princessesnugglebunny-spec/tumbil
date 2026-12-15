@@ -47,7 +47,8 @@ class OverlayService : Service() {
     private var busy = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val voice by lazy { VoiceManager(this) }
-    private val llm by lazy { LlmClient((application as TumbilApplication).container.agentSettings) }
+    private val container by lazy { (application as TumbilApplication).container }
+    private val llm by lazy { LlmClient(container.agentSettings) }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -191,7 +192,7 @@ class OverlayService : Service() {
         busy = true
         statusView?.text = "Thinking\u2026"
         scope.launch {
-            val engine = AgentEngine(this@OverlayService, llm) { message -> confirm(message) }
+            val engine = AgentEngine(this@OverlayService, llm, skills = container.skills) { message -> confirm(message) }
             val result = engine.run(command) { state -> statusView?.text = state }
             statusView?.text = result.fold({ it }, { error -> error.message ?: "Failed" })
             busy = false

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.tumbil.app.AppContainer
 import com.tumbil.app.marketplace.CityTables
@@ -105,6 +106,7 @@ fun MarketplaceScreen(container: AppContainer) {
     var showDrafts by remember { mutableStateOf(false) }
     var pendingPublish by remember { mutableStateOf<ListingDraft?>(null) }
     var showLog by remember { mutableStateOf(false) }
+    var cleanups by remember { mutableStateOf(true) }
     var desktop by remember { mutableStateOf(false) }
     var mobileUa by remember { mutableStateOf("") }
     val rootUntil = remember { AtomicLong(0L) }
@@ -204,6 +206,21 @@ fun MarketplaceScreen(container: AppContainer) {
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text(if (cleanups) "Clean-up: on" else "Clean-up: off (raw page)") },
+                                onClick = {
+                                    menuOpen = false
+                                    cleanups = !cleanups
+                                    webView?.reload()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Marketplace self-test") },
+                                onClick = {
+                                    menuOpen = false
+                                    webView?.let { view -> runSelfTest(view, scope) }
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Page log") },
                                 onClick = {
                                     menuOpen = false
@@ -284,7 +301,7 @@ fun MarketplaceScreen(container: AppContainer) {
                             rootUntil = rootUntil,
                             scripts = scripts,
                             onPageReady = { view, url ->
-                                injectPageScripts(view, url, scripts, container)
+                                injectPageScripts(view, url, scripts, container, cleanups)
                                 val draft = pendingPublish
                                 if (draft != null && url.contains("/marketplace/create")) {
                                     pendingPublish = null
@@ -480,6 +497,8 @@ private class MarketplaceClient(
         super.onPageFinished(view, url)
         PageLog.record("DONE", url)
         onPageReady(view, url)
+        // Some Facebook pages render white until the view is invalidated.
+        view.postDelayed({ view.invalidate() }, 400)
     }
 
     /** Sends the page home. Returns false when the loop guard lets it load instead. */
@@ -547,6 +566,7 @@ private fun injectPageScripts(
     url: String,
     scripts: Map<String, String>,
     container: AppContainer,
+    cleanups: Boolean,
 ) {
     val uri = runCatching { URI(url) }.getOrNull() ?: return
     val path = uri.path.orEmpty()
@@ -557,7 +577,7 @@ private fun injectPageScripts(
         path.startsWith("/photo") ||
         path.startsWith("/media")
     val isCreate = path.startsWith("/marketplace/create")
-    if (isMarketplace && !isCreate) {
+    if (isMarketplace && !isCreate && cleanups) {
         view.evaluateJavascript(scripts.getValue("chrome"), null)
         view.evaluateJavascript(scripts.getValue("photo"), null)
         view.evaluateJavascript(scripts.getValue("zoom"), null)
@@ -648,6 +668,29 @@ internal fun scanWithSniper(
         }
     }
 }
+
+/**
+ * Loads Marketplace and records what the WebView actually got.
+ *
+ * The result lands in the Page log: URL, title, text length, listing links and
+ * how many elements the clean-up hid.
+ */
+private fun runSelfTest(view: WebView, scope: CoroutineScope) {
+    val packageInfo = WebViewCompat.getCurrentWebViewPackage(view.context)
+    PageLog.record("SELF", "webview ${packageInfo?.versionName ?: "?"}")
+    PageLog.record("SELF", "ua ${view.settings.userAgentString.take(140)}")
+    view.loadUrl(MarketplacePolicy.HOME)
+    scope.launch {
+        delay(8000)
+        view.evaluateJavascript(SELF_TEST_JS) { value ->
+            PageLog.record("SELF", value.stringResult() ?: value)
+        }
+    }
+}
+
+/** JSON summary of the loaded page. */
+private const val SELF_TEST_JS =
+    """(function(){var t=(document.body&&document.body.innerText)||'';return JSON.stringify({url:location.href,title:document.title,text:t.length,items:document.querySelectorAll('a[href*="/marketplace/item/"]').length,hidden:[].filter.call(document.querySelectorAll('*'),function(e){return e.style&&e.style.display==='none'}).length});})()"""
 
 /**
  * Imports the latest visible message of each Messenger thread row.

@@ -97,6 +97,7 @@ class AppContainer(context: Context) {
         agentSettings = AgentSettings(appContext)
         llm = LlmClient(agentSettings)
         photoStore = PhotoStore(appContext)
+        encryptedBackup = EncryptedBackup(AndroidBackupKey())
         gamify = GamifyService(repositories.gamify, ids, clock)
         stock = StockService(repositories.stock, repositories.jobs, ids, clock, gamify)
         catalog = CatalogService(repositories.catalog, ids)

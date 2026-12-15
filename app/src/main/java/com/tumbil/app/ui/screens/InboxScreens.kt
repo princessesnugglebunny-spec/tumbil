@@ -1,15 +1,20 @@
 package com.tumbil.app.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,23 +34,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
+import com.tumbil.app.messaging.ReplyShare
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
-import com.tumbil.app.messaging.ReplyShare
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.agent.AgentSnapshot
+import com.tumbil.core.model.ConversationStatus
+import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection
+import kotlinx.coroutines.launch
 
-/** Local inbox list. */
+/** Thread colour for a conversation status. */
+private fun threadColour(status: ConversationStatus): Color = when (status) {
+    ConversationStatus.OPEN -> BrandColors.Petrol
+    ConversationStatus.WAITING_STAFF -> BrandColors.Warning
+    ConversationStatus.WAITING_CUSTOMER -> BrandColors.Muted
+    ConversationStatus.CLOSED -> MaterialTheme.colorScheme.outline
+}
+
+/** Local inbox list, styled as a stack of thread cards. */
 @Composable
 fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, onBack: () -> Unit) {
     val data by container.repositories.data.collectAsState()
@@ -64,13 +84,20 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, o
                 )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(Space.lg, 0.dp, Space.lg, 96.dp),
+                    contentPadding = PaddingValues(Space.lg, Space.sm, Space.lg, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
                     items(conversations, key = { it.id }) { conversation ->
                         val last = data.messages.filter { it.conversationId == conversation.id }.maxByOrNull { it.at }
                         TumbilCard(onClick = { onOpenConversation(conversation.id) }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .width(3.dp)
+                                        .height(40.dp)
+                                        .background(threadColour(conversation.status), RoundedCornerShape(2.dp)),
+                                )
+                                Spacer(Modifier.width(Space.sm))
                                 Column(Modifier.weight(1f)) {
                                     Text(conversation.customerName, style = MaterialTheme.typography.titleMedium)
                                     Text(
@@ -81,10 +108,14 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, o
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        conversation.lastMessageAt.toString().take(10),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                     if (conversation.unread > 0) {
-                                        StatusPill("${conversation.unread}", BrandColors.Oxide)
+                                        StatusPill("${conversation.unread} new", BrandColors.Oxide)
                                     }
-                                    StatusPill(conversation.status.label, BrandColors.Petrol)
                                 }
                             }
                         }
@@ -126,7 +157,7 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, o
     }
 }
 
-/** One conversation thread with templates and a composer. */
+/** One conversation thread with templates, composer and reply handoff. */
 @Composable
 fun ConversationScreen(container: AppContainer, conversationId: String, onBack: () -> Unit) {
     val data by container.repositories.data.collectAsState()
@@ -141,9 +172,33 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
     val messages = data.messages.filter { it.conversationId == conversationId }.sortedBy { it.at }
     val templates = data.templates
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val sla = container.inbox.slaStatus(conversationId)
     var composer by rememberSaveable { mutableStateOf("") }
     var showInbound by rememberSaveable { mutableStateOf(false) }
+    var suggesting by remember { mutableStateOf(false) }
+    var hint by remember { mutableStateOf<String?>(null) }
+
+    fun suggestReply() {
+        val buyer = messages.lastOrNull { it.direction == MessageDirection.INBOUND }?.body ?: return
+        suggesting = true
+        hint = null
+        scope.launch {
+            val snapshot = AgentSnapshot.build(
+                data = data,
+                kpis = container.dashboard.kpis(),
+                knowledge = container.knowledge.search(buyer, limit = 2),
+                memory = container.agent.memory(),
+            )
+            val result = container.llm.complete(
+                "You are Tumbil, a whitegoods reseller in Australia. Draft one short, warm reply to the buyer in Australian English. No emoji, no markdown, no signature.",
+                "Buyer message: $buyer\n\nWorkspace:\n$snapshot",
+            )
+            result.onSuccess { composer = it.trim() }
+                .onFailure { error -> hint = error.message }
+            suggesting = false
+        }
+    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         FlowTopBar(
@@ -154,9 +209,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
                 TextButton(onClick = { container.inbox.pause(conversation.id, !conversation.paused) }) {
                     Text(if (conversation.paused) "Resume" else "Pause")
                 }
-                TextButton(onClick = {
-                    container.inbox.captureLead(conversation.id)
-                }) { Text("Lead") }
+                TextButton(onClick = { container.inbox.captureLead(conversation.id) }) { Text("Lead") }
             },
         )
         when {
@@ -169,33 +222,10 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
             contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            items(messages, key = { it.id }) { message ->
-                val outbound = message.direction == MessageDirection.OUTBOUND
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outbound) Arrangement.End else Arrangement.Start) {
-                    Surface(
-                        shape = RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 16.dp,
-                            bottomStart = if (outbound) 16.dp else 4.dp,
-                            bottomEnd = if (outbound) 4.dp else 16.dp,
-                        ),
-                        color = if (outbound) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth(0.82f),
-                    ) {
-                        Column(Modifier.padding(Space.md)) {
-                            Text(message.body, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                "${message.source.label} \u00b7 ${message.at.toString().substringAfter('T').take(5)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
+            items(messages, key = { it.id }) { message -> MessageRow(message) }
         }
         if (templates.isNotEmpty()) {
-            androidx.compose.foundation.lazy.LazyRow(
+            LazyRow(
                 contentPadding = PaddingValues(horizontal = Space.lg),
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
@@ -205,7 +235,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(Space.md),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
@@ -225,19 +255,34 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
             ) { Icon(Icons.Outlined.Send, contentDescription = "Send") }
         }
         Row(
-            modifier = Modifier.padding(horizontal = Space.md),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.md),
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { showInbound = true }) { Text("Log a buyer message") }
+            TextButton(onClick = { showInbound = true }) { Text("Log message") }
+            if (container.llm.isConfigured()) {
+                TextButton(enabled = !suggesting, onClick = { suggestReply() }) {
+                    Text(if (suggesting) "Drafting\u2026" else "Draft reply")
+                }
+            }
             TextButton(
                 enabled = composer.isNotBlank(),
                 onClick = { ReplyShare.send(context, composer, ReplyShare.Target.MESSENGER) },
-            ) { Text("Send via Messenger") }
+            ) { Text("Messenger") }
             TextButton(
                 enabled = composer.isNotBlank(),
                 onClick = { ReplyShare.send(context, composer, ReplyShare.Target.WHATSAPP) },
             ) { Text("WhatsApp") }
         }
+        hint?.let {
+            Text(
+                it,
+                modifier = Modifier.padding(horizontal = Space.md, vertical = Space.xs),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Spacer(Modifier.height(Space.sm))
     }
 
     if (showInbound) {
@@ -267,9 +312,49 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
     }
 }
 
+/** One message bubble with its source and time. */
+@Composable
+private fun MessageRow(message: Message) {
+    val outbound = message.direction == MessageDirection.OUTBOUND
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outbound) Arrangement.End else Arrangement.Start) {
+        if (outbound) {
+            Surface(
+                shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.fillMaxWidth(0.82f),
+            ) {
+                Column(Modifier.padding(Space.md)) {
+                    Text(message.body, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "${message.source.label} \u00b7 ${message.at.toString().substringAfter('T').take(5)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            Surface(
+                shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth(0.82f),
+            ) {
+                Column(Modifier.padding(Space.md)) {
+                    Text(message.body, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "${message.source.label} \u00b7 ${message.at.toString().substringAfter('T').take(5)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Slim coloured banner above a thread. */
 @Composable
-private fun StatusBanner(text: String, colour: androidx.compose.ui.graphics.Color) {
+private fun StatusBanner(text: String, colour: Color) {
     Surface(color = colour.copy(alpha = 0.12f), modifier = Modifier.fillMaxWidth()) {
         Text(
             text,

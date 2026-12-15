@@ -21,13 +21,13 @@ class AppSmokeTest {
     @Test
     fun todayIsTheStartScreen() {
         compose.onNodeWithText("Your brief", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Market").assertIsDisplayed()
+        compose.onNodeWithText("MARKET").assertIsDisplayed()
     }
 
     @Test
     fun addingStockOpensAJob() {
         val name = "Test fridge ${System.currentTimeMillis()}"
-        compose.onNodeWithText("Jobs").performClick()
+        compose.onNodeWithText("JOBS").performClick()
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()

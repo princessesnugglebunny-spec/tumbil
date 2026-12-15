@@ -10,8 +10,6 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -21,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -30,6 +27,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tumbil.app.AppContainer
+import com.tumbil.app.ui.components.BottomDestination
+import com.tumbil.app.ui.components.TumbilBottomBar
 import com.tumbil.app.ui.screens.ConversationScreen
 import com.tumbil.app.ui.screens.CopilotSheet
 import com.tumbil.app.ui.screens.CustomersScreen
@@ -50,9 +49,6 @@ import com.tumbil.app.ui.screens.SniperScreen
 import com.tumbil.app.ui.screens.StocktakeScreen
 import com.tumbil.app.ui.screens.TodayScreen
 
-/** One bottom-bar destination. */
-private data class Destination(val route: String, val label: String, val icon: ImageVector)
-
 /** Root composable: navigation, bottom bar and the Copilot sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,32 +59,27 @@ fun TumbilApp(container: AppContainer) {
     var copilotOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val destinations = listOf(
-        Destination(Routes.TODAY, "Today", Icons.Outlined.WbSunny),
-        Destination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
-        Destination(Routes.JOBS, "Jobs", Icons.Outlined.Build),
-        Destination(Routes.DEALS, "Deals", Icons.Outlined.Handshake),
-        Destination(Routes.MORE, "More", Icons.Outlined.Menu),
+        BottomDestination(Routes.TODAY, "Today", Icons.Outlined.WbSunny),
+        BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
+        BottomDestination(Routes.JOBS, "Jobs", Icons.Outlined.Build),
+        BottomDestination(Routes.DEALS, "Deals", Icons.Outlined.Handshake),
+        BottomDestination(Routes.MORE, "More", Icons.Outlined.Menu),
     )
 
     Scaffold(
         bottomBar = {
             if (route in Routes.root) {
-                NavigationBar {
-                    destinations.forEach { destination ->
-                        NavigationBarItem(
-                            selected = route == destination.route,
-                            onClick = {
-                                nav.navigate(destination.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(destination.icon, contentDescription = destination.label) },
-                            label = { Text(destination.label) },
-                        )
-                    }
-                }
+                TumbilBottomBar(
+                    destinations = destinations,
+                    currentRoute = route,
+                    onNavigate = { target ->
+                        nav.navigate(target) {
+                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
             }
         },
     ) { padding ->

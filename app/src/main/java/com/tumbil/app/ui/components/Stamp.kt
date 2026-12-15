@@ -73,7 +73,7 @@ enum class SparkState { IDLE, THINKING, PROPOSAL }
  * It never loops; the ring only shows while a proposal waits.
  */
 @Composable
-fun Spark(state: SparkState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SparkDot(state: SparkState, modifier: Modifier = Modifier) {
     val colour = when (state) {
         SparkState.IDLE -> MaterialTheme.colorScheme.secondary
         SparkState.THINKING, SparkState.PROPOSAL -> MaterialTheme.colorScheme.primary
@@ -85,17 +85,21 @@ fun Spark(state: SparkState, onClick: () -> Unit, modifier: Modifier = Modifier)
             pulse.animateTo(1f, tween(durationMillis = Motion.HERO, easing = TumbilEasing.Emphasized))
         }
     }
-    IconButton(onClick = onClick, modifier = modifier) {
-        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-            if (state == SparkState.PROPOSAL) {
-                Box(Modifier.size(24.dp).border(1.5.dp, colour, CircleShape))
-            }
-            Box(
-                Modifier
-                    .size(10.dp)
-                    .scale(pulse.value)
-                    .background(colour, CircleShape),
-            )
+    Box(modifier.size(28.dp), contentAlignment = Alignment.Center) {
+        if (state == SparkState.PROPOSAL) {
+            Box(Modifier.size(24.dp).border(1.5.dp, colour, CircleShape))
         }
+        Box(
+            Modifier
+                .size(10.dp)
+                .scale(pulse.value)
+                .background(colour, CircleShape),
+        )
     }
+}
+
+/** Tappable spark that opens the Copilot. */
+@Composable
+fun SparkButton(state: SparkState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) { SparkDot(state) }
 }

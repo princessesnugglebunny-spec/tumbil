@@ -2,6 +2,7 @@ package com.tumbil.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,13 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,22 +38,46 @@ import com.tumbil.app.ui.components.KpiTile
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.ProgressRing
 import com.tumbil.app.ui.components.SectionTitle
+import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.TallyStrip
+import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.BriefInputs
+import com.tumbil.core.backup.BackupBundle
+import com.tumbil.core.model.ActionProposal
+import com.tumbil.core.model.CatalogPart
+import com.tumbil.core.model.Deal
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryStatus
-import com.tumbil.core.model.ReminderKind
+import com.tumbil.core.model.GamifyState
+import com.tumbil.core.model.JobStage
+import com.tumbil.core.model.LevelInfo
 import com.tumbil.core.model.ProposalStatus
+import com.tumbil.core.model.Quest
+import com.tumbil.core.model.Reminder
+import com.tumbil.core.model.ReminderKind
+import com.tumbil.core.model.StockItem
 import com.tumbil.core.rules.ReminderRules
+import com.tumbil.core.service.InboxFollowUp
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Home: the brief, the numbers, and what needs the operator next. */
+/** One recommended next action. */
+private data class NextAction(
+    val title: String,
+    val detail: String,
+    val action: String,
+    val route: String?,
+    val copilot: Boolean = false,
+)
+
+/** Home: the next action, the brief, the numbers, and what needs the operator. */
 @Composable
 fun TodayScreen(
     container: AppContainer,
@@ -79,9 +104,6 @@ fun TodayScreen(
             ),
         )
     }
-    val gamify = remember(data) { container.gamify.state() }
-    val level = remember(data) { container.gamify.level() }
-    val recent = data.stock.sortedByDescending { it.createdAt }.take(3)
     val reminders = remember(data) {
         ReminderRules.due(
             now = container.clock.now(),
@@ -90,165 +112,122 @@ fun TodayScreen(
             warranties = data.warranties,
         )
     }
+    val gamify = remember(data) { container.gamify.state() }
+    val level = remember(data) { container.gamify.level() }
+    val recent = data.stock.sortedByDescending { it.createdAt }.take(3)
+    val next = remember(data, followUps) {
+        nextAction(data, proposals, followUps, deposits, deliveries, lowParts)
+    }
     var showAddStock by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.lg),
+        contentPadding = PaddingValues(bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
+        item { TodayHeader(gamify, level) }
+
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        greeting(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text("Today", style = MaterialTheme.typography.displaySmall)
-                    Text(
-                        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale("en", "AU"))),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                ProgressRing(
-                    progress = level.progress.toFloat(),
-                    size = 56.dp,
-                    label = "L${level.level}",
-                )
-            }
-            Spacer(Modifier.height(Space.sm))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                StatusPill("${gamify.streakDays}-day streak", BrandColors.Warning)
-                StatusPill("${gamify.xp} XP", BrandColors.Petrol)
-                if (gamify.badges.isNotEmpty()) {
-                    StatusPill("${gamify.badges.size} badges", BrandColors.Oxide)
-                }
-            }
+            NextActionTicket(
+                next = next,
+                modifier = Modifier.padding(horizontal = Space.lg),
+                onOpen = onOpen,
+                onCopilot = onCopilot,
+            )
         }
 
         item {
-            TumbilCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = BrandColors.Oxide)
-                    Text(
-                        " Your brief",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                Spacer(Modifier.height(Space.sm))
+            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                SectionTitle("Brief")
                 brief.forEach { line ->
-                    Text(
-                        "\u2022 $line",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(vertical = 2.dp),
+                    Row(Modifier.padding(vertical = 2.dp)) {
+                        Text("\u2013 ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(line, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                    KpiTile("Stock value", kpis.stockValue.aud(), hint = "${kpis.activeStock} items", modifier = Modifier.weight(1f))
+                    KpiTile(
+                        "Profit this month",
+                        kpis.profitThisMonth.aud(),
+                        hint = "${kpis.soldThisMonth} sold",
+                        accent = BrandColors.Success,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                    KpiTile(
+                        "In the workshop",
+                        "${kpis.activeJobs}",
+                        hint = "jobs active",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpen(Routes.JOBS) },
+                    )
+                    KpiTile(
+                        "Low parts",
+                        "${kpis.lowParts}",
+                        hint = "reorder soon",
+                        accent = BrandColors.Warning,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpen(Routes.PARTS) },
                     )
                 }
             }
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                KpiTile(
-                    label = "Stock value",
-                    value = kpis.stockValue.aud(),
-                    hint = "${kpis.activeStock} items",
-                    modifier = Modifier.weight(1f),
-                )
-                KpiTile(
-                    label = "Profit this month",
-                    value = kpis.profitThisMonth.aud(),
-                    hint = "${kpis.soldThisMonth} sold",
-                    accent = BrandColors.Success,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                KpiTile(
-                    label = "In the workshop",
-                    value = "${kpis.activeJobs}",
-                    hint = "jobs active",
-                    modifier = Modifier.weight(1f),
-                    onClick = { onOpen(Routes.JOBS) },
-                )
-                KpiTile(
-                    label = "Low parts",
-                    value = "${kpis.lowParts}",
-                    hint = "reorder soon",
-                    accent = BrandColors.Warning,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onOpen(Routes.PARTS) },
-                )
-            }
-        }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Row(
+                modifier = Modifier.padding(horizontal = Space.lg),
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
                 AssistChip(onClick = { showAddStock = true }, label = { Text("Add stock") }, leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) })
                 AssistChip(onClick = onCopilot, label = { Text("Copilot") }, leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) })
                 AssistChip(onClick = { onOpen(Routes.MARKETPLACE) }, label = { Text("Browse") }, leadingIcon = { Icon(Icons.Outlined.Storefront, contentDescription = null) })
             }
         }
 
-        if (proposals.isNotEmpty() || followUps.isNotEmpty() || deposits.isNotEmpty() || deliveries.isNotEmpty()) {
+        if (reminders.isNotEmpty()) {
             item {
-                TumbilCard {
-                    SectionTitle("Needs you")
-                    if (proposals.isNotEmpty()) {
-                        ActionRow(
-                            title = "Agent actions waiting",
-                            subtitle = "${proposals.size} proposal${if (proposals.size == 1) "" else "s"} to review",
-                            actionLabel = "Review",
-                            onAction = onCopilot,
-                        )
-                    }
-                    followUps.take(2).forEach { followUp ->
-                        ActionRow(
-                            title = followUp.detail,
-                            subtitle = "Inbox",
-                            actionLabel = "Open",
-                            onAction = { onOpen(Routes.INBOX) },
-                        )
-                    }
-                    if (deposits.isNotEmpty()) {
-                        ActionRow(
-                            title = "Deals ready to move",
-                            subtitle = "${deposits.size} with a deposit or reservation",
-                            actionLabel = "Open",
-                            onAction = { onOpen(Routes.DEALS) },
-                        )
-                    }
-                    if (deliveries.isNotEmpty()) {
-                        ActionRow(
-                            title = "Deliveries scheduled",
-                            subtitle = "${deliveries.size} upcoming handover${if (deliveries.size == 1) "" else "s"}",
-                            actionLabel = "Open",
-                            onAction = { onOpen(Routes.DEALS) },
-                        )
-                    }
+                TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                    SectionTitle("Reminders")
+                    reminders.take(4).forEach { reminder -> ReminderRow(reminder) }
                 }
             }
         }
 
-        if (reminders.isNotEmpty()) {
+        if (proposals.isNotEmpty() || followUps.isNotEmpty() || deposits.isNotEmpty() || deliveries.isNotEmpty()) {
             item {
-                TumbilCard {
-                    SectionTitle("Reminders")
-                    reminders.take(4).forEach { reminder ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(reminder.title, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    reminder.detail,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            StatusPill(reminder.kind.label, if (reminder.kind == ReminderKind.WARRANTY) BrandColors.Warning else BrandColors.Petrol)
-                        }
+                TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                    SectionTitle("Needs you")
+                    if (proposals.isNotEmpty()) {
+                        ActionRow(
+                            "Agent actions waiting",
+                            "${proposals.size} proposal${if (proposals.size == 1) "" else "s"} to review",
+                            "Review",
+                            onCopilot,
+                        )
+                    }
+                    followUps.take(2).forEach { followUp ->
+                        ActionRow(followUp.detail, "Inbox", "Open") { onOpen(Routes.INBOX) }
+                    }
+                    if (deposits.isNotEmpty()) {
+                        ActionRow(
+                            "Deals ready to move",
+                            "${deposits.size} with a deposit or reservation",
+                            "Open",
+                        ) { onOpen(Routes.DEALS) }
+                    }
+                    if (deliveries.isNotEmpty()) {
+                        ActionRow(
+                            "Deliveries scheduled",
+                            "${deliveries.size} upcoming handover${if (deliveries.size == 1) "" else "s"}",
+                            "Open",
+                        ) { onOpen(Routes.DEALS) }
                     }
                 }
             }
@@ -256,7 +235,7 @@ fun TodayScreen(
 
         if (matches.isNotEmpty()) {
             item {
-                TumbilCard(onClick = { onOpen(Routes.SNIPER) }) {
+                TumbilCard(Modifier.padding(horizontal = Space.lg), onClick = { onOpen(Routes.SNIPER) }) {
                     SectionTitle("Sniper", action = "All", onAction = { onOpen(Routes.SNIPER) })
                     matches.forEach { match ->
                         Text(match.title, style = MaterialTheme.typography.titleMedium)
@@ -272,45 +251,17 @@ fun TodayScreen(
 
         if (recent.isNotEmpty()) {
             item {
-                TumbilCard {
+                TumbilCard(Modifier.padding(horizontal = Space.lg)) {
                     SectionTitle("Recent stock", action = "All", onAction = { onOpen(Routes.JOBS) })
-                    recent.forEach { item ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = Space.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.name, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    item.category.label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            MoneyText(item.salePrice ?: item.purchaseCost)
-                        }
-                    }
+                    recent.forEach { item -> RecentRow(item) }
                 }
             }
         }
 
         item {
-            TumbilCard {
+            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
                 SectionTitle("Today's quests", action = "Progress", onAction = { onOpen(Routes.GAMIFY) })
-                gamify.quests.forEach { quest ->
-                    Text(quest.title, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
-                    LinearProgressIndicator(
-                        progress = { (quest.progress.toFloat() / quest.target).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        "${quest.progress}/${quest.target} \u00b7 ${quest.xp} XP",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(Space.sm))
-                }
+                gamify.quests.forEach { quest -> QuestRow(quest) }
             }
         }
     }
@@ -330,6 +281,194 @@ fun TodayScreen(
             },
         )
     }
+}
+
+/** Greeting, date, level ring and streak. */
+@Composable
+private fun TodayHeader(gamify: GamifyState, level: LevelInfo) {
+    Column(Modifier.padding(horizontal = Space.lg, vertical = Space.md)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    greeting().uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text("Today", style = MaterialTheme.typography.displaySmall)
+                Text(
+                    LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("en", "AU"))).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                ProgressRing(level.progress.toFloat(), size = 60.dp, stroke = 6.dp, label = "L${level.level}")
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    level.title.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.sm))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            StatusPill("${gamify.streakDays}-day streak", BrandColors.Warning)
+            StatusPill("${gamify.xp} XP", BrandColors.Petrol)
+            if (gamify.badges.isNotEmpty()) StatusPill("${gamify.badges.size} badges", BrandColors.Oxide)
+        }
+    }
+}
+
+/** The one thing to do next, on a ticket. */
+@Composable
+private fun NextActionTicket(
+    next: NextAction,
+    modifier: Modifier = Modifier,
+    onOpen: (String) -> Unit,
+    onCopilot: () -> Unit,
+) {
+    TicketCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Stamp("next")
+            Spacer(Modifier.weight(1f))
+            Text(
+                "LIVE LEDGER",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(Space.md))
+        Text(next.title, style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            next.detail,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.md))
+        Button(
+            onClick = { if (next.copilot) onCopilot() else next.route?.let(onOpen) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(next.action) }
+    }
+}
+
+/** One reminder line. */
+@Composable
+private fun ReminderRow(reminder: Reminder) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(reminder.title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                reminder.detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        StatusPill(
+            reminder.kind.label,
+            if (reminder.kind == ReminderKind.WARRANTY) BrandColors.Warning else BrandColors.Petrol,
+        )
+    }
+}
+
+/** One recent stock line. */
+@Composable
+private fun RecentRow(item: StockItem) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(item.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                item.category.label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        MoneyText(item.salePrice ?: item.purchaseCost)
+    }
+}
+
+/** One quest with a tally and a bar. */
+@Composable
+private fun QuestRow(quest: Quest) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(quest.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        TallyStrip(quest.progress)
+    }
+    LinearProgressIndicator(
+        progress = { (quest.progress.toFloat() / quest.target).coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        "${quest.progress}/${quest.target} \u00b7 ${quest.xp} XP",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(Space.sm))
+}
+
+/** Chooses the most useful next action from the current state. */
+private fun nextAction(
+    data: BackupBundle,
+    proposals: List<ActionProposal>,
+    followUps: List<InboxFollowUp>,
+    deposits: List<Deal>,
+    deliveries: List<Delivery>,
+    lowParts: List<CatalogPart>,
+): NextAction {
+    if (proposals.isNotEmpty()) {
+        return NextAction(
+            "Review ${proposals.size} agent action${if (proposals.size == 1) "" else "s"}",
+            "Tumbil has proposals waiting for your stamp.",
+            "Review",
+            null,
+            copilot = true,
+        )
+    }
+    if (followUps.isNotEmpty()) {
+        return NextAction(followUps.first().detail, "A buyer is waiting in the inbox.", "Open inbox", Routes.INBOX)
+    }
+    if (deposits.isNotEmpty()) {
+        return NextAction(
+            "Hand over ${deposits.first().buyerName}'s item",
+            "Deposit taken \u2014 arrange pickup or delivery.",
+            "Open deal",
+            Routes.DEALS,
+        )
+    }
+    if (deliveries.isNotEmpty()) {
+        return NextAction(
+            "Delivery scheduled",
+            "${deliveries.size} handover${if (deliveries.size == 1) "" else "s"} coming up.",
+            "Open deals",
+            Routes.DEALS,
+        )
+    }
+    val qaJob = data.jobs.firstOrNull { it.stage == JobStage.PHOTO_QA }
+    val qaStock = qaJob?.let { job -> data.stock.firstOrNull { it.id == job.stockItemId } }
+    if (qaJob != null && qaStock != null) {
+        return NextAction(
+            "List ${qaStock.name}",
+            "Photo QA is done \u2014 generate the listing copy.",
+            "Open job",
+            Routes.job(qaJob.id),
+        )
+    }
+    if (lowParts.isNotEmpty()) {
+        return NextAction(
+            "${lowParts.size} part${if (lowParts.size == 1) "" else "s"} low",
+            "Reorder before the next repair.",
+            "Open parts",
+            Routes.PARTS,
+        )
+    }
+    return NextAction(
+        "Nothing urgent",
+        "Add a piece of stock or browse Marketplace for the next flip.",
+        "Browse Marketplace",
+        Routes.MARKETPLACE,
+    )
 }
 
 /** Time-of-day greeting. */

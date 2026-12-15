@@ -37,6 +37,7 @@ import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
@@ -88,7 +89,7 @@ fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit) {
                 }
                 items(deals, key = { it.id }) { deal ->
                     val stock = deal.stockItemId?.let { id -> data.stock.firstOrNull { it.id == id } }
-                    TumbilCard(onClick = { onOpenDeal(deal.id) }) {
+                    TicketCard(onClick = { onOpenDeal(deal.id) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(deal.buyerName, style = MaterialTheme.typography.titleMedium)

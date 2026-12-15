@@ -39,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.core.agent.AgentFacts
+import com.tumbil.app.ui.components.SparkDot
+import com.tumbil.app.ui.components.SparkState
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
@@ -115,6 +117,13 @@ fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Copilot", style = MaterialTheme.typography.titleLarge)
+            SparkDot(
+                when {
+                    proposals.isNotEmpty() -> SparkState.PROPOSAL
+                    busy -> SparkState.THINKING
+                    else -> SparkState.IDLE
+                },
+            )
             Spacer(Modifier.weight(1f))
             if (container.llm.isConfigured()) {
                 StatusPill(container.llm.providerLabel(), BrandColors.Success)

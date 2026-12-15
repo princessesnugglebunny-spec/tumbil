@@ -71,6 +71,8 @@ import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.app.marketplace.PageLog
 import com.tumbil.app.ui.components.FlowTopBar
+import com.tumbil.app.ui.components.SparkButton
+import com.tumbil.app.ui.components.SparkState
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.MessageSource
@@ -175,6 +177,7 @@ fun MarketplaceScreen(
                 title = "Marketplace",
                 subtitle = "Just the market, nothing else",
                 actions = {
+                    SparkButton(SparkState.IDLE, onClick = onCopilot)
                     IconButton(onClick = { webView?.loadUrl(MarketplacePolicy.HOME) }) {
                         Icon(Icons.Outlined.Home, contentDescription = "Marketplace home")
                     }

@@ -1,0 +1,32 @@
+{
+  "$schema": "brand-tokens-v1",
+  "original": {
+    "name": "OnlyMarketplace",
+    "slug": "onlymarketplace",
+    "org": "alexboydray",
+    "domain": "onlymarketplace.example.com",
+    "package": "com.alex.onlymarketplace",
+    "namespace": "OnlyMarketplace"
+  },
+  "target": {
+    "name": "Tumbil",
+    "slug": "tumbil",
+    "org": "tumbil",
+    "domain": "tumbil.app",
+    "package": "com.tumbil.app",
+    "namespace": "Tumbil",
+    "tagline": "From browse to sold.",
+    "colors": {
+      "primary": "#C2410C",
+      "accent": "#0F766E",
+      "surface": "#FAF7F2",
+      "ink": "#1C1917",
+      "success": "#15803D",
+      "warning": "#B45309",
+      "danger": "#B91C1C"
+    },
+    "currency": "AUD",
+    "currency_symbol": "A$",
+    "locale": "en-AU"
+  }
+}

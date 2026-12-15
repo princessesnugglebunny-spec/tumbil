@@ -1,0 +1,130 @@
+package com.tumbil.core.rules
+
+import com.tumbil.core.model.Money
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** Marketplace parsing and declutter decisions. */
+class MarketplaceRulesTest {
+
+    private val sydney = ParsedCity("Sydney", "NSW")
+    private val melbourne = ParsedCity("Melbourne", "VIC")
+    private val index = CityIndex(
+        points = mapOf(
+            "sydney|nsw" to GeoPoint(-33.8688, 151.2093),
+            "melbourne|vic" to GeoPoint(-37.8136, 144.9631),
+        ),
+        markets = mapOf(
+            "AU" to mapOf("sydney|nsw" to GeoPoint(-33.8688, 151.2093)),
+            "NZ" to mapOf("auckland|nz" to GeoPoint(-36.8485, 174.7633)),
+        ),
+    )
+
+    @Test
+    fun `parses a city label`() {
+        assertEquals(sydney, MarketplaceRules.parseCity(" Sydney, NSW "))
+        assertNull(MarketplaceRules.parseCity("Sydney NSW 2000"))
+    }
+
+    @Test
+    fun `distance between Sydney and Melbourne is about 713 km`() {
+        val distance = MarketplaceRules.distanceKm(
+            index.points.getValue("sydney|nsw"),
+            index.points.getValue("melbourne|vic"),
+        )
+        assertTrue(distance in 705.0..720.0, "was $distance")
+    }
+
+    @Test
+    fun `distance classification respects radius plus grace`() {
+        val settings = FilterSettings(radiusKm = 800.0, graceKm = 0.0, allowGrace = false)
+        assertEquals(CityStatus.IN, MarketplaceRules.classifyCity(melbourne, sydney, index, settings))
+        val tight = settings.copy(radiusKm = 100.0)
+        assertEquals(CityStatus.OUT, MarketplaceRules.classifyCity(melbourne, sydney, index, tight))
+    }
+
+    @Test
+    fun `unknown cities classify as unknown without markets`() {
+        val unknown = ParsedCity("Nowhere", "XX")
+        assertEquals(
+            CityStatus.UNKNOWN,
+            MarketplaceRules.classifyCity(unknown, sydney, index, FilterSettings()),
+        )
+    }
+
+    @Test
+    fun `market mode classifies by membership`() {
+        val settings = FilterSettings(markets = setOf("AU"))
+        assertEquals(CityStatus.IN, MarketplaceRules.classifyCity(sydney, sydney, index, settings))
+        assertEquals(CityStatus.OUT, MarketplaceRules.classifyCity(melbourne, sydney, index, settings))
+        val nzCentre = ParsedCity("Auckland", "NZ")
+        assertEquals(CityStatus.OUT, MarketplaceRules.classifyCity(sydney, nzCentre, index, settings))
+    }
+
+    @Test
+    fun `hide decisions follow the documented order`() {
+        val settings = FilterSettings(blockedWords = listOf("ships"))
+        assertEquals(
+            HideReason.SPONSORED,
+            MarketplaceRules.decideHide("Sponsored ships to you", settings, CityStatus.IN),
+        )
+        assertEquals(
+            HideReason.KEYWORD,
+            MarketplaceRules.decideHide("ships to you", settings.copy(hideSponsored = false), CityStatus.IN),
+        )
+        assertEquals(
+            HideReason.SHIPPING,
+            MarketplaceRules.decideHide("ships to you", settings.copy(blockedWords = emptyList()), CityStatus.IN),
+        )
+        assertEquals(
+            HideReason.AD,
+            MarketplaceRules.decideHide("Ad from seller", FilterSettings(), CityStatus.IN),
+        )
+        assertEquals(
+            HideReason.OUT_OF_RANGE,
+            MarketplaceRules.decideHide("Fridge", FilterSettings(), CityStatus.OUT),
+        )
+        assertEquals(
+            HideReason.UNKNOWN_CITY,
+            MarketplaceRules.decideHide("Fridge", FilterSettings(hideUnknown = true), CityStatus.UNKNOWN),
+        )
+        assertNull(MarketplaceRules.decideHide("Fridge", FilterSettings(), CityStatus.IN))
+    }
+
+    @Test
+    fun `seen items hide only in hide mode`() {
+        val seen = setOf("42")
+        assertEquals(
+            HideReason.SEEN,
+            MarketplaceRules.decideHide("Fridge", FilterSettings(seenMode = SeenMode.HIDE), CityStatus.IN, seen, "42"),
+        )
+        assertNull(
+            MarketplaceRules.decideHide("Fridge", FilterSettings(seenMode = SeenMode.FADE), CityStatus.IN, seen, "42"),
+        )
+    }
+
+    @Test
+    fun `extracts item id and price`() {
+        assertEquals("123", MarketplaceRules.itemIdFrom("https://m.facebook.com/marketplace/item/123/"))
+        assertEquals(Money.of(1200), MarketplaceRules.parsePrice("A$1,200"))
+        assertEquals(Money.of(120, 50), MarketplaceRules.parsePrice("$120.50"))
+        assertNull(MarketplaceRules.parsePrice("3 beds"))
+    }
+
+    @Test
+    fun `parses a raw card`() {
+        val text = """
+            Westinghouse 350L fridge
+            A$250
+            Sydney, NSW
+            Sponsored
+        """.trimIndent()
+        val card = MarketplaceRules.parseCard(text, "https://www.facebook.com/marketplace/item/9")
+        assertEquals("9", card!!.itemId)
+        assertEquals("Westinghouse 350L fridge", card.title)
+        assertEquals(Money.of(250), card.price)
+        assertEquals("Sydney, NSW", card.city)
+    }
+}

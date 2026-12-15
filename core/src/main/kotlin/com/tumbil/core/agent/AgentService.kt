@@ -1,0 +1,170 @@
+package com.tumbil.core.agent
+
+import com.tumbil.core.model.ActionProposal
+import com.tumbil.core.model.AgentRun
+import com.tumbil.core.model.AutonomySettings
+import com.tumbil.core.model.CatalogPart
+import com.tumbil.core.model.Deal
+import com.tumbil.core.model.Delivery
+import com.tumbil.core.model.IdGenerator
+import com.tumbil.core.model.MemoryFact
+import com.tumbil.core.model.ProposalStatus
+import com.tumbil.core.model.SniperMatch
+import com.tumbil.core.service.AgentRepository
+import com.tumbil.core.service.DashboardKpis
+import com.tumbil.core.service.InboxFollowUp
+import com.tumbil.core.support.TimeSource
+
+/** Inputs the UI collects for the morning brief. */
+data class BriefInputs(
+    val kpis: DashboardKpis,
+    val inboxFollowUps: List<InboxFollowUp> = emptyList(),
+    val dealsNeedingAction: List<Deal> = emptyList(),
+    val deliveriesDue: List<Delivery> = emptyList(),
+    val lowParts: List<CatalogPart> = emptyList(),
+    val sniperMatches: List<SniperMatch> = emptyList(),
+)
+
+/**
+ * Agent conversation, tool proposals and approvals.
+ *
+ * Every mutation is a proposal that a human approves unless the operator has
+ * explicitly enabled autopilot for that tool.
+ */
+class AgentService(
+    private val agent: AgentRepository,
+    private val ruleProvider: RuleProvider,
+    private val tools: ToolRegistry,
+    private val ids: IdGenerator,
+    private val time: TimeSource,
+) {
+
+    /** Answers [message] with the rule provider and records a run. */
+    fun chat(message: String, facts: AgentFacts = AgentFacts()): AgentRun {
+        require(message.isNotBlank()) { "Message is required" }
+        val reply = ruleProvider.respond(message, facts)
+        val run = AgentRun(
+            id = ids.next(),
+            intent = reply.intent,
+            provider = "rule",
+            userMessage = message.trim(),
+            reply = reply.text,
+            at = time.now(),
+        )
+        agent.saveRun(run)
+        return run
+    }
+
+    /**
+     * Proposes a mutating tool call.
+     *
+     * Runs immediately only when autopilot is enabled for the tool; otherwise
+     * the proposal waits for [approve] or [reject].
+     */
+    fun propose(
+        toolName: String,
+        arguments: Map<String, String> = emptyMap(),
+        runId: String? = null,
+    ): ActionProposal {
+        val tool = tools.get(toolName) ?: throw IllegalArgumentException("Unknown tool $toolName")
+        require(tool.mutating) { "Only mutating tools need approval" }
+        val base = ActionProposal(
+            id = ids.next(),
+            runId = runId,
+            toolName = toolName,
+            summary = "${tool.description} (${arguments.entries.joinToString { "${it.key}=${it.value}" }})",
+            arguments = arguments,
+            createdAt = time.now(),
+        )
+        if (agent.autonomy().isAutopilot(toolName)) {
+            val result = tools.execute(toolName, arguments)
+            val executed = base.copy(status = ProposalStatus.EXECUTED, executedAt = time.now(), result = result)
+            agent.saveProposal(executed)
+            return executed
+        }
+        agent.saveProposal(base)
+        return base
+    }
+
+    /** Executes a pending proposal and records the result. */
+    fun approve(proposalId: String): ActionProposal {
+        val proposal = requireProposal(proposalId)
+        require(proposal.status == ProposalStatus.PENDING) { "Proposal is ${proposal.status.label}" }
+        val result = tools.execute(proposal.toolName, proposal.arguments)
+        val executed = proposal.copy(
+            status = ProposalStatus.EXECUTED,
+            executedAt = time.now(),
+            result = result,
+        )
+        agent.saveProposal(executed)
+        return executed
+    }
+
+    /** Rejects a pending proposal. */
+    fun reject(proposalId: String): ActionProposal {
+        val proposal = requireProposal(proposalId)
+        require(proposal.status == ProposalStatus.PENDING) { "Proposal is ${proposal.status.label}" }
+        val rejected = proposal.copy(status = ProposalStatus.REJECTED)
+        agent.saveProposal(rejected)
+        return rejected
+    }
+
+    /** Returns every proposal, newest first. */
+    fun proposals(): List<ActionProposal> = agent.proposals()
+
+    /** Returns every agent run, newest first. */
+    fun runs(): List<AgentRun> = agent.runs()
+
+    /** Returns the autonomy switches. */
+    fun autonomy(): AutonomySettings = agent.autonomy()
+
+    /** Enables or disables autopilot for one mutating tool. */
+    fun setAutopilot(toolName: String, enabled: Boolean): AutonomySettings {
+        val tool = tools.get(toolName) ?: throw IllegalArgumentException("Unknown tool $toolName")
+        require(tool.mutating) { "Only mutating tools can run on autopilot" }
+        val settings = agent.autonomy()
+        val updated = settings.copy(
+            autopilotTools = if (enabled) {
+                settings.autopilotTools + toolName
+            } else {
+                settings.autopilotTools - toolName
+            },
+        )
+        agent.saveAutonomy(updated)
+        return updated
+    }
+
+    /** Stores or replaces a remembered fact. */
+    fun remember(key: String, value: String): MemoryFact {
+        require(key.isNotBlank()) { "Memory key is required" }
+        val fact = MemoryFact(key.trim(), value.trim(), time.now())
+        agent.saveMemory(fact)
+        return fact
+    }
+
+    /** Returns remembered facts sorted by key. */
+    fun memory(): List<MemoryFact> = agent.memory().sortedBy { it.key }
+
+    /** Builds the morning brief lines from current state. */
+    fun brief(inputs: BriefInputs): List<String> {
+        val kpis = inputs.kpis
+        val lines = mutableListOf<String>()
+        if (kpis.soldThisMonth > 0) {
+            lines += "${kpis.profitThisMonth.aud()} profit this month across ${kpis.soldThisMonth} sales."
+        }
+        if (kpis.activeJobs > 0 || kpis.agingStock > 0) {
+            lines += "${kpis.activeJobs} jobs in the pipeline; ${kpis.agingStock} items aged over 30 days."
+        }
+        if (kpis.pendingProposals > 0) lines += "${kpis.pendingProposals} agent actions wait for approval."
+        if (inputs.inboxFollowUps.isNotEmpty()) lines += "${inputs.inboxFollowUps.size} inbox items need a reply."
+        if (inputs.deliveriesDue.isNotEmpty()) lines += "${inputs.deliveriesDue.size} deliveries scheduled."
+        if (inputs.dealsNeedingAction.isNotEmpty()) lines += "${inputs.dealsNeedingAction.size} deals need a deposit or handover."
+        if (inputs.lowParts.isNotEmpty()) lines += "${inputs.lowParts.size} parts are low on stock."
+        if (inputs.sniperMatches.isNotEmpty()) lines += "${inputs.sniperMatches.size} new Sniper matches."
+        return lines.ifEmpty { listOf("All clear. Add stock or browse Marketplace.") }
+    }
+
+    /** Returns the proposal with [id] or throws. */
+    private fun requireProposal(id: String): ActionProposal =
+        agent.findProposal(id) ?: throw IllegalArgumentException("Unknown proposal $id")
+}

@@ -8,7 +8,7 @@ import com.tumbil.core.skills.SkillEngine
 class SkillCatalog(private val context: Context) {
 
     /**
-     * Reads every `assets/skills/*.json` file.
+     * Reads every JSON file under assets/skills.
      *
      * A malformed file is skipped rather than taking the whole catalogue down.
      */

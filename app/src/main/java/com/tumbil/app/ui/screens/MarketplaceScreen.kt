@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -22,6 +23,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
@@ -48,7 +52,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
@@ -56,6 +63,7 @@ import androidx.webkit.WebViewFeature
 import com.tumbil.app.AppContainer
 import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.MarketplacePolicy
+import com.tumbil.app.marketplace.PageLog
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.ListingDraft
@@ -96,6 +104,9 @@ fun MarketplaceScreen(container: AppContainer) {
     var menuOpen by remember { mutableStateOf(false) }
     var showDrafts by remember { mutableStateOf(false) }
     var pendingPublish by remember { mutableStateOf<ListingDraft?>(null) }
+    var showLog by remember { mutableStateOf(false) }
+    var desktop by remember { mutableStateOf(false) }
+    var mobileUa by remember { mutableStateOf("") }
     val rootUntil = remember { AtomicLong(0L) }
     val scripts = remember { loadScripts(context) }
 
@@ -182,6 +193,34 @@ fun MarketplaceScreen(container: AppContainer) {
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text(if (desktop) "Mobile site" else "Desktop site") },
+                                onClick = {
+                                    menuOpen = false
+                                    desktop = !desktop
+                                    val view = webView ?: return@DropdownMenuItem
+                                    view.settings.userAgentString = if (desktop) DESKTOP_UA else mobileUa
+                                    applyClientHints(view, mobile = !desktop)
+                                    view.reload()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Page log") },
+                                onClick = {
+                                    menuOpen = false
+                                    showLog = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Open current page in browser") },
+                                onClick = {
+                                    menuOpen = false
+                                    val url = webView?.url ?: return@DropdownMenuItem
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("List an item") },
                                 onClick = {
                                     menuOpen = false
@@ -235,7 +274,8 @@ fun MarketplaceScreen(container: AppContainer) {
                         if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
                         }
-                        applyClientHints(this)
+                        mobileUa = settings.userAgentString
+                        applyClientHints(this, mobile = true)
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         webViewClient = MarketplaceClient(
@@ -254,6 +294,13 @@ fun MarketplaceScreen(container: AppContainer) {
                             onError = { message -> loadError = message },
                         )
                         webChromeClient = object : WebChromeClient() {
+                            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                                    PageLog.record("JS", "${message.message()} @${message.lineNumber()}")
+                                }
+                                return false
+                            }
+
                             override fun onShowFileChooser(
                                 view: WebView?,
                                 callback: ValueCallback<Array<Uri>>?,
@@ -302,10 +349,42 @@ fun MarketplaceScreen(container: AppContainer) {
             },
         )
     }
+
+    if (showLog) {
+        val clipboard = LocalClipboardManager.current
+        val lines = PageLog.lines()
+        AlertDialog(
+            onDismissRequest = { showLog = false },
+            title = { Text("Page log") },
+            text = {
+                if (lines.isEmpty()) {
+                    Text("No events yet.")
+                } else {
+                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                        items(lines) { line ->
+                            Text(line, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    clipboard.setText(AnnotatedString(lines.joinToString("\n")))
+                }) { Text("Copy") }
+            },
+            dismissButton = {
+                TextButton(onClick = { PageLog.clear(); showLog = false }) { Text("Clear") }
+            },
+        )
+    }
 }
 
 /** Marketplace's create-listing entry point. */
 private const val CREATE_URL = "https://m.facebook.com/marketplace/create/"
+
+/** Desktop Chrome UA used by the "Desktop site" escape hatch. */
+private const val DESKTOP_UA =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 /** Check whether the photo viewer is open (address "/" with a big photo). */
 private const val VIEWER_CHECK_JS =
@@ -333,6 +412,7 @@ private class MarketplaceClient(
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
+        PageLog.record("START", url)
         val uri = url.toUriOrNull() ?: return
         if (!policy.isFacebookHost(uri) || policy.loginRedirect(uri) != null) return
         if (!policy.isAllowed(uri)) bounce(view, url)
@@ -356,6 +436,7 @@ private class MarketplaceClient(
     }
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+        PageLog.record("ADDR", url)
         val uri = url.toUriOrNull() ?: return
         if (!policy.isFacebookHost(uri)) return
         policy.loginRedirect(uri)?.let { target ->
@@ -372,21 +453,32 @@ private class MarketplaceClient(
             val current = view.url?.toUriOrNull() ?: return@postDelayed
             if (policy.isAllowed(current)) return@postDelayed
             view.evaluateJavascript(scripts.getValue("overlay_check")) { result ->
-                if (result.contains("feed")) bounce(view, current.toString())
+                if (result.contains("feed")) {
+                    bounce(view, current.toString())
+                } else {
+                    PageLog.record("OVERLAY", "kept ${current.path}")
+                }
             }
         }, 350)
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (request.isForMainFrame) onError("Load error ${error.errorCode}: ${request.url}")
+        if (request.isForMainFrame) {
+            PageLog.record("ERROR", "${error.errorCode} ${request.url}")
+            onError("Load error ${error.errorCode}: ${request.url}")
+        }
     }
 
     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
-        if (request.isForMainFrame) onError("HTTP ${response.statusCode}: ${request.url}")
+        if (request.isForMainFrame) {
+            PageLog.record("HTTP", "${response.statusCode} ${request.url}")
+            onError("HTTP ${response.statusCode}: ${request.url}")
+        }
     }
 
     override fun onPageFinished(view: WebView, url: String) {
         super.onPageFinished(view, url)
+        PageLog.record("DONE", url)
         onPageReady(view, url)
     }
 
@@ -401,8 +493,10 @@ private class MarketplaceClient(
         if (target == MarketplacePolicy.HOME && recentBounces.size >= 3) {
             recentBounces.clear()
             rootUntil.set(now + 60_000)
+            PageLog.record("LOOP", "stop bouncing, allowing the root for 60s")
             return false
         }
+        PageLog.record("BOUNCE", "${from.take(120)} -> $target")
         view.post {
             view.stopLoading()
             view.loadUrl(target)
@@ -411,8 +505,8 @@ private class MarketplaceClient(
     }
 }
 
-/** Makes WebView client hints look like Chrome on Android instead of "Android WebView". */
-private fun applyClientHints(webView: WebView) {
+/** Makes WebView client hints look like Chrome instead of "Android WebView". */
+private fun applyClientHints(webView: WebView, mobile: Boolean) {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
     val major = Regex("""Chrome/(\d+)""").find(webView.settings.userAgentString)?.groupValues?.get(1) ?: "131"
     val brands = listOf("Chromium", "Google Chrome", "Not_A Brand").map { brand ->
@@ -425,9 +519,9 @@ private fun applyClientHints(webView: WebView) {
     }
     val metadata = UserAgentMetadata.Builder()
         .setBrandVersionList(brands)
-        .setPlatform("Android")
-        .setPlatformVersion("15.0.0")
-        .setMobile(true)
+        .setPlatform(if (mobile) "Android" else "Windows")
+        .setPlatformVersion(if (mobile) "15.0.0" else "10.0.0")
+        .setMobile(mobile)
         .build()
     WebSettingsCompat.setUserAgentMetadata(webView.settings, metadata)
 }

@@ -23,6 +23,7 @@ import com.tumbil.core.service.JobService
 import com.tumbil.core.service.KnowledgeService
 import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.PhotoService
+import com.tumbil.core.service.PricingService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
 import com.tumbil.core.service.StocktakeService
@@ -72,6 +73,7 @@ class AppContainer(context: Context) {
     val dashboard: DashboardService
     val stocktake: StocktakeService
     val photos: PhotoService
+    val pricing: PricingService
     val listings: ListingService
     val backup: BackupService
 
@@ -111,6 +113,7 @@ class AppContainer(context: Context) {
         agent = AgentService(repositories.agent, ruleProvider, tools, ids, clock)
         stocktake = StocktakeService(repositories.stock, repositories.catalog, ids, clock)
         photos = PhotoService(repositories.media, ids, clock)
+        pricing = PricingService(repositories.stock, repositories.sales, repositories.jobs, repositories.sniper)
         listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)
         val gateway = object : BackupGateway {
             override fun snapshot(): BackupBundle = repositories.data.value

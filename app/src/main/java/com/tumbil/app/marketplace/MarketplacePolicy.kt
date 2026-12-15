@@ -99,6 +99,7 @@ class MarketplacePolicy(
             "/unified",
             "/privacy",
             "/cookie",
+            "/consent",
             "/security",
             "/legal",
             "/policies",
@@ -112,6 +113,6 @@ class MarketplacePolicy(
         val MESSAGE_PREFIXES = listOf("/messages", "/messenger", "/t/")
 
         /** Paths that hold Facebook's own login/consent UI. */
-        val AUTH_MARKERS = listOf("/login", "/checkpoint", "/two_step", "/recover", "/auth", "/unified", "/privacy", "/cookie")
+        val AUTH_MARKERS = listOf("/login", "/checkpoint", "/two_step", "/recover", "/auth", "/unified", "/privacy", "/cookie", "/consent")
     }
 }

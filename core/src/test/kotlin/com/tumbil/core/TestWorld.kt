@@ -34,6 +34,7 @@ import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.KnowledgeRepository
 import com.tumbil.core.service.KnowledgeService
+import com.tumbil.core.service.PricingService
 import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.MediaRepository
 import com.tumbil.core.service.PhotoService
@@ -87,6 +88,7 @@ class TestWorld {
     val photos = PhotoService(mediaRepo, ids, clock)
     val listings = ListingService(mediaRepo, jobRepo, stockRepo, ids, clock)
     val sniper = SniperService(sniperRepo, stock, ids, clock, activity)
+    val pricing = PricingService(stockRepo, salesRepo, jobRepo, sniperRepo)
     val gamify = GamifyService(gamifyRepo, ids, clock, TimeZone.UTC)
     val dashboard = DashboardService(
         stockRepo, jobRepo, salesRepo, inboxRepo, catalogRepo, agentRepo, deals, clock,

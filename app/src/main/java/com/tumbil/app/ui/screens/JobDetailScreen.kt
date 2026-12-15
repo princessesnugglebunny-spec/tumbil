@@ -22,6 +22,7 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.ProgressRing
+import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
@@ -48,6 +50,7 @@ import com.tumbil.core.model.Job
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockItem
 import com.tumbil.core.rules.MoneyRules
+import com.tumbil.core.rules.PriceConfidence
 import com.tumbil.core.rules.StageRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -177,6 +180,36 @@ private fun JobOverviewTab(
                 emphasise = true,
                 color = if (margin.cents >= 0) BrandColors.Success else BrandColors.Danger,
             )
+        }
+
+        val suggestion = runCatching { container.pricing.suggestFor(item.id) }.getOrNull()
+        if (suggestion != null) {
+            TumbilCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Price it", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    StatusPill(
+                        suggestion.confidence.name.lowercase(),
+                        when (suggestion.confidence) {
+                            PriceConfidence.HIGH -> BrandColors.Success
+                            PriceConfidence.MEDIUM -> BrandColors.Petrol
+                            PriceConfidence.LOW -> BrandColors.Warning
+                            PriceConfidence.NONE -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                Text(suggestion.suggested.aud(), style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Range ${suggestion.low.aud()} \u2013 ${suggestion.high.aud()} \u00b7 ${suggestion.reason}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (item.salePrice != suggestion.suggested) {
+                    TextButton(onClick = { container.stock.setSalePrice(item.id, suggestion.suggested) }) {
+                        Text("Use ${suggestion.suggested.aud()}")
+                    }
+                }
+            }
         }
 
         TumbilCard {

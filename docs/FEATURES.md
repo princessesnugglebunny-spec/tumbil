@@ -8,6 +8,7 @@
 - Page clean-up: hide feed/reels/groups navigation, ads, sponsored cards and suggested sections.
 - Photo viewing: one photo per swipe with snapping.
 - Pull-to-refresh, home shortcut, external links in the system browser, listing-photo upload.
+- Page log for diagnosing blocked or broken pages, desktop-site escape hatch, and an in-browser fallback.
 - Import the open listing into stock (title, price, URL) with AU/NZ price/city parsing.
 - List an item: pick a QA-passed draft and Tumbil pre-fills the Marketplace create form
   (title, price, description) in the WebView. It stops before Publish; photos are still
@@ -24,6 +25,7 @@
 - Labour logging and live margin (sale − purchase − parts − labour at A$25/h).
 - Advisory compliance flags (electrical tag, gas licence, recall check) that never block listing.
 - Jobs list, stage board, and a six-tab job detail.
+- Price it: median suggestion with range and confidence from sold deals and Sniper prices, one tap to apply.
 
 ## Photos and listing
 

@@ -6,8 +6,10 @@ import com.tumbil.core.model.Customer
 import com.tumbil.core.model.IdGenerator
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection
+import com.tumbil.core.model.MessageSource
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
+import com.tumbil.core.rules.NotificationText
 import com.tumbil.core.support.TimeSource
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
@@ -26,6 +28,13 @@ data class InboxFollowUp(
     val kind: String,
     val refId: String,
     val detail: String,
+)
+
+/** Outcome of capturing an external message. */
+data class CaptureResult(
+    val conversation: Conversation,
+    val message: Message,
+    val duplicate: Boolean,
 )
 
 /** Local inbox: conversations, messages, templates, SLA and lead capture. */
@@ -61,10 +70,15 @@ class InboxService(
         inbox.messages(conversationId).sortedBy { it.at }
 
     /** Records an incoming buyer message and flags the conversation for staff. */
-    fun postInbound(conversationId: String, body: String): Message {
+    fun postInbound(
+        conversationId: String,
+        body: String,
+        at: Instant = time.now(),
+        source: MessageSource = MessageSource.MANUAL,
+    ): Message {
         require(body.isNotBlank()) { "Message body is required" }
         val conversation = requireConversation(conversationId)
-        val message = Message(ids.next(), conversationId, MessageDirection.INBOUND, body.trim(), time.now())
+        val message = Message(ids.next(), conversationId, MessageDirection.INBOUND, body.trim(), at, source)
         inbox.saveMessage(message)
         inbox.saveConversation(
             conversation.copy(
@@ -74,6 +88,39 @@ class InboxService(
             ),
         )
         return message
+    }
+
+    /**
+     * Captures an externally received message (notification, web capture).
+     *
+     * Reuses the conversation with the same customer name or opens one, and
+     * ignores a repeat of the latest message within two minutes. Returns null
+     * when the text carries no real content.
+     */
+    fun captureInbound(
+        sender: String,
+        body: String,
+        at: Instant = time.now(),
+        source: MessageSource = MessageSource.NOTIFICATION,
+        channel: String = "marketplace",
+    ): CaptureResult? {
+        require(sender.isNotBlank()) { "Sender is required" }
+        val cleaned = NotificationText.clean(body) ?: return null
+        val existing = inbox.conversations()
+            .firstOrNull { it.customerName.equals(sender.trim(), ignoreCase = true) }
+        val conversation = existing ?: Conversation(
+            id = ids.next(),
+            customerName = sender.trim(),
+            channel = channel,
+            status = ConversationStatus.OPEN,
+            lastMessageAt = at,
+        ).also { inbox.saveConversation(it) }
+        val last = messages(conversation.id).lastOrNull()
+        if (last != null && last.body == cleaned && (at - last.at).inWholeSeconds in 0..120) {
+            return CaptureResult(conversation, last, duplicate = true)
+        }
+        val message = postInbound(conversation.id, cleaned, at, source)
+        return CaptureResult(conversation, message, duplicate = false)
     }
 
     /** Sends an outbound reply and clears the unread count. */

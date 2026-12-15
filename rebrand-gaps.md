@@ -17,7 +17,7 @@ defer.
 | G9 | agent runtime | Termux CLI bridge (Unix socket) | not present | defer | open |
 | G10 | agent runtime | App builder mode | not present | defer | open |
 | G11 | agent runtime | Tutorial/onboarding and prompt library | not present | defer | open |
-| G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | local inbox only (`core/service/InboxService.kt`) | defer | open |
+| G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | `messaging/MessagingListenerService.kt` + `InboxService.captureInbound`; no server APIs | adapt | partial |
 | G13 | CRM domain | Stripe deposits and payment links | manual deposit recording (`core/service/DealService.kt`) | defer | open |
 | G14 | CRM domain | Broadcasts, segments, bookings, web forms, NPS, win-loss, portals, multi-account, FB agent queue | not present | defer | open |
 | G15 | CRM domain | Embeddings/vector store | token-overlap search (`core/service/KnowledgeService.kt`) | defer | open |

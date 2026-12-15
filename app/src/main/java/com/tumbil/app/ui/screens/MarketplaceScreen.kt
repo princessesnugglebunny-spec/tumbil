@@ -24,10 +24,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +57,10 @@ import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.MessageSource
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.MarketplaceRules
+import com.tumbil.core.rules.ThreadPreviewParser
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
@@ -87,6 +90,7 @@ fun MarketplaceScreen(container: AppContainer) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var fileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
     val scripts = remember { loadScripts(context) }
 
@@ -146,11 +150,33 @@ fun MarketplaceScreen(container: AppContainer) {
                     IconButton(onClick = { webView?.reload() }) {
                         Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
                     }
-                    IconButton(onClick = { importListing(webView, scripts, container, scope, snackbar) }) {
-                        Icon(Icons.Outlined.Download, contentDescription = "Import listing to stock")
-                    }
-                    IconButton(onClick = { scanWithSniper(webView, scripts, container, scope, snackbar) }) {
-                        Icon(Icons.Outlined.Radar, contentDescription = "Scan with Sniper")
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = "More actions")
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Import listing to stock") },
+                                onClick = {
+                                    menuOpen = false
+                                    importListing(webView, scripts, container, scope, snackbar)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Scan with Sniper") },
+                                onClick = {
+                                    menuOpen = false
+                                    scanWithSniper(webView, scripts, container, scope, snackbar)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Sync chats") },
+                                onClick = {
+                                    menuOpen = false
+                                    syncThreads(webView, scripts, container, scope, snackbar)
+                                },
+                            )
+                        }
                     }
                 },
             )
@@ -359,6 +385,7 @@ private fun loadScripts(context: Context): Map<String, String> = listOf(
     "declutter",
     "extract",
     "overlay_check",
+    "sync_threads",
 ).associateWith { name ->
     context.assets.open("marketplace/$name.js").bufferedReader().use { it.readText() }
 }
@@ -466,6 +493,53 @@ internal fun scanWithSniper(
         )
         scope.launch {
             snackbar.showSnackbar("Scanned ${cards.size} cards \u00b7 ${matches.size} new matches")
+        }
+    }
+}
+
+/**
+ * Imports the latest visible message of each Messenger thread row.
+ *
+ * Only rows visible on the web chat list are read; full history would need
+ * opening every thread.
+ */
+internal fun syncThreads(
+    webView: WebView?,
+    scripts: Map<String, String>,
+    container: AppContainer,
+    scope: CoroutineScope,
+    snackbar: SnackbarHostState,
+) {
+    webView ?: return
+    webView.evaluateJavascript(
+        "${scripts.getValue("sync_threads")}; window.__tbExtractThreads ? JSON.stringify(window.__tbExtractThreads()) : null",
+    ) { value ->
+        val raw = value.stringResult()
+        if (raw == null) {
+            scope.launch { snackbar.showSnackbar("Open your Messenger chats first") }
+            return@evaluateJavascript
+        }
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return@evaluateJavascript
+        var captured = 0
+        var duplicates = 0
+        for (index in 0 until array.length()) {
+            val entry = array.optJSONObject(index) ?: continue
+            val preview = ThreadPreviewParser.parse(entry.optString("text")) ?: continue
+            val result = container.inbox.captureInbound(
+                sender = preview.sender,
+                body = preview.lastMessage,
+                source = MessageSource.WEBVIEW,
+                channel = "messenger",
+            )
+            when {
+                result == null -> Unit
+                result.duplicate -> duplicates += 1
+                else -> captured += 1
+            }
+        }
+        scope.launch {
+            val extra = if (duplicates > 0) " \u00b7 $duplicates already known" else ""
+            snackbar.showSnackbar("Captured $captured chats$extra")
         }
     }
 }

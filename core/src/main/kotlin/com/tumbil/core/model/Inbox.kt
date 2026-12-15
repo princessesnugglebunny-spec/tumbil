@@ -16,6 +16,14 @@ data class Conversation(
     val paused: Boolean = false,
 )
 
+/** Where a message entered the inbox. */
+enum class MessageSource(val label: String) {
+    MANUAL("Manual"),
+    NOTIFICATION("Notification"),
+    WEBVIEW("Web"),
+    SHARE("Share"),
+}
+
 /** One message inside a conversation. */
 @Serializable
 data class Message(
@@ -24,6 +32,7 @@ data class Message(
     val direction: MessageDirection,
     val body: String,
     val at: Instant,
+    val source: MessageSource = MessageSource.MANUAL,
 )
 
 /** A reusable reply template. */

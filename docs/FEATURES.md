@@ -40,6 +40,8 @@
 
 - Local conversations and messages, reply templates, SLA clocks (staff reply / buyer nudge),
   quiet hours, pause, lead capture, and a Today queue.
+- Message capture from Messenger/Facebook/WhatsApp notifications and visible Messenger threads, with source labels, dedupe and a pause switch.
+- Reply handoff to Messenger/WhatsApp (Tumbil never sends by itself).
 - Customer records with wants, channel and lifetime spend.
 
 ## Money

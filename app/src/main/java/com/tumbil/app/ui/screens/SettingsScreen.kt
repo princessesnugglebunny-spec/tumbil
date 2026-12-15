@@ -30,6 +30,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,12 +41,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.tumbil.app.AppContainer
 import com.tumbil.app.agent.AgentSettings
 import com.tumbil.app.agent.overlay.OverlayService
+import com.tumbil.app.messaging.MessagingListenerService
+import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
@@ -211,6 +218,41 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     )
                     scope.launch { snackbar.showSnackbar("SLA saved") }
                 }) { Text("Save SLA") }
+            }
+
+            SectionLabel("Messaging")
+            TumbilCard {
+                val lifecycleOwner = LocalLifecycleOwner.current
+                var access by remember { mutableStateOf(MessagingListenerService.hasAccess(context)) }
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            access = MessagingListenerService.hasAccess(context)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Notification access", modifier = Modifier.weight(1f))
+                    StatusPill(
+                        if (access) "Granted" else "Off",
+                        if (access) BrandColors.Success else BrandColors.Warning,
+                    )
+                }
+                Text(
+                    "Tumbil reads Messenger, Facebook and WhatsApp notifications to log buyer messages into the inbox. Nothing leaves the phone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = {
+                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }) { Text("Open notification access") }
+                var capture by remember { mutableStateOf(container.agentSettings.captureEnabled()) }
+                ToggleRow("Capture messages", capture) {
+                    capture = it
+                    container.agentSettings.saveCaptureEnabled(it)
+                }
             }
 
             SectionLabel("Permissions")

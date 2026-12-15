@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
@@ -40,6 +41,7 @@ import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
+import com.tumbil.app.messaging.ReplyShare
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.MessageDirection
 
@@ -138,6 +140,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
     }
     val messages = data.messages.filter { it.conversationId == conversationId }.sortedBy { it.at }
     val templates = data.templates
+    val context = LocalContext.current
     val sla = container.inbox.slaStatus(conversationId)
     var composer by rememberSaveable { mutableStateOf("") }
     var showInbound by rememberSaveable { mutableStateOf(false) }
@@ -182,7 +185,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
                         Column(Modifier.padding(Space.md)) {
                             Text(message.body, style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                message.at.toString().substringAfter('T').take(5),
+                                "${message.source.label} \u00b7 ${message.at.toString().substringAfter('T').take(5)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -221,8 +224,19 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
                 },
             ) { Icon(Icons.Outlined.Send, contentDescription = "Send") }
         }
-        TextButton(onClick = { showInbound = true }, modifier = Modifier.padding(horizontal = Space.md)) {
-            Text("Log a buyer message")
+        Row(
+            modifier = Modifier.padding(horizontal = Space.md),
+            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            TextButton(onClick = { showInbound = true }) { Text("Log a buyer message") }
+            TextButton(
+                enabled = composer.isNotBlank(),
+                onClick = { ReplyShare.send(context, composer, ReplyShare.Target.MESSENGER) },
+            ) { Text("Send via Messenger") }
+            TextButton(
+                enabled = composer.isNotBlank(),
+                onClick = { ReplyShare.send(context, composer, ReplyShare.Target.WHATSAPP) },
+            ) { Text("WhatsApp") }
         }
     }
 

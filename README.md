@@ -38,12 +38,41 @@ docs/   architecture, features, agent, design
 brand.json   single source of brand tokens
 ```
 
-## Build
+## Build and install
+
+### From GitHub Actions (no setup)
+
+Every push to `main` builds a debug APK:
+
+1. Open the latest green run under **Actions → Android**.
+2. Download the **tumbil-debug-apk** artifact and unzip it.
+3. Install `app-debug.apk` on Android 9+ (allow "install unknown apps" for the app you open it with).
+
+Or over USB with adb:
 
 ```bash
-./gradlew :core:test          # verified in this workspace with a local Kotlin toolchain
-./gradlew :app:assembleDebug  # needs an Android SDK; not run here
+adb install app-debug.apk
 ```
+
+### Locally
+
+Requirements: JDK 17+ and the Android SDK with platform 35.
+
+```bash
+export ANDROID_HOME=$HOME/Android/Sdk   # your SDK location
+./gradlew :core:test                   # JVM logic tests
+./gradlew :app:assembleDebug            # build the APK
+# output: app/build/outputs/apk/debug/app-debug.apk
+```
+
+Device smoke tests need a running emulator or phone:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+```
+
+The release variant is minified and needs a signing config; the debug APK is what CI publishes.
+
 
 ## Locale
 

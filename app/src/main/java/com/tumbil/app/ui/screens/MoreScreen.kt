@@ -50,7 +50,7 @@ fun MoreScreen(onOpen: (String) -> Unit, onCopilot: () -> Unit) {
         FlowTopBar("More", subtitle = "Everything else")
         Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             TumbilCard(onClick = onCopilot) {
-                Row(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Column {
                         Text("Copilot", style = MaterialTheme.typography.titleMedium)

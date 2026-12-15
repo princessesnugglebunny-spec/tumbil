@@ -11,6 +11,7 @@ import com.tumbil.core.model.Deal
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.FollowUpTask
 import com.tumbil.core.model.GamifyState
+import com.tumbil.core.model.InboxNotification
 import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.Job
@@ -49,6 +50,7 @@ data class BackupBundle(
     val conversations: List<Conversation> = emptyList(),
     val messages: List<Message> = emptyList(),
     val templates: List<ReplyTemplate> = emptyList(),
+    val notifications: List<InboxNotification> = emptyList(),
     val invoices: List<Invoice> = emptyList(),
     val photos: List<PhotoAsset> = emptyList(),
     val listingDrafts: List<ListingDraft> = emptyList(),

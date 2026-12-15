@@ -106,8 +106,9 @@ fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit) {
                         }
                         Spacer(Modifier.height(Space.sm))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (deal.deposit != null) {
-                                StatusPill("Deposit ${deal.deposit.aud()}", BrandColors.Success)
+                            val deposit = deal.deposit
+                            if (deposit != null) {
+                                StatusPill("Deposit ${deposit.aud()}", BrandColors.Success)
                             } else {
                                 StatusPill("No deposit", BrandColors.Muted)
                             }

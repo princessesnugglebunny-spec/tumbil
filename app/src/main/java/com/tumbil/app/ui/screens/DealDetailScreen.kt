@@ -138,8 +138,9 @@ fun DealDetailScreen(
                     Text("Deposit", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = { showDeposit = true }) { Text("Record") }
                 }
-                if (deal.deposit != null) {
-                    MoneyText(deal.deposit, style = MaterialTheme.typography.headlineMedium)
+                val deposit = deal.deposit
+                if (deposit != null) {
+                    MoneyText(deposit, style = MaterialTheme.typography.headlineMedium)
                     Text(
                         "${deal.depositMethod ?: "cash"} \u00b7 ${deal.depositAt?.toString()?.take(16)?.replace('T', ' ') ?: ""}",
                         style = MaterialTheme.typography.bodyMedium,

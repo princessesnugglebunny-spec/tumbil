@@ -62,6 +62,8 @@ fun TumbilApp(container: AppContainer) {
     val backStackEntry by nav.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     var copilotOpen by rememberSaveable { mutableStateOf(false) }
+    var copilotSeed by rememberSaveable { mutableStateOf<String?>(null) }
+    var paletteOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val data by container.repositories.data.collectAsState()
     val xpSnackbar = remember { SnackbarHostState() }
@@ -118,6 +120,7 @@ fun TumbilApp(container: AppContainer) {
                     container = container,
                     onCopilot = { copilotOpen = true },
                     onOpenInbox = { nav.navigate(Routes.INBOX) },
+                    onOpen = { nav.navigate(it) },
                 )
             }
             composable(Routes.JOBS) {
@@ -130,6 +133,7 @@ fun TumbilApp(container: AppContainer) {
                 MoreScreen(
                     onOpen = { nav.navigate(it) },
                     onCopilot = { copilotOpen = true },
+                    onCommand = { paletteOpen = true },
                 )
             }
             composable(
@@ -204,12 +208,28 @@ fun TumbilApp(container: AppContainer) {
         }
     }
 
+    if (paletteOpen) {
+        CommandPalette(
+            container = container,
+            onDismiss = { paletteOpen = false },
+            onNavigate = { nav.navigate(it) },
+            onCopilot = { prompt ->
+                paletteOpen = false
+                copilotSeed = prompt
+                copilotOpen = true
+            },
+        )
+    }
+
     if (copilotOpen) {
         ModalBottomSheet(
-            onDismissRequest = { copilotOpen = false },
+            onDismissRequest = {
+                copilotOpen = false
+                copilotSeed = null
+            },
             sheetState = sheetState,
         ) {
-            CopilotSheet(container)
+            CopilotSheet(container, initialPrompt = copilotSeed)
         }
     }
 }

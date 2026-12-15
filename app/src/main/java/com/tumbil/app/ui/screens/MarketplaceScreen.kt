@@ -41,7 +41,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -100,12 +102,14 @@ import org.json.JSONTokener
  * photo-viewer behaviour of the base app, and adds Tumbil's listing import and
  * Sniper scan on top of the logged-in session.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun MarketplaceScreen(
     container: AppContainer,
     onCopilot: () -> Unit = {},
     onOpenInbox: () -> Unit = {},
+    onOpen: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -124,6 +128,7 @@ fun MarketplaceScreen(
     var mobileUa by remember { mutableStateOf("") }
     var fallbackTried by remember { mutableStateOf(false) }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
+    var benchOpen by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
     val scripts = remember { loadScripts(context) }
 
@@ -282,6 +287,7 @@ fun MarketplaceScreen(
                 onFillDraft = { showDrafts = true },
                 onCopilot = onCopilot,
                 onInbox = onOpenInbox,
+                onBench = { benchOpen = true },
             )
             val error = loadError
             if (error != null) {
@@ -478,6 +484,15 @@ fun MarketplaceScreen(
             },
         )
     }
+
+    if (benchOpen) {
+        ModalBottomSheet(onDismissRequest = { benchOpen = false }) {
+            BenchSheet(container) { route ->
+                benchOpen = false
+                onOpen(route)
+            }
+        }
+    }
 }
 
 /** Marketplace's create-listing entry point. */
@@ -668,6 +683,7 @@ private fun MarketplaceContextRail(
     onFillDraft: () -> Unit,
     onCopilot: () -> Unit,
     onInbox: () -> Unit,
+    onBench: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -695,6 +711,7 @@ private fun MarketplaceContextRail(
             }
             else -> AssistChip(onClick = onCopilot, label = { Text("Ask Tumbil") })
         }
+        AssistChip(onClick = onBench, label = { Text("Bench") })
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
 }

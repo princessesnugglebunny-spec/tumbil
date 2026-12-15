@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Inventory2
@@ -35,7 +36,11 @@ private data class MoreTile(val title: String, val subtitle: String, val route: 
 
 /** The hub for everything that is not on the bottom bar. */
 @Composable
-fun MoreScreen(onOpen: (String) -> Unit, onCopilot: () -> Unit) {
+fun MoreScreen(
+    onOpen: (String) -> Unit,
+    onCopilot: () -> Unit,
+    onCommand: () -> Unit,
+) {
     val tiles = listOf(
         MoreTile("Inbox", "Buyer threads", Routes.INBOX, Icons.Outlined.Inbox),
         MoreTile("Invoices", "GST and BAS", Routes.INVOICES, Icons.Outlined.Receipt),
@@ -50,6 +55,19 @@ fun MoreScreen(onOpen: (String) -> Unit, onCopilot: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         FlowTopBar("More", subtitle = "Everything else")
         Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            TumbilCard(onClick = onCommand) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column {
+                        Text("Command", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Find a record or run an action",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             TumbilCard(onClick = onCopilot) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

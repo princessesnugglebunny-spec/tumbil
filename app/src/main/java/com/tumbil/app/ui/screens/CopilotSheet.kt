@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +64,11 @@ private data class ChatLine(val text: String, val fromUser: Boolean)
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
+fun CopilotSheet(
+    container: AppContainer,
+    modifier: Modifier = Modifier,
+    initialPrompt: String? = null,
+) {
     val data by container.repositories.data.collectAsState()
     var lines by remember { mutableStateOf(listOf<ChatLine>()) }
     var input by rememberSaveable { mutableStateOf("") }
@@ -113,6 +118,10 @@ fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
             }
             listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
         }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!initialPrompt.isNullOrBlank()) send(initialPrompt)
     }
 
     Column(

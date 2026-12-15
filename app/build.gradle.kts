@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -43,7 +45,7 @@ android {
             if (!encoded.isNullOrBlank()) {
                 val keystore = layout.buildDirectory.file("keystore/tumbil.jks").get().asFile
                 keystore.parentFile?.mkdirs()
-                keystore.writeBytes(java.util.Base64.getDecoder().decode(encoded))
+                keystore.writeBytes(Base64.getDecoder().decode(encoded))
                 storeFile = keystore
                 storePassword = System.getenv("TUMBIL_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("TUMBIL_KEY_ALIAS") ?: "tumbil"

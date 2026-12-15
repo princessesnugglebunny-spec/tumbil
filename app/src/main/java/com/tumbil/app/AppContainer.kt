@@ -5,10 +5,12 @@ import com.tumbil.app.agent.AgentSettings
 import com.tumbil.app.agent.LlmClient
 import com.tumbil.app.data.LocalRepositories
 import com.tumbil.app.data.SnapshotStore
+import com.tumbil.app.marketplace.MarketplacePageContext
 import com.tumbil.app.media.PhotoStore
 import com.tumbil.core.agent.AgentService
 import com.tumbil.core.agent.RuleProvider
 import com.tumbil.core.agent.ToolRegistry
+import com.tumbil.core.agent.ToolServices
 import com.tumbil.core.backup.BackupBundle
 import com.tumbil.core.backup.BackupGateway
 import com.tumbil.core.backup.BackupService
@@ -49,6 +51,9 @@ class AppContainer(context: Context) {
 
     /** Configured LLM client for Copilot. */
     val llm: LlmClient
+
+    /** Page open in the Marketplace WebView, for agent context. */
+    val pageContext: MarketplacePageContext = MarketplacePageContext()
 
     /** Bitmap import, optimisation and storage for QA photos. */
     val photoStore: PhotoStore
@@ -109,12 +114,16 @@ class AppContainer(context: Context) {
             clock,
         )
         val ruleProvider = RuleProvider()
-        tools = ToolRegistry.standard(stock, jobs, invoices, knowledge, sniper, deals)
-        agent = AgentService(repositories.agent, ruleProvider, tools, ids, clock)
-        stocktake = StocktakeService(repositories.stock, repositories.catalog, ids, clock)
         photos = PhotoService(repositories.media, ids, clock)
         pricing = PricingService(repositories.stock, repositories.sales, repositories.jobs, repositories.sniper)
         listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)
+        tools = ToolRegistry.standard(
+            ToolServices(
+                stock, jobs, deals, invoices, knowledge, sniper, catalog, inbox, listings, dashboard, gamify,
+            ),
+        )
+        agent = AgentService(repositories.agent, ruleProvider, tools, ids, clock)
+        stocktake = StocktakeService(repositories.stock, repositories.catalog, ids, clock)
         val gateway = object : BackupGateway {
             override fun snapshot(): BackupBundle = repositories.data.value
             override fun restore(bundle: BackupBundle) = repositories.restore(bundle)

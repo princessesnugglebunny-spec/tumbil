@@ -1,11 +1,18 @@
 package com.tumbil.core.agent
 
 import com.tumbil.core.model.ApplianceCategory
+import com.tumbil.core.model.Money
 import com.tumbil.core.rules.ListingRules
+import com.tumbil.core.rules.StageRules
+import com.tumbil.core.service.CatalogService
+import com.tumbil.core.service.DashboardService
 import com.tumbil.core.service.DealService
+import com.tumbil.core.service.GamifyService
+import com.tumbil.core.service.InboxService
 import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.KnowledgeService
+import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
 import kotlinx.datetime.Instant
@@ -35,53 +42,93 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
 
     companion object {
         /** Builds the standard CRM tool set over real services. */
-        fun standard(
-            stock: StockService,
-            jobs: JobService,
-            invoices: InvoiceService,
-            knowledge: KnowledgeService,
-            sniper: SniperService,
-            deals: DealService,
-        ): ToolRegistry {
+        fun standard(services: ToolServices): ToolRegistry {
+            val s = services
             val tools = listOf(
                 Tool("stock.search", "Find stock by name", mutating = false) { args ->
                     val query = args["q"].orEmpty()
-                    stock.all()
+                    s.stock.all()
                         .filter { it.name.contains(query, ignoreCase = true) }
                         .joinToString("\n") { "${it.name} ${it.salePrice?.aud() ?: "no price"}" }
                         .ifEmpty { "No stock found." }
                 },
                 Tool("stock.price", "Show the price of a stock item", mutating = false) { args ->
-                    val item = stock.find(args["id"].orEmpty())
+                    val item = s.stock.find(args["id"].orEmpty())
                         ?: return@Tool "Unknown stock item."
                     item.salePrice?.aud() ?: "No price set."
                 },
+                Tool("stock.list", "List all stock with status and price", mutating = false) {
+                    s.stock.all()
+                        .joinToString("\n") { "${it.name} | ${it.status.label} | ${it.salePrice?.aud() ?: "no price"}" }
+                        .ifEmpty { "No stock." }
+                },
                 Tool("job.margin", "Show the margin of a job", mutating = false) { args ->
-                    jobs.margin(args["id"].orEmpty()).aud()
+                    s.jobs.margin(args["id"].orEmpty()).aud()
+                },
+                Tool("job.list", "List active jobs with stock and stage", mutating = false) {
+                    s.jobs.all()
+                        .mapNotNull { job ->
+                            s.stock.find(job.stockItemId)?.let { item ->
+                                "${item.name} | ${job.stage.label} | ${job.id}"
+                            }
+                        }
+                        .joinToString("\n")
+                        .ifEmpty { "No jobs." }
+                },
+                Tool("deal.list", "List deals with stage and amount", mutating = false) {
+                    s.deals.deals()
+                        .joinToString("\n") { "${it.buyerName} | ${it.stage.label} | ${it.saleAmount?.aud() ?: "-"}" }
+                        .ifEmpty { "No deals." }
                 },
                 Tool("invoice.bas", "Show the GST total for BAS", mutating = false) {
-                    invoices.basSummary().totalIncGst.aud()
+                    s.invoices.basSummary().totalIncGst.aud()
+                },
+                Tool("invoice.list", "List invoices", mutating = false) {
+                    s.invoices.all()
+                        .joinToString("\n") { "${it.number} | ${it.buyerName} | ${it.totalIncGst().aud()} | ${it.status.label}" }
+                        .ifEmpty { "No invoices." }
+                },
+                Tool("inbox.list", "List conversations", mutating = false) {
+                    s.inbox.conversations()
+                        .joinToString("\n") { "${it.customerName} | ${it.status.label} | ${it.unread} unread" }
+                        .ifEmpty { "No conversations." }
+                },
+                Tool("catalog.list", "List catalogue parts", mutating = false) {
+                    s.catalog.parts()
+                        .joinToString("\n") { "${it.name} | ${it.stockQty} in stock | ${it.cost.aud()}" }
+                        .ifEmpty { "No parts." }
                 },
                 Tool("knowledge.search", "Search workshop notes", mutating = false) { args ->
-                    knowledge.search(args["q"].orEmpty())
+                    s.knowledge.search(args["q"].orEmpty())
                         .joinToString("\n") { "${it.documentTitle}: ${it.text.take(120)}" }
                         .ifEmpty { "Nothing in the knowledge base." }
                 },
                 Tool("sniper.matches", "List current Sniper matches", mutating = false) {
-                    sniper.matches().take(5)
+                    s.sniper.matches().take(5)
                         .joinToString("\n") { "${it.title} ${it.price?.aud() ?: ""} (${it.score})" }
                         .ifEmpty { "No matches yet." }
                 },
+                Tool("dashboard.kpis", "Show the business summary", mutating = false) {
+                    val k = s.dashboard.kpis()
+                    "Stock ${k.stockValue.aud()} | ${k.activeJobs} active jobs | " +
+                        "sold ${k.soldThisMonth} (${k.profitThisMonth.aud()}) | " +
+                        "${k.pendingProposals} proposals pending | ${k.unreadInbox} unread"
+                },
+                Tool("gamify.state", "Show level, XP and streak", mutating = false) {
+                    val level = s.gamify.level()
+                    val state = s.gamify.state()
+                    "Level ${level.level} ${level.title} | ${level.xp} XP | ${state.streakDays}-day streak"
+                },
                 Tool("listing.copy", "Generate Marketplace listing copy", mutating = false) { args ->
-                    val job = jobs.find(args["jobId"].orEmpty())
+                    val job = s.jobs.find(args["jobId"].orEmpty())
                         ?: return@Tool "Unknown job."
-                    val item = stock.find(job.stockItemId)
+                    val item = s.stock.find(job.stockItemId)
                         ?: return@Tool "Unknown stock item."
                     val content = ListingRules.generate(item, job)
                     "${content.title}\n\n${content.description}"
                 },
                 Tool("followup.create", "Create a follow-up task", mutating = true) { args ->
-                    val task = deals.addFollowUp(
+                    val task = s.deals.addFollowUp(
                         title = args["title"].orEmpty(),
                         dueAt = Instant.parse(args["dueAt"] ?: error("dueAt is required")),
                         dealId = args["dealId"],
@@ -89,15 +136,55 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
                     "Created follow-up ${task.id}."
                 },
                 Tool("deal.create", "Open a deal for a buyer", mutating = true) { args ->
-                    val deal = deals.create(
+                    val deal = s.deals.create(
                         buyerName = args["buyer"].orEmpty(),
                         category = ApplianceCategory.fromLabel(args["category"].orEmpty()),
                         model = args["model"],
                     )
                     "Opened deal ${deal.id} for ${deal.buyerName}."
                 },
+                Tool("stock.setPrice", "Set the asking price of a stock item", mutating = true) { args ->
+                    val id = args["id"].orEmpty()
+                    val price = Money.parse(args["price"].orEmpty()) ?: return@Tool "Invalid price."
+                    if (s.stock.find(id) == null) return@Tool "Unknown stock item."
+                    s.stock.setSalePrice(id, price)
+                    "Price set to ${price.aud()}."
+                },
+                Tool("job.advance", "Move a job to its next stage", mutating = true) { args ->
+                    val id = args["id"].orEmpty()
+                    val job = s.jobs.find(id) ?: return@Tool "Unknown job."
+                    val next = StageRules.next(job.stage) ?: return@Tool "Job is already sold."
+                    s.jobs.advance(id, next)
+                    "Moved to ${next.label}."
+                },
+                Tool("listing.generate", "Generate a listing draft", mutating = true) { args ->
+                    runCatching { s.listings.generate(args["jobId"].orEmpty()) }
+                        .fold(
+                            { "Draft ${it.id}: ${it.title}" },
+                            { "Could not generate: ${it.message}" },
+                        )
+                },
+                Tool("inbox.template", "Add a reply template", mutating = true) { args ->
+                    val template = s.inbox.addTemplate(args["name"].orEmpty(), args["body"].orEmpty())
+                    "Template ${template.name} saved."
+                },
             )
             return ToolRegistry(tools.associateBy { it.name })
         }
     }
 }
+
+/** Services the standard tool set can use. */
+data class ToolServices(
+    val stock: StockService,
+    val jobs: JobService,
+    val deals: DealService,
+    val invoices: InvoiceService,
+    val knowledge: KnowledgeService,
+    val sniper: SniperService,
+    val catalog: CatalogService,
+    val inbox: InboxService,
+    val listings: ListingService,
+    val dashboard: DashboardService,
+    val gamify: GamifyService,
+)

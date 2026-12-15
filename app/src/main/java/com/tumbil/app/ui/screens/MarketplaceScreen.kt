@@ -144,7 +144,10 @@ fun MarketplaceScreen(
     }
 
     DisposableEffect(Unit) {
-        onDispose { CookieManager.getInstance().flush() }
+        onDispose {
+            CookieManager.getInstance().flush()
+            container.pageContext.clear()
+        }
     }
 
     // Pinch zoom only while the photo viewer is open, mirroring the base app.
@@ -323,6 +326,9 @@ fun MarketplaceScreen(
                             onPageReady = { view, url ->
                                 currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath
                                 injectPageScripts(view, url, scripts, container, cleanups)
+                                view.evaluateJavascript(
+                                    "(document.body ? document.body.innerText : '').slice(0, 2000)",
+                                ) { text -> container.pageContext.update(url, text.stringResult()) }
                                 val draft = pendingPublish
                                 if (draft != null && url.contains("/marketplace/create")) {
                                     pendingPublish = null

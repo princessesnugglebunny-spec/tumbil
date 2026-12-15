@@ -25,19 +25,33 @@ operator disposes.
 Keys are stored with `EncryptedSharedPreferences` and never enter the workspace snapshot or
 a backup. Without a configured provider, Copilot runs the deterministic rule agent.
 
+## Context
+
+Before an LLM answers, `AgentSnapshot` builds a compact text snapshot of the
+workspace: KPIs, stock, active jobs with margin, deals, inbox threads, invoices,
+low parts, Sniper matches, knowledge hits for the question, and the Marketplace
+page currently open in the WebView (URL + visible text). It is capped at 3000
+characters and is read-only.
+
 ## CRM tools
 
-| Tool | Mutating | What it does |
-|---|---|---|
-| `stock.search` | no | find stock by name |
-| `stock.price` | no | price of one stock item |
-| `job.margin` | no | margin of a job |
-| `invoice.bas` | no | GST total for BAS |
-| `knowledge.search` | no | search manuals and notes |
-| `sniper.matches` | no | current Sniper matches |
-| `listing.copy` | no | generate listing copy |
-| `followup.create` | yes | add a follow-up task |
-| `deal.create` | yes | open a buyer deal |
+Read tools (no approval):
+
+`stock.search`, `stock.price`, `stock.list`, `job.margin`, `job.list`,
+`deal.list`, `invoice.bas`, `invoice.list`, `inbox.list`, `catalog.list`,
+`knowledge.search`, `sniper.matches`, `dashboard.kpis`, `gamify.state`,
+`listing.copy`.
+
+Mutating tools (approval):
+
+| Tool | What it does |
+|---|---|
+| `stock.setPrice` | set the asking price |
+| `job.advance` | move a job one stage |
+| `listing.generate` | create a listing draft (photo gate applies) |
+| `inbox.template` | add a reply template |
+| `followup.create` | add a follow-up task |
+| `deal.create` | open a buyer deal |
 
 Mutating tools become `ActionProposal`s: pending → approved → executed, or rejected.
 Autopilot is opt-in per tool in Settings and off by default.

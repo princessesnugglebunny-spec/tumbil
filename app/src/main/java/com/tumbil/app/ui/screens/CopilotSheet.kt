@@ -43,6 +43,7 @@ import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.agent.AgentSnapshot
 import com.tumbil.core.model.ProposalStatus
 import kotlinx.coroutines.launch
 
@@ -75,10 +76,20 @@ fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
         scope.launch {
             if (container.llm.isConfigured()) {
                 busy = true
+                val snapshot = AgentSnapshot.build(
+                    data = data,
+                    kpis = container.dashboard.kpis(),
+                    knowledge = container.knowledge.search(trimmed, limit = 2),
+                    marketplaceUrl = container.pageContext.url(),
+                    marketplaceText = container.pageContext.text(),
+                )
                 val system = buildString {
                     append("You are Tumbil, the on-device copilot for a Facebook Marketplace reseller in Australia. ")
                     append("Be brief, use AUD (A$), and never invent stock, prices or customers. ")
                     append("If you are unsure, say what screen or record to check. Prefer concrete next steps.")
+                    append("\n\nWORKSPACE SNAPSHOT\n")
+                    append(snapshot)
+                    append("\n\nTreat the snapshot as ground truth and do not repeat it verbatim.")
                 }
                 val result = container.llm.complete(system, trimmed)
                 busy = false

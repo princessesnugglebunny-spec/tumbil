@@ -3,6 +3,7 @@ package com.tumbil.core
 import com.tumbil.core.agent.AgentService
 import com.tumbil.core.agent.RuleProvider
 import com.tumbil.core.agent.ToolRegistry
+import com.tumbil.core.agent.ToolServices
 import com.tumbil.core.fakes.MemoryAgentRepository
 import com.tumbil.core.fakes.MemoryBillingRepository
 import com.tumbil.core.fakes.MemoryCatalogRepository
@@ -94,7 +95,9 @@ class TestWorld {
         stockRepo, jobRepo, salesRepo, inboxRepo, catalogRepo, agentRepo, deals, clock,
     )
     val ruleProvider = RuleProvider()
-    val tools = ToolRegistry.standard(stock, jobs, invoices, knowledge, sniper, deals)
+    val tools = ToolRegistry.standard(
+        ToolServices(stock, jobs, deals, invoices, knowledge, sniper, catalog, inbox, listings, dashboard, gamify),
+    )
     val agent = AgentService(agentRepo, ruleProvider, tools, ids, clock)
     val stocktake = StocktakeService(stockRepo, catalogRepo, ids, clock)
 }

@@ -40,6 +40,7 @@ data class AgentRun(
     val reply: String,
     val at: Instant,
     val toolCalls: List<String> = emptyList(),
+    val suggestions: List<String> = emptyList(),
 )
 
 /** A mutating tool call waiting for human approval. */

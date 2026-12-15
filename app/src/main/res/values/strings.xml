@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tumbil</string>
+    <string name="accessibility_description">Tumbil uses accessibility to see the screen and perform actions you ask for, such as browsing Marketplace or filling a form. Every action that changes something needs your confirmation.</string>
+    <string name="accessibility_service_label">Tumbil assistant</string>
+    <string name="notification_channel_name">Tumbil assistant</string>
+    <string name="notification_channel_description">Shows while the Tumbil assistant is active</string>
+    <string name="notification_title">Tumbil is listening</string>
+    <string name="notification_text">Tap to give a command</string>
+    <string name="overlay_permission_required">Overlay permission is required to show the assistant bubble.</string>
+    <string name="accessibility_permission_required">Accessibility permission is required to act on the phone.</string>
+    <string name="marketplace_title">Marketplace</string>
+    <string name="import_listing">Import listing</string>
+    <string name="copilot">Copilot</string>
+    <string name="settings">Settings</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_import">Import backup</string>
+</resources>

@@ -1,0 +1,44 @@
+# Rebrand gaps ledger
+
+Features from the source workspaces not carried into this build, plus verification gaps.
+Origin is described by role, not by source brand. Treatments: adopt / adapt / decline /
+defer.
+
+| ID | Origin | Gap | Evidence | Treatment | Status |
+|---|---|---|---|---|---|
+| G1 | verification | APK not built (no Android SDK in the workspace; operator said not to worry about it) | `app/build.gradle.kts`; no `ANDROID_HOME` | defer | open |
+| G2 | verification | No on-device UI/agent run (no emulator: no `/dev/kvm`) | environment check | defer | open |
+| G3 | agent runtime | Graphify memory graph, pattern learning, app intelligence and AI app chaining | `agent/*` compact runtime in `app/` | defer | open |
+| G4 | agent runtime | Skills engine and MCP client | `assets/skills/` not carried | defer | open |
+| G5 | agent runtime | Automation scheduler (WorkManager jobs) | `agent/overlay/OverlayService.kt` is the only service | defer | open |
+| G6 | agent runtime | Screen-watch mode and notification listener | not present | defer | open |
+| G7 | agent runtime | OCR (ML Kit); screen text comes from the accessibility tree | `agent/accessibility/ScreenReader.kt` | adapt | open |
+| G8 | agent runtime | Local llama.cpp model downloader | not present | defer | open |
+| G9 | agent runtime | Termux CLI bridge (Unix socket) | not present | defer | open |
+| G10 | agent runtime | App builder mode | not present | defer | open |
+| G11 | agent runtime | Tutorial/onboarding and prompt library | not present | defer | open |
+| G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | local inbox only (`core/service/InboxService.kt`) | defer | open |
+| G13 | CRM domain | Stripe deposits and payment links | manual deposit recording (`core/service/DealService.kt`) | defer | open |
+| G14 | CRM domain | Broadcasts, segments, bookings, web forms, NPS, win-loss, portals, multi-account, FB agent queue | not present | defer | open |
+| G15 | CRM domain | Embeddings/vector store | token-overlap search (`core/service/KnowledgeService.kt`) | defer | open |
+| G16 | CRM domain | Postgres/Docker/PWA/Tailscale/multi-user auth | on-device snapshot store (`app/data/`) | decline | closed |
+| G17 | CRM domain | Server REST API (272 routes) | in-process services (`core/service/`) | decline | closed |
+| G18 | Marketplace shell | Client-hint spoofing (Sec-CH-UA metadata) | `MarketplacePolicy` + WebView setup | defer | open |
+| G19 | Marketplace shell | Debug event strip and scroll-performance report | not present | decline | closed |
+
+## Rules
+
+- Every gap cites evidence (file, function, or environment fact).
+- Declined gaps are not re-raised unless the evidence changes.
+- Closing a gap goes through the plan → review → apply → verify loop.
+
+## Status summary
+
+Carried and verified in `core`: stock/jobs pipeline, checklists, parts/labour/margin, photo
+QA, listing copy, deals/deposits/delivery/warranty/profit, inbox/SLA, invoices/GST/BAS,
+catalogue/stocktake, knowledge search, Sniper scoring, agent tools/approvals/brief,
+gamification, Marketplace parsing/declutter, backup round-trip, photo gate.
+
+Carried in `app` (static-reviewed): Flow UI and screens, SQLite snapshot persistence,
+Marketplace WebView policy and page scripts, Sniper scan, Copilot (LLM or rule),
+accessibility executor, floating assistant, voice, invoice PDF, QR-ready media pipeline.

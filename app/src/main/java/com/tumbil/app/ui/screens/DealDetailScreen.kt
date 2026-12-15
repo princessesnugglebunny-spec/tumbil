@@ -1,0 +1,341 @@
+package com.tumbil.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import com.tumbil.app.AppContainer
+import com.tumbil.app.ui.components.EmptyState
+import com.tumbil.app.ui.components.FlowTopBar
+import com.tumbil.app.ui.components.MoneyText
+import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.TumbilCard
+import com.tumbil.app.ui.theme.BrandColors
+import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.DeliveryMethod
+import com.tumbil.core.model.DeliveryStatus
+import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.Money
+import kotlinx.coroutines.launch
+
+/** Deal detail: stock link, deposit, handover, sale, warranty, profit and follow-ups. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DealDetailScreen(
+    container: AppContainer,
+    dealId: String,
+    onBack: () -> Unit,
+    onOpenJob: (String) -> Unit,
+) {
+    val data by container.repositories.data.collectAsState()
+    val deal = data.deals.firstOrNull { it.id == dealId }
+    if (deal == null) {
+        Column {
+            FlowTopBar("Deal", onBack = onBack)
+            EmptyState("Deal not found", "It may have been removed.", actionLabel = "Back", onAction = onBack)
+        }
+        return
+    }
+    val stock = deal.stockItemId?.let { id -> data.stock.firstOrNull { it.id == id } }
+    val job = stock?.let { item -> data.jobs.firstOrNull { it.stockItemId == item.id } }
+    val deliveries = data.deliveries.filter { it.dealId == deal.id }
+    val warranty = data.warranties.firstOrNull { it.dealId == deal.id }
+    val profit = container.deals.profit(deal.id)
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showDeposit by rememberSaveable { mutableStateOf(false) }
+    var showSale by rememberSaveable { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
+            verticalArrangement = Arrangement.spacedBy(Space.md),
+        ) {
+            FlowTopBar(deal.buyerName, subtitle = deal.stage.label, onBack = onBack)
+            TumbilCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusPill(deal.stage.label, stageColour(deal.stage))
+                    Spacer(Modifier.weight(1f))
+                    if (deal.stage != DealStage.SOLD && deal.stage != DealStage.LOST) {
+                        Button(onClick = { showSale = true }) { Text("Complete sale") }
+                    }
+                }
+                if (warranty != null) {
+                    Text(
+                        "Warranty until ${warranty.warrantyUntil.toString().take(10)} \u00b7 ${warranty.status.label}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            TumbilCard {
+                Text("Stock", style = MaterialTheme.typography.titleMedium)
+                if (stock != null) {
+                    Text(stock.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${stock.category.label} \u00b7 ${stock.status.label}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (job != null) {
+                        TextButton(onClick = { onOpenJob(job.id) }) { Text("Open refurb job") }
+                    }
+                } else {
+                    Text(
+                        "Not linked yet. Pick the item this buyer wants.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    data.stock
+                        .filter { it.status == com.tumbil.core.model.StockStatus.IN_STOCK || it.status == com.tumbil.core.model.StockStatus.LISTED }
+                        .take(6)
+                        .forEach { item ->
+                            AssistChip(
+                                onClick = { container.deals.linkStock(deal.id, item.id) },
+                                label = { Text(item.name.take(22)) },
+                            )
+                        }
+                }
+            }
+
+            TumbilCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Deposit", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { showDeposit = true }) { Text("Record") }
+                }
+                if (deal.deposit != null) {
+                    MoneyText(deal.deposit, style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        "${deal.depositMethod ?: "cash"} \u00b7 ${deal.depositAt?.toString()?.take(16)?.replace('T', ' ') ?: ""}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        "No deposit taken.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            TumbilCard {
+                Text("Handover", style = MaterialTheme.typography.titleMedium)
+                deliveries.forEach { delivery ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${delivery.method.label} \u00b7 ${delivery.status.label}",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                delivery.scheduledAt?.toString()?.take(16)?.replace('T', ' ') ?: "Not scheduled",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        val next = nextDelivery(delivery.status)
+                        if (next != null) {
+                            TextButton(onClick = { container.deals.updateDelivery(delivery.id, next) }) {
+                                Text(next.label)
+                            }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedButton(onClick = {
+                        container.deals.scheduleDelivery(deal.id, DeliveryMethod.PICKUP)
+                    }) { Text("Schedule pickup") }
+                    OutlinedButton(onClick = {
+                        container.deals.scheduleDelivery(deal.id, DeliveryMethod.DELIVERY)
+                    }) { Text("Schedule delivery") }
+                }
+            }
+
+            TumbilCard {
+                Text("Money", style = MaterialTheme.typography.titleMedium)
+                ProfitRow("Sale", profit.saleAmount)
+                ProfitRow("Purchase", profit.purchaseCost)
+                ProfitRow("Parts", profit.partsCost)
+                ProfitRow("Labour", profit.laborCost)
+                ProfitRow("Delivery", profit.deliveryCost)
+                HorizontalDivider(Modifier.padding(vertical = Space.xs))
+                ProfitRow(
+                    "Profit",
+                    profit.profit,
+                    colour = if (profit.profit.cents >= 0) BrandColors.Success else BrandColors.Danger,
+                )
+            }
+
+            TumbilCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Follow-ups", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        container.deals.addFollowUp(
+                            "Follow up with ${deal.buyerName}",
+                            container.clock.now().let { kotlinx.datetime.Instant.fromEpochMilliseconds(it.toEpochMilliseconds() + 3 * 86_400_000L) },
+                            deal.id,
+                        )
+                    }) { Text("+3 days") }
+                }
+                data.followUps.filter { it.dealId == deal.id }.forEach { task ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            task.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            enabled = !task.done,
+                            onClick = { container.deals.completeFollowUp(task.id) },
+                        ) { Text(if (task.done) "Done" else "Complete") }
+                    }
+                }
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+
+    if (showDeposit) {
+        DepositDialog(
+            onDismiss = { showDeposit = false },
+            onRecord = { amount, method ->
+                container.deals.recordDeposit(deal.id, amount, method)
+                showDeposit = false
+            },
+        )
+    }
+    if (showSale) {
+        SaleDialog(
+            suggested = stock?.salePrice ?: deal.saleAmount,
+            onDismiss = { showSale = false },
+            onSell = { amount ->
+                try {
+                    container.deals.sell(deal.id, amount)
+                    showSale = false
+                } catch (error: IllegalStateException) {
+                    scope.launch { snackbar.showSnackbar(error.message ?: "Cannot sell yet") }
+                }
+            },
+        )
+    }
+}
+
+/** Next delivery status, or null at the end. */
+private fun nextDelivery(status: DeliveryStatus): DeliveryStatus? = when (status) {
+    DeliveryStatus.SCHEDULED -> DeliveryStatus.OUT
+    DeliveryStatus.OUT -> DeliveryStatus.DELIVERED
+    DeliveryStatus.DELIVERED, DeliveryStatus.FAILED -> null
+}
+
+/** Label and money row. */
+@Composable
+private fun ProfitRow(label: String, amount: Money, colour: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.weight(1f))
+        MoneyText(amount, color = colour)
+    }
+}
+
+/** Deposit entry dialog. */
+@Composable
+private fun DepositDialog(onDismiss: () -> Unit, onRecord: (Money, String) -> Unit) {
+    var amount by rememberSaveable { mutableStateOf("") }
+    var method by rememberSaveable { mutableStateOf("cash") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Record deposit") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it },
+                    label = { Text("Amount (A$)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    listOf("cash", "bank", "stripe").forEach { option ->
+                        FilterChip(selected = method == option, onClick = { method = option }, label = { Text(option) })
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = Money.parse(amount)?.cents?.let { it > 0 } == true,
+                onClick = { onRecord(Money.parse(amount) ?: Money.ZERO, method) },
+            ) { Text("Record") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Sale completion dialog. */
+@Composable
+private fun SaleDialog(suggested: Money?, onDismiss: () -> Unit, onSell: (Money) -> Unit) {
+    var amount by rememberSaveable { mutableStateOf(suggested?.aud()?.removePrefix("A$") ?: "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Complete sale") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text(
+                    "The linked stock is marked sold and a warranty is created.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it },
+                    label = { Text("Sale amount (A$)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSell(Money.parse(amount) ?: Money.ZERO) }) { Text("Sell") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

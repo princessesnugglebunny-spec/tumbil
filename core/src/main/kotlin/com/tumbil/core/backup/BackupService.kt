@@ -12,10 +12,12 @@ import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.FollowUpTask
 import com.tumbil.core.model.GamifyState
 import com.tumbil.core.model.Invoice
+import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.Message
+import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
@@ -48,6 +50,8 @@ data class BackupBundle(
     val messages: List<Message> = emptyList(),
     val templates: List<ReplyTemplate> = emptyList(),
     val invoices: List<Invoice> = emptyList(),
+    val photos: List<PhotoAsset> = emptyList(),
+    val listingDrafts: List<ListingDraft> = emptyList(),
     val catalogParts: List<CatalogPart> = emptyList(),
     val stocktakeEntries: List<StocktakeEntry> = emptyList(),
     val customers: List<Customer> = emptyList(),

@@ -1,24 +1,50 @@
 # Tumbil
 
-Marketplace-first reseller CRM for Android: browse Marketplace, import stock, refurbish,
-list, sell, invoice — with an on-device AI copilot.
+**From browse to sold.** A Marketplace-first reseller CRM for Android with an on-device
+agent.
+
+Tumbil is one Kotlin app: browse Facebook Marketplace in a locked-down WebView, import a
+listing as stock, refurbish it with a category checklist, pass photo QA, draft the listing,
+sell it, and issue a GST invoice. A local copilot and Sniper watch the same data.
 
 ## Status
 
-Architecture and planning. The implementation lands in phases; this repository is the
-project home.
+- `core` — domain, rules, services, agent tools, Sniper scoring, gamification. **94 JVM
+  tests green** (JDK 21, Kotlin 2.1).
+- `app` — Compose UI (Flow design), Marketplace WebView, SQLite snapshot persistence,
+  Copilot, Sniper scan, accessibility executor, floating assistant, voice in/out.
+- The APK is not built in this workspace (no Android SDK). Core logic is executed and
+  tested; the Android layer is static-reviewed. See [rebrand-gaps.md](rebrand-gaps.md).
 
-## Shape
+## Why it is different
 
-- Kotlin + Jetpack Compose Android app
-- On-device agent runtime (voice, memory, skills, approvals)
-- Local-first data (SQLite/Room) — no server account required
-- Marketplace-only WebView shell for browsing and listing
-- Resale workflow: stock → refurb job → photo QA → listing → deal → warranty → GST invoice
-- Sniper: saved searches matched against Marketplace pages, with price history, alerts,
-  and a buy-log that creates stock
-- Gamified progress and a "Flow" UI built for one-thumb use
+- **No server, no account** — the phone is the system of record.
+- **Marketplace only** — feed, reels, groups and notifications are locked out; the app
+  bounces you back to the market.
+- **Agent with consent** — anything that changes data is confirmed or approved first.
+- **Built for the workshop** — AUD, GST/BAS, warranties, parts, labour, stocktake.
+
+## Stack
+
+Kotlin · Jetpack Compose (Material 3) · SQLite snapshot store · kotlinx.serialization ·
+kotlinx.datetime · OkHttp · zxing.
+
+## Layout
+
+```
+core/   pure Kotlin domain, rules and services (JVM-tested)
+app/    Android UI, persistence, Marketplace WebView, agent runtime
+docs/   architecture, features, agent, design
+brand.json   single source of brand tokens
+```
+
+## Build
+
+```bash
+./gradlew :core:test          # verified in this workspace with a local Kotlin toolchain
+./gradlew :app:assembleDebug  # needs an Android SDK; not run here
+```
 
 ## Locale
 
-AUD (A$), en-AU.
+AUD (A$), en-AU. No analytics, no trackers, no account.

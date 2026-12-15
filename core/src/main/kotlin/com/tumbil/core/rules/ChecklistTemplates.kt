@@ -3,10 +3,8 @@ package com.tumbil.core.rules
 import com.tumbil.core.model.ApplianceCategory
 
 /**
- * Category-specific refurbishment checklists.
- *
- * Ported from the myCRM domain model and extended with dryer and freezer, which
- * Tumbil supports as first-class whiteware categories.
+ * Category-specific refurbishment checklists for every whiteware category,
+ * including dryer and freezer.
  */
 object ChecklistTemplates {
 

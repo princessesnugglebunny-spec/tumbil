@@ -18,7 +18,7 @@ object ListingRules {
      * Generates listing copy.
      *
      * The tested/partially-tested/untested wording and the repaired/fitted lines
-     * are behavioural invariants carried over from myCRM.
+     * are behavioural invariants of the listing format.
      */
     fun generate(stock: StockItem, job: Job): ListingContent {
         val priceText = stock.salePrice?.aud() ?: "Price on request"

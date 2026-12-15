@@ -1,0 +1,126 @@
+package com.tumbil.app
+
+import android.content.Context
+import com.tumbil.app.agent.AgentSettings
+import com.tumbil.app.agent.LlmClient
+import com.tumbil.app.data.LocalRepositories
+import com.tumbil.app.data.SnapshotStore
+import com.tumbil.app.media.PhotoStore
+import com.tumbil.core.agent.AgentService
+import com.tumbil.core.agent.RuleProvider
+import com.tumbil.core.agent.ToolRegistry
+import com.tumbil.core.backup.BackupBundle
+import com.tumbil.core.backup.BackupGateway
+import com.tumbil.core.backup.BackupService
+import com.tumbil.core.model.UuidIdGenerator
+import com.tumbil.core.service.CatalogService
+import com.tumbil.core.service.DashboardService
+import com.tumbil.core.service.DealService
+import com.tumbil.core.service.GamifyService
+import com.tumbil.core.service.InboxService
+import com.tumbil.core.service.InvoiceService
+import com.tumbil.core.service.JobService
+import com.tumbil.core.service.KnowledgeService
+import com.tumbil.core.service.ListingService
+import com.tumbil.core.service.PhotoService
+import com.tumbil.core.service.SniperService
+import com.tumbil.core.service.StockService
+import com.tumbil.core.service.StocktakeService
+import com.tumbil.core.support.SystemTimeSource
+import com.tumbil.core.support.TimeSource
+
+/** Wires the workspace, services and agent together for the whole app. */
+class AppContainer(context: Context) {
+
+    private val appContext = context.applicationContext
+    private val snapshotStore = SnapshotStore(appContext)
+
+    /** Wall clock shared by every service. */
+    val clock: TimeSource = SystemTimeSource
+
+    private val ids = UuidIdGenerator()
+
+    /** Every local repository, backed by one persisted workspace. */
+    val repositories: LocalRepositories
+
+    /** Saved LLM provider configuration. */
+    val agentSettings: AgentSettings
+
+    /** Configured LLM client for Copilot. */
+    val llm: LlmClient
+
+    /** Bitmap import, optimisation and storage for QA photos. */
+    val photoStore: PhotoStore
+
+    /** CRM agent with tool proposals and approvals. */
+    val agent: AgentService
+
+    /** Every callable agent tool, including autopilot candidates. */
+    val tools: ToolRegistry
+
+    /** Gamification sink fed by the domain services. */
+    val gamify: GamifyService
+
+    val stock: StockService
+    val jobs: JobService
+    val deals: DealService
+    val inbox: InboxService
+    val invoices: InvoiceService
+    val catalog: CatalogService
+    val knowledge: KnowledgeService
+    val sniper: SniperService
+    val dashboard: DashboardService
+    val stocktake: StocktakeService
+    val photos: PhotoService
+    val listings: ListingService
+    val backup: BackupService
+
+    init {
+        val initial = snapshotStore.load() ?: BackupBundle(exportedAt = clock.now())
+        repositories = LocalRepositories(initial) { snapshotStore.persist(it) }
+        agentSettings = AgentSettings(appContext)
+        llm = LlmClient(agentSettings)
+        photoStore = PhotoStore(appContext)
+        gamify = GamifyService(repositories.gamify, ids, clock)
+        stock = StockService(repositories.stock, repositories.jobs, ids, clock, gamify)
+        catalog = CatalogService(repositories.catalog, ids)
+        jobs = JobService(repositories.jobs, repositories.stock, repositories.catalog, ids, clock, gamify)
+        deals = DealService(repositories.sales, repositories.stock, repositories.jobs, ids, clock, gamify)
+        inbox = InboxService(
+            repositories.inbox,
+            repositories.customers,
+            ids,
+            clock,
+            slaPolicy = { repositories.settings.slaPolicy() },
+        )
+        invoices = InvoiceService(repositories.billing, repositories.sales, repositories.stock, ids, clock, gamify)
+        knowledge = KnowledgeService(repositories.knowledge, ids, clock)
+        sniper = SniperService(repositories.sniper, stock, ids, clock, gamify)
+        dashboard = DashboardService(
+            repositories.stock,
+            repositories.jobs,
+            repositories.sales,
+            repositories.inbox,
+            repositories.catalog,
+            repositories.agent,
+            deals,
+            clock,
+        )
+        val ruleProvider = RuleProvider()
+        tools = ToolRegistry.standard(stock, jobs, invoices, knowledge, sniper, deals)
+        agent = AgentService(repositories.agent, ruleProvider, tools, ids, clock)
+        stocktake = StocktakeService(repositories.stock, repositories.catalog, ids, clock)
+        photos = PhotoService(repositories.media, ids, clock)
+        listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)
+        val gateway = object : BackupGateway {
+            override fun snapshot(): BackupBundle = repositories.data.value
+            override fun restore(bundle: BackupBundle) = repositories.restore(bundle)
+        }
+        backup = BackupService(gateway)
+    }
+
+    /** Writes the current workspace synchronously, e.g. when the app stops. */
+    fun flush() {
+        snapshotStore.flush(repositories.data.value)
+    }
+}

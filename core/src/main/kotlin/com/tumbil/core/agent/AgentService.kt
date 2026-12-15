@@ -50,6 +50,7 @@ class AgentService(
             userMessage = message.trim(),
             reply = reply.text,
             at = time.now(),
+            suggestions = reply.suggestions,
         )
         agent.saveRun(run)
         return run

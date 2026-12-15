@@ -1,0 +1,151 @@
+package com.tumbil.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.tumbil.app.AppContainer
+import com.tumbil.app.ui.components.EmptyState
+import com.tumbil.app.ui.components.FlowTopBar
+import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.TumbilCard
+import com.tumbil.app.ui.theme.BrandColors
+import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.Money
+
+/** Sniper searches and matches; scanning happens in the Marketplace tab. */
+@Composable
+fun SniperScreen(container: AppContainer, onBack: () -> Unit, onScan: () -> Unit) {
+    val data by container.repositories.data.collectAsState()
+    var showAdd by rememberSaveable { mutableStateOf(false) }
+    val matches = data.sniperMatches.filter { !it.dismissed }
+
+    Column(Modifier.fillMaxSize()) {
+        FlowTopBar(
+            "Sniper",
+            subtitle = "${matches.size} matches \u00b7 ${data.sniperSearches.size} searches",
+            onBack = onBack,
+            actions = { TextButton(onClick = { showAdd = true }) { Text("New search") } },
+        )
+        LazyColumn(
+            contentPadding = PaddingValues(Space.lg),
+            verticalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            item {
+                TumbilCard {
+                    Text("Scan Marketplace", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Open Marketplace and tap Scan. Tumbil reads the visible cards with your logged-in session and scores them against these searches.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.padding(top = Space.sm))
+                    Button(onClick = onScan) { Text("Open Marketplace") }
+                }
+            }
+            item {
+                Text("Searches", style = MaterialTheme.typography.titleMedium)
+                if (data.sniperSearches.isEmpty()) {
+                    Text(
+                        "No saved searches yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    data.sniperSearches.forEach { search ->
+                        FilterChip(
+                            selected = search.enabled,
+                            onClick = { container.sniper.toggleSearch(search.id, !search.enabled) },
+                            label = { Text(search.name) },
+                        )
+                    }
+                }
+            }
+            item {
+                Text("Matches", style = MaterialTheme.typography.titleMedium)
+            }
+            if (matches.isEmpty()) {
+                item {
+                    EmptyState(
+                        title = "Nothing matched yet",
+                        body = "Save a search, then scan a Marketplace page to collect matches and price history.",
+                    )
+                }
+            }
+            items(matches, key = { it.id }) { match ->
+                TumbilCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(match.title, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${match.price?.aud() ?: "No price"} \u00b7 ${match.city ?: "unknown city"} \u00b7 score ${match.score}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        StatusPill("${match.score}", BrandColors.Petrol)
+                    }
+                    Row {
+                        TextButton(onClick = {
+                            container.sniper.recordBuy(match.id, match.price ?: Money.ZERO)
+                            container.sniper.dismiss(match.id)
+                        }) { Text("Bought it") }
+                        TextButton(onClick = { container.sniper.dismiss(match.id) }) { Text("Dismiss") }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAdd) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var query by rememberSaveable { mutableStateOf("") }
+        var maxPrice by rememberSaveable { mutableStateOf("") }
+        var keywords by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAdd = false },
+            title = { Text("New Sniper search") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+                    OutlinedTextField(query, { query = it }, label = { Text("Query") }, singleLine = true)
+                    OutlinedTextField(maxPrice, { maxPrice = it }, label = { Text("Max price (optional)") }, singleLine = true)
+                    OutlinedTextField(keywords, { keywords = it }, label = { Text("Required keywords, comma separated") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank() && query.isNotBlank(), onClick = {
+                    container.sniper.addSearch(
+                        name = name.trim(),
+                        query = query.trim(),
+                        maxPrice = Money.parse(maxPrice),
+                        keywords = keywords.split(',').map { it.trim() }.filter { it.isNotEmpty() },
+                    )
+                    showAdd = false
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } },
+        )
+    }
+}

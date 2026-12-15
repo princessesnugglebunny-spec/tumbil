@@ -132,6 +132,28 @@ class JobService(
         return updated
     }
 
+    /**
+     * Updates the advisory compliance flags.
+     *
+     * Compliance never blocks a listing; it is recorded advice only.
+     */
+    fun setCompliance(
+        jobId: String,
+        electricalTested: Boolean? = null,
+        gasLicensed: Boolean? = null,
+        recallChecked: Boolean? = null,
+    ): Job {
+        val job = requireJob(jobId)
+        val updated = job.copy(
+            electricalTested = electricalTested ?: job.electricalTested,
+            gasLicensed = gasLicensed ?: job.gasLicensed,
+            recallChecked = recallChecked ?: job.recallChecked,
+            updatedAt = time.now(),
+        )
+        jobs.save(updated)
+        return updated
+    }
+
     /** Returns sale price minus purchase, parts and labour for a job. */
     fun margin(jobId: String): Money {
         val job = requireJob(jobId)

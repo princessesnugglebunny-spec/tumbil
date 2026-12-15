@@ -27,3 +27,6 @@ rebrand-gaps.local.md
 .DS_Store
 Thumbs.db
 *.swp
+
+# Local planning artifacts
+planning/

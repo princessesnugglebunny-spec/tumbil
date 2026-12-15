@@ -34,7 +34,7 @@ class InboxService(
     private val customers: CustomerRepository,
     private val ids: IdGenerator,
     private val time: TimeSource,
-    private val sla: SlaPolicy = SlaPolicy(),
+    private val slaPolicy: () -> SlaPolicy = { SlaPolicy() },
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
 
@@ -153,14 +153,15 @@ class InboxService(
     /** Computes the SLA state of one conversation. */
     fun slaStatus(conversationId: String, at: Instant = time.now()): SlaStatus {
         val conversation = requireConversation(conversationId)
+        val policy = slaPolicy()
         val last = messages(conversationId).lastOrNull()
-        val quiet = sla.isQuietHour(at.toLocalDateTime(zone).hour)
+        val quiet = policy.isQuietHour(at.toLocalDateTime(zone).hour)
         if (last == null) return SlaStatus(false, false, quiet, null)
         val minutes = (at - last.at).inWholeMinutes
         val staffReply = last.direction == MessageDirection.INBOUND &&
-            minutes >= sla.staffResponseMinutes && !conversation.paused
+            minutes >= policy.staffResponseMinutes && !conversation.paused
         val customerNudge = last.direction == MessageDirection.OUTBOUND &&
-            minutes >= sla.customerSilenceMinutes && !conversation.paused
+            minutes >= policy.customerSilenceMinutes && !conversation.paused
         return SlaStatus(staffReply, customerNudge, quiet, last.at)
     }
 

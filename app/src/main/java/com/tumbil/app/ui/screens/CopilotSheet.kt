@@ -1,0 +1,193 @@
+package com.tumbil.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.tumbil.app.AppContainer
+import com.tumbil.core.agent.AgentFacts
+import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.TumbilCard
+import com.tumbil.app.ui.theme.BrandColors
+import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.ProposalStatus
+import kotlinx.coroutines.launch
+
+/** One line in the Copilot transcript. */
+private data class ChatLine(val text: String, val fromUser: Boolean)
+
+/**
+ * The on-device Copilot.
+ *
+ * Uses the configured LLM when one is set, otherwise the deterministic rule
+ * agent. Mutating proposals always render as approval cards.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
+    val data by container.repositories.data.collectAsState()
+    var lines by remember { mutableStateOf(listOf<ChatLine>()) }
+    var input by rememberSaveable { mutableStateOf("") }
+    var suggestions by remember { mutableStateOf(listOf<String>()) }
+    var busy by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val proposals = data.proposals.filter { it.status == ProposalStatus.PENDING }
+
+    fun send(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || busy) return
+        lines = lines + ChatLine(trimmed, true)
+        input = ""
+        scope.launch {
+            if (container.llm.isConfigured()) {
+                busy = true
+                val system = buildString {
+                    append("You are Tumbil, the on-device copilot for a Facebook Marketplace reseller in Australia. ")
+                    append("Be brief, use AUD (A$), and never invent stock, prices or customers. ")
+                    append("If you are unsure, say what screen or record to check. Prefer concrete next steps.")
+                }
+                val result = container.llm.complete(system, trimmed)
+                busy = false
+                lines = lines + ChatLine(
+                    result.getOrElse { error -> "Provider error: ${error.message}" },
+                    false,
+                )
+            } else {
+                val run = container.agent.chat(
+                    trimmed,
+                    AgentFacts(knowledge = container.knowledge.search(trimmed, limit = 1)),
+                )
+                suggestions = run.suggestions
+                lines = lines + ChatLine(run.reply, false)
+            }
+            listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth().imePadding().padding(horizontal = Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Copilot", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.weight(1f))
+            if (container.llm.isConfigured()) {
+                StatusPill(container.llm.providerLabel(), BrandColors.Success)
+            } else {
+                StatusPill("Rule mode", BrandColors.Warning)
+            }
+        }
+        Text(
+            if (container.llm.isConfigured()) {
+                "${container.llm.providerLabel()} \u00b7 ${container.llm.modelLabel()}"
+            } else {
+                "Add a provider in Settings for free-form answers. Rule mode handles price, availability, warranty, delivery and notes."
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 300.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            items(lines) { line ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (line.fromUser) Arrangement.End else Arrangement.Start,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (line.fromUser) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        modifier = Modifier.fillMaxWidth(0.9f),
+                    ) {
+                        Text(
+                            line.text,
+                            modifier = Modifier.padding(Space.md),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+            if (busy) {
+                item { CircularProgressIndicator(Modifier.padding(Space.sm)) }
+            }
+        }
+
+        if (proposals.isNotEmpty()) {
+            TumbilCard {
+                Text("Waiting for you", style = MaterialTheme.typography.titleMedium)
+                proposals.forEach { proposal ->
+                    Text(proposal.summary, style = MaterialTheme.typography.bodyMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        Button(onClick = {
+                            val executed = container.agent.approve(proposal.id)
+                            lines = lines + ChatLine(executed.result ?: "Done.", false)
+                        }) { Text("Approve") }
+                        TextButton(onClick = { container.agent.reject(proposal.id) }) { Text("Reject") }
+                    }
+                }
+            }
+        }
+
+        if (suggestions.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                suggestions.forEach { suggestion ->
+                    AssistChip(onClick = { send(suggestion) }, label = { Text(suggestion) })
+                }
+            }
+        }
+
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = { Text("Ask Tumbil\u2026") },
+                modifier = Modifier.weight(1f),
+                maxLines = 4,
+            )
+            IconButton(enabled = input.isNotBlank() && !busy, onClick = { send(input) }) {
+                Icon(Icons.Outlined.Send, contentDescription = "Send")
+            }
+        }
+    }
+}

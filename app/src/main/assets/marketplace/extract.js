@@ -1,0 +1,41 @@
+/**
+ * Marketplace extraction for Tumbil's import and Sniper scan.
+ *
+ * Returns raw text only; parsing and scoring happen in tested Kotlin code
+ * (MarketplaceRules).
+ */
+(function () {
+  window.__tbExtractCards = function () {
+    var seen = {};
+    var out = [];
+    var links = document.querySelectorAll('a[href*="/marketplace/item/"]');
+    for (var i = 0; i < links.length; i++) {
+      var anchor = links[i];
+      var href = anchor.getAttribute('href') || '';
+      var match = href.match(/\/marketplace\/item\/(\d+)/);
+      if (!match || seen[match[1]]) continue;
+      seen[match[1]] = true;
+      var card = anchor;
+      for (var k = 0; k < 8 && card.parentElement; k++) {
+        card = card.parentElement;
+        if ((card.innerText || '').length > 40) break;
+      }
+      out.push({
+        itemId: match[1],
+        url: new URL(href, location.href).href,
+        text: ((card.innerText || '') + '\n' + (anchor.innerText || '')).slice(0, 2000)
+      });
+    }
+    return out;
+  };
+
+  window.__tbExtractListing = function () {
+    var heading = document.querySelector('h1');
+    var text = document.body ? document.body.innerText : '';
+    return {
+      title: heading && heading.innerText ? heading.innerText : (document.title || ''),
+      text: text.slice(0, 6000),
+      url: location.href
+    };
+  };
+})();

@@ -66,9 +66,8 @@ enum class HideReason(val key: String) {
 /**
  * Pure Marketplace parsing and declutter decisions.
  *
- * Ported from myCRM's declutter engine (itself a port of MarketLens): the same
- * decision order and reasons, with kilometres instead of miles for the AU/NZ
- * product.
+ * The decision order and reasons match the original declutter engine, with
+ * kilometres instead of miles for the AU/NZ product.
  */
 object MarketplaceRules {
 

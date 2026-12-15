@@ -11,6 +11,7 @@ import com.tumbil.core.fakes.MemoryGamifyRepository
 import com.tumbil.core.fakes.MemoryInboxRepository
 import com.tumbil.core.fakes.MemoryJobRepository
 import com.tumbil.core.fakes.MemoryKnowledgeRepository
+import com.tumbil.core.fakes.MemoryMediaRepository
 import com.tumbil.core.fakes.MemorySalesRepository
 import com.tumbil.core.fakes.MemorySettingsRepository
 import com.tumbil.core.fakes.MemorySniperRepository
@@ -33,6 +34,9 @@ import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.KnowledgeRepository
 import com.tumbil.core.service.KnowledgeService
+import com.tumbil.core.service.ListingService
+import com.tumbil.core.service.MediaRepository
+import com.tumbil.core.service.PhotoService
 import com.tumbil.core.service.SalesRepository
 import com.tumbil.core.service.SettingsRepository
 import com.tumbil.core.service.SniperRepository
@@ -67,6 +71,7 @@ class TestWorld {
     val catalogRepo: CatalogRepository = MemoryCatalogRepository()
     val customerRepo: CustomerRepository = MemoryCustomerRepository()
     val knowledgeRepo: KnowledgeRepository = MemoryKnowledgeRepository()
+    val mediaRepo: MediaRepository = MemoryMediaRepository()
     val agentRepo: AgentRepository = MemoryAgentRepository()
     val sniperRepo: SniperRepository = MemorySniperRepository()
     val gamifyRepo: GamifyRepository = MemoryGamifyRepository()
@@ -79,6 +84,8 @@ class TestWorld {
     val inbox = InboxService(inboxRepo, customerRepo, ids, clock, zone = TimeZone.UTC)
     val invoices = InvoiceService(billingRepo, salesRepo, stockRepo, ids, clock, activity)
     val knowledge = KnowledgeService(knowledgeRepo, ids, clock)
+    val photos = PhotoService(mediaRepo, ids, clock)
+    val listings = ListingService(mediaRepo, jobRepo, stockRepo, ids, clock)
     val sniper = SniperService(sniperRepo, stock, ids, clock, activity)
     val gamify = GamifyService(gamifyRepo, ids, clock, TimeZone.UTC)
     val dashboard = DashboardService(

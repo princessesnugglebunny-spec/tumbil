@@ -1,6 +1,5 @@
 package com.tumbil.core.model
 
-import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Locale
 import kotlinx.serialization.Serializable

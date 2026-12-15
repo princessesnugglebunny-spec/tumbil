@@ -15,8 +15,10 @@ import com.tumbil.core.model.InboxNotification
 import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
+import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.Message
+import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
@@ -37,6 +39,7 @@ import com.tumbil.core.service.GamifyRepository
 import com.tumbil.core.service.InboxRepository
 import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.KnowledgeRepository
+import com.tumbil.core.service.MediaRepository
 import com.tumbil.core.service.SalesRepository
 import com.tumbil.core.service.SettingsRepository
 import com.tumbil.core.service.SniperRepository
@@ -147,6 +150,21 @@ class MemoryCustomerRepository : CustomerRepository {
     override fun all(): List<Customer> = table.values()
     override fun find(id: String): Customer? = table.find(id)
     override fun save(customer: Customer) = table.put(customer)
+}
+
+/** In-memory [MediaRepository]. */
+class MemoryMediaRepository : MediaRepository {
+    private val photos = MemoryTable<PhotoAsset, String> { it.id }
+    private val listings = MemoryTable<ListingDraft, String> { it.id }
+    override fun photos(): List<PhotoAsset> = photos.values()
+    override fun photosForJob(jobId: String): List<PhotoAsset> = photos.values().filter { it.jobId == jobId }
+    override fun savePhoto(photo: PhotoAsset) = photos.put(photo)
+    override fun deletePhoto(id: String) {
+        photos.remove(id)
+    }
+    override fun listings(): List<ListingDraft> = listings.values()
+    override fun listingsForJob(jobId: String): List<ListingDraft> = listings.values().filter { it.jobId == jobId }
+    override fun saveListing(draft: ListingDraft) = listings.put(draft)
 }
 
 /** In-memory [KnowledgeRepository]. */

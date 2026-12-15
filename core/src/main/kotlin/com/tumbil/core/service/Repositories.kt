@@ -15,8 +15,10 @@ import com.tumbil.core.model.InboxNotification
 import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
+import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.Message
+import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
@@ -259,6 +261,30 @@ interface GamifyRepository {
 
     /** Appends [event]. */
     fun saveEvent(event: XpEvent)
+}
+
+/** Persistence boundary for QA photos and listing drafts. */
+interface MediaRepository {
+    /** Returns every photo. */
+    fun photos(): List<PhotoAsset>
+
+    /** Returns the photos of [jobId]. */
+    fun photosForJob(jobId: String): List<PhotoAsset>
+
+    /** Inserts or replaces [photo]. */
+    fun savePhoto(photo: PhotoAsset)
+
+    /** Removes the photo with [id]. */
+    fun deletePhoto(id: String)
+
+    /** Returns every listing draft. */
+    fun listings(): List<ListingDraft>
+
+    /** Returns the drafts of [jobId]. */
+    fun listingsForJob(jobId: String): List<ListingDraft>
+
+    /** Inserts or replaces [draft]. */
+    fun saveListing(draft: ListingDraft)
 }
 
 /** Persistence boundary for operator settings used by the core. */

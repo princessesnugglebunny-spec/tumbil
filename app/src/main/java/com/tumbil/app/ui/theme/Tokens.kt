@@ -17,6 +17,8 @@ object BrandColors {
     val Line = Color(0xFFE7E2DA)
     val OxideSoft = Color(0xFFFBE9DF)
     val PetrolSoft = Color(0xFFDDEFEA)
+    val Kraft = Color(0xFFF1E9DC)
+    val Brass = Color(0xFFA16207)
     val Night = Color(0xFF141210)
     val NightCard = Color(0xFF201D1A)
     val NightLine = Color(0xFF33302B)
@@ -25,7 +27,7 @@ object BrandColors {
     val NightPetrol = Color(0xFF5ED3C4)
 }
 
-/** Spacing scale for the Flow layout. */
+/** Spacing scale for the Flow layout (4-based). */
 object Space {
     val xs = 4.dp
     val sm = 8.dp
@@ -33,4 +35,19 @@ object Space {
     val lg = 16.dp
     val xl = 24.dp
     val xxl = 32.dp
+}
+
+/** Corner radii. */
+object Radius {
+    val sm = 8.dp
+    val md = 14.dp
+    val lg = 20.dp
+    val sheet = 28.dp
+}
+
+/** Motion durations in milliseconds. */
+object Motion {
+    const val FAST = 120
+    const val BASE = 220
+    const val HERO = 400
 }

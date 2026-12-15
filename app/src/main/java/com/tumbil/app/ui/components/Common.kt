@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.ui.theme.BrandColors
+import com.tumbil.app.ui.theme.Mono
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.Money
@@ -50,11 +53,53 @@ fun TumbilCard(
     val shape = MaterialTheme.shapes.medium
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier, shape = shape, border = border) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            border = border,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
             Column(Modifier.padding(Space.lg), content = content)
         }
     } else {
-        Surface(modifier = modifier, shape = shape, border = border) {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            border = border,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Column(Modifier.padding(Space.lg), content = content)
+        }
+    }
+}
+
+/** Ticket-shaped card reserved for deals and money blocks. */
+@Composable
+fun TicketCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = TicketShape()
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            border = border,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Column(Modifier.padding(Space.lg), content = content)
+        }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            border = border,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
             Column(Modifier.padding(Space.lg), content = content)
         }
     }
@@ -91,25 +136,29 @@ fun KpiTile(
     onClick: (() -> Unit)? = null,
 ) {
     TumbilCard(modifier = modifier, onClick = onClick) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(Space.xs))
-        Text(value, style = MaterialTheme.typography.titleLarge, color = accent)
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = accent)
         if (hint != null) {
-            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
-/** Coloured status pill. */
+/** Compact label with a soft tint, used for stages, statuses and counts. */
 @Composable
 fun StatusPill(text: String, color: Color = MaterialTheme.colorScheme.primary, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = color.copy(alpha = 0.12f),
-    ) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(4.dp), color = color.copy(alpha = 0.10f)) {
         Text(
-            text,
+            text.uppercase(),
             modifier = Modifier.padding(horizontal = Space.sm, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
             color = color,
@@ -117,7 +166,7 @@ fun StatusPill(text: String, color: Color = MaterialTheme.colorScheme.primary, m
     }
 }
 
-/** Stage pill for a job. */
+/** Stage label for a job. */
 @Composable
 fun StageChip(stage: JobStage, modifier: Modifier = Modifier) {
     val colour = when (stage) {
@@ -167,6 +216,8 @@ fun EmptyState(
         modifier = modifier.fillMaxWidth().padding(Space.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Stamp("empty", colour = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+        Spacer(Modifier.height(Space.md))
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(Space.xs))
         Text(
@@ -182,7 +233,7 @@ fun EmptyState(
     }
 }
 
-/** Money rendered with tabular-style emphasis. */
+/** Money rendered in the mono face. */
 @Composable
 fun MoneyText(
     amount: Money,
@@ -190,7 +241,14 @@ fun MoneyText(
     style: TextStyle = MaterialTheme.typography.titleMedium,
     color: Color = Color.Unspecified,
 ) {
-    Text(amount.aud(), modifier = modifier, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(
+        amount.aud(),
+        modifier = modifier,
+        style = style.copy(fontFamily = Mono),
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** App bar with optional back navigation and trailing actions. */
@@ -202,29 +260,32 @@ fun FlowTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    TopAppBar(
-        title = {
-            Column {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    Column {
+        TopAppBar(
+            title = {
+                Column {
+                    Text(title, style = MaterialTheme.typography.titleLarge)
+                    if (subtitle != null) {
+                        Text(
+                            subtitle.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            }
-        },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            },
+            navigationIcon = {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
                 }
-            }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-    )
+            },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+    }
 }
 
 /** Small dot separator used in metadata rows. */

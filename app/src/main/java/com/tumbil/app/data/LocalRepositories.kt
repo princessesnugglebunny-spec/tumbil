@@ -2,6 +2,8 @@ package com.tumbil.app.data
 
 import com.tumbil.core.backup.BackupBundle
 import com.tumbil.core.model.ActionProposal
+import com.tumbil.core.model.AutomationSettings
+import com.tumbil.core.model.AutomationState
 import com.tumbil.core.model.AgentRun
 import com.tumbil.core.model.AutonomySettings
 import com.tumbil.core.model.BuyLogEntry
@@ -33,6 +35,7 @@ import com.tumbil.core.model.XpEvent
 import com.tumbil.core.rules.FilterSettings
 import com.tumbil.core.rules.ParsedCity
 import com.tumbil.core.service.AgentRepository
+import com.tumbil.core.service.AutomationRepository
 import com.tumbil.core.service.BillingRepository
 import com.tumbil.core.service.CatalogRepository
 import com.tumbil.core.service.CustomerRepository
@@ -244,6 +247,16 @@ class LocalGamifyRepository(private val workspace: WorkspaceState) : GamifyRepos
         workspace.update { it.copy(xpEvents = it.xpEvents + event) }
 }
 
+/** In-process [AutomationRepository]. */
+class LocalAutomationRepository(private val workspace: WorkspaceState) : AutomationRepository {
+    override fun settings(): AutomationSettings = workspace.data.value.automation
+    override fun saveSettings(settings: AutomationSettings) =
+        workspace.update { it.copy(automation = settings) }
+    override fun state(): AutomationState = workspace.data.value.automationState
+    override fun saveState(state: AutomationState) =
+        workspace.update { it.copy(automationState = state) }
+}
+
 /** In-process [SettingsRepository]. */
 class LocalSettingsRepository(private val workspace: WorkspaceState) : SettingsRepository {
     override fun slaPolicy(): SlaPolicy = workspace.data.value.slaPolicy
@@ -278,6 +291,7 @@ class LocalRepositories(
     val sniper: SniperRepository = LocalSniperRepository(workspace)
     val gamify: GamifyRepository = LocalGamifyRepository(workspace)
     val settings: SettingsRepository = LocalSettingsRepository(workspace)
+    val automation: AutomationRepository = LocalAutomationRepository(workspace)
 
     /** Replaces the workspace from a restored backup. */
     fun restore(bundle: BackupBundle) = workspace.replace(bundle)

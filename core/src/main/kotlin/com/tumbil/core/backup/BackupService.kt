@@ -1,6 +1,8 @@
 package com.tumbil.core.backup
 
 import com.tumbil.core.model.ActionProposal
+import com.tumbil.core.model.AutomationSettings
+import com.tumbil.core.model.AutomationState
 import com.tumbil.core.model.AgentRun
 import com.tumbil.core.model.AutonomySettings
 import com.tumbil.core.model.BuyLogEntry
@@ -68,6 +70,8 @@ data class BackupBundle(
     val gamify: GamifyState = GamifyState(),
     val xpEvents: List<XpEvent> = emptyList(),
     val autonomy: AutonomySettings = AutonomySettings(),
+    val automation: AutomationSettings = AutomationSettings(),
+    val automationState: AutomationState = AutomationState(),
     val slaPolicy: SlaPolicy = SlaPolicy(),
     val filterSettings: FilterSettings = FilterSettings(),
     val centerCity: ParsedCity? = null,

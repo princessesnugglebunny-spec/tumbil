@@ -57,6 +57,7 @@ import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.AutomationKind
 import com.tumbil.core.model.SlaPolicy
 import com.tumbil.core.rules.MarketplaceRules
 import java.io.File
@@ -282,6 +283,33 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     OutlinedButton(onClick = {
                         context.stopService(Intent(context, OverlayService::class.java))
                     }) { Text("Stop") }
+                }
+            }
+
+            SectionLabel("Automations")
+            TumbilCard {
+                Text(
+                    "Tumbil checks these once a day and notifies you. Each rule stays quiet for a day per item.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AutomationKind.entries.forEach { kind ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(kind.title)
+                            Text(
+                                kind.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = data.automation.isEnabled(kind),
+                            onCheckedChange = {
+                                container.repositories.automation.saveSettings(data.automation.with(kind, it))
+                            },
+                        )
+                    }
                 }
             }
 

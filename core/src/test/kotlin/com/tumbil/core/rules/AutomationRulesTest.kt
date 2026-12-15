@@ -1,0 +1,157 @@
+package com.tumbil.core.rules
+
+import com.tumbil.core.Fixtures
+import com.tumbil.core.model.AutomationKind
+import com.tumbil.core.model.AutomationSettings
+import com.tumbil.core.model.AutomationState
+import com.tumbil.core.model.CatalogPart
+import com.tumbil.core.model.Conversation
+import com.tumbil.core.model.ConversationStatus
+import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.Delivery
+import com.tumbil.core.model.DeliveryMethod
+import com.tumbil.core.model.DeliveryStatus
+import com.tumbil.core.model.Message
+import com.tumbil.core.model.MessageDirection
+import com.tumbil.core.model.Money
+import com.tumbil.core.model.StockStatus
+import com.tumbil.core.model.Warranty
+import com.tumbil.core.model.WarrantyStatus
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** Built-in automation rules, dedupe and cooldown. */
+class AutomationRulesTest {
+
+    private val now = Fixtures.at
+    private val allOn = AutomationSettings(AutomationKind.entries.map { it.id }.toSet())
+
+    private fun evaluate(
+        inputs: AutomationInputs = AutomationInputs(),
+        settings: AutomationSettings = allOn,
+        state: AutomationState = AutomationState(),
+        at: kotlinx.datetime.Instant = now,
+    ) = AutomationRules.evaluate(at, settings, state, inputs)
+
+    @Test
+    fun `buyer waiting fires only after the SLA`() {
+        val conversation = Conversation("c1", "Sam", lastMessageAt = now)
+        val waited = Message("m1", "c1", MessageDirection.INBOUND, "Hello?", now - 20.minutes)
+        val early = Message("m1", "c1", MessageDirection.INBOUND, "Hello?", now - 5.minutes)
+        assertEquals(
+            1,
+            evaluate(AutomationInputs(conversations = listOf(conversation), messages = listOf(waited)))
+                .effects.count { it.ruleId == AutomationKind.BUYER_WAITING.id },
+        )
+        assertEquals(
+            0,
+            evaluate(AutomationInputs(conversations = listOf(conversation), messages = listOf(early)))
+                .effects.count { it.ruleId == AutomationKind.BUYER_WAITING.id },
+        )
+    }
+
+    @Test
+    fun `paused or closed conversations do not fire`() {
+        val waited = Message("m1", "c1", MessageDirection.INBOUND, "Hello?", now - 20.minutes)
+        assertEquals(0, evaluate(AutomationInputs(conversations = listOf(Conversation("c1", "Sam", paused = true, lastMessageAt = now)), messages = listOf(waited))).effects.size)
+        assertEquals(0, evaluate(AutomationInputs(conversations = listOf(Conversation("c1", "Sam", status = ConversationStatus.CLOSED, lastMessageAt = now)), messages = listOf(waited))).effects.size)
+    }
+
+    @Test
+    fun `warranty fires inside fourteen days only`() {
+        fun warranty(until: kotlinx.datetime.Instant) = Warranty(
+            "w1", "s1", "d1", soldAt = now - 80.days, warrantyUntil = until, status = WarrantyStatus.ACTIVE,
+        )
+        val inputs = { until: kotlinx.datetime.Instant ->
+            AutomationInputs(warranties = listOf(warranty(until)))
+        }
+        assertEquals(1, evaluate(inputs(now + 5.days)).effects.size)
+        assertEquals(0, evaluate(inputs(now + 20.days)).effects.size)
+        assertEquals(0, evaluate(inputs(now - 1.days)).effects.size)
+        assertEquals(0, evaluate(AutomationInputs(warranties = listOf(warranty(now + 5.days).copy(status = WarrantyStatus.EXPIRED)))).effects.size)
+    }
+
+    @Test
+    fun `low parts fire with their count`() {
+        val result = evaluate(
+            AutomationInputs(
+                catalogParts = listOf(
+                    CatalogPart("p1", "Seal", stockQty = 1),
+                    CatalogPart("p2", "Pump", stockQty = 9),
+                ),
+            ),
+        )
+        val effect = result.effects.single { it.ruleId == AutomationKind.LOW_PARTS.id }
+        assertTrue(effect.title.contains("Seal"))
+        assertTrue(effect.body.contains("1 left"))
+    }
+
+    @Test
+    fun `deposit without handover asks for a follow-up`() {
+        val deal = Fixtures.deal().copy(stage = DealStage.DEPOSIT)
+        val effect = evaluate(AutomationInputs(deals = listOf(deal))).effects
+            .single { it.ruleId == AutomationKind.DEPOSIT_PICKUP.id }
+        assertTrue(effect.createFollowUp)
+        assertEquals(deal.id, effect.dealId)
+
+        val booked = Delivery("dl1", deal.id, DeliveryMethod.PICKUP, scheduledAt = now + 1.days)
+        assertEquals(
+            0,
+            evaluate(AutomationInputs(deals = listOf(deal), deliveries = listOf(booked)))
+                .effects.count { it.ruleId == AutomationKind.DEPOSIT_PICKUP.id },
+        )
+    }
+
+    @Test
+    fun `aging stock ignores sold items`() {
+        val old = Fixtures.stock().copy(createdAt = now - 31.days)
+        assertEquals(1, evaluate(AutomationInputs(stock = listOf(old))).effects.count { it.ruleId == AutomationKind.AGING_STOCK.id })
+        assertEquals(0, evaluate(AutomationInputs(stock = listOf(old.copy(status = StockStatus.SOLD)))).effects.size)
+        assertEquals(0, evaluate(AutomationInputs(stock = listOf(old.copy(createdAt = now - 5.days)))).effects.size)
+    }
+
+    @Test
+    fun `delivery due within two days`() {
+        val soon = Delivery("dl1", "d1", DeliveryMethod.DELIVERY, scheduledAt = now + 1.days)
+        val late = soon.copy(id = "dl2", scheduledAt = now + 9.days)
+        val done = soon.copy(id = "dl3", status = DeliveryStatus.DELIVERED)
+        assertEquals(1, evaluate(AutomationInputs(deliveries = listOf(soon, late, done))).effects.count { it.ruleId == AutomationKind.DELIVERY_DUE.id })
+    }
+
+    @Test
+    fun `disabled rules do not run`() {
+        val inputs = AutomationInputs(catalogParts = listOf(CatalogPart("p1", "Seal", stockQty = 0)))
+        assertEquals(0, evaluate(inputs, settings = AutomationSettings(emptySet())).effects.size)
+    }
+
+    @Test
+    fun `cooldown suppresses repeats then allows them again`() {
+        val inputs = AutomationInputs(catalogParts = listOf(CatalogPart("p1", "Seal", stockQty = 0)))
+        val first = evaluate(inputs)
+        assertEquals(1, first.effects.size)
+        assertTrue(first.state.lastFired.containsKey("low-parts:p1"))
+
+        val immediately = evaluate(inputs, state = first.state)
+        assertEquals(0, immediately.effects.size)
+
+        val tomorrow = evaluate(inputs, state = first.state, at = now + 1.days + 1.seconds)
+        assertEquals(1, tomorrow.effects.size)
+    }
+
+    @Test
+    fun `default settings enable the informative rules`() {
+        val defaults = AutomationSettings()
+        assertTrue(defaults.isEnabled(AutomationKind.BUYER_WAITING))
+        assertTrue(defaults.isEnabled(AutomationKind.WARRANTY_EXPIRING))
+        assertTrue(defaults.isEnabled(AutomationKind.LOW_PARTS))
+        assertFalse(defaults.isEnabled(AutomationKind.AGING_STOCK))
+        val toggled = defaults.with(AutomationKind.AGING_STOCK, true)
+        assertTrue(toggled.isEnabled(AutomationKind.AGING_STOCK))
+        assertFalse(toggled.with(AutomationKind.LOW_PARTS, false).isEnabled(AutomationKind.LOW_PARTS))
+    }
+}

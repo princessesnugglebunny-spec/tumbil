@@ -61,6 +61,13 @@
 - Knowledge base with chunking and token-overlap search.
 - JSON backup export/import and CSV-ready data.
 
+## Automations
+
+- Six built-in rules checked once a day: deposit waiting pickup (also creates a follow-up),
+  warranty ending, buyer waiting, low parts, aging stock, delivery due.
+- Each rule is switchable in Settings and stays quiet for a day per item.
+- Notifications use the same permission as reminders; results are recorded in the workspace.
+
 ## Agent
 
 See [AGENT.md](AGENT.md).

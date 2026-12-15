@@ -10,7 +10,7 @@ defer.
 | G2 | verification | No on-device UI/agent run locally (no emulator: no `/dev/kvm`) | CI runs emulator smoke tests and launches the release APK | adapt | partial |
 | G3 | agent runtime | Graphify memory graph, pattern learning, app intelligence and AI app chaining | `agent/*` compact runtime in `app/` | defer | open |
 | G4 | agent runtime | Skills engine and MCP client | `assets/skills/` not carried | defer | open |
-| G5 | agent runtime | Automation scheduler (WorkManager jobs) | `notify/ReminderWorker.kt` runs one daily reminder job; rule engine not carried | adapt | partial |
+| G5 | agent runtime | Automation scheduler (WorkManager jobs) | `notify/AutomationWorker.kt` runs six templated daily rules with dedupe; no user-authored rule builder | adapt | partial |
 | G6 | agent runtime | Screen-watch mode and notification listener | not present | defer | open |
 | G7 | agent runtime | OCR (ML Kit); screen text comes from the accessibility tree | `agent/accessibility/ScreenReader.kt` | adapt | open |
 | G8 | agent runtime | Local llama.cpp model downloader | not present | defer | open |

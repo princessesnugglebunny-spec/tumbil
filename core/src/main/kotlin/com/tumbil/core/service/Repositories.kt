@@ -1,6 +1,8 @@
 package com.tumbil.core.service
 
 import com.tumbil.core.model.ActionProposal
+import com.tumbil.core.model.AutomationSettings
+import com.tumbil.core.model.AutomationState
 import com.tumbil.core.model.AgentRun
 import com.tumbil.core.model.AutonomySettings
 import com.tumbil.core.model.BuyLogEntry
@@ -285,6 +287,21 @@ interface MediaRepository {
 
     /** Inserts or replaces [draft]. */
     fun saveListing(draft: ListingDraft)
+}
+
+/** Persistence boundary for automation settings and dedupe state. */
+interface AutomationRepository {
+    /** Returns which rules are enabled. */
+    fun settings(): AutomationSettings
+
+    /** Persists the enabled rules. */
+    fun saveSettings(settings: AutomationSettings)
+
+    /** Returns when each rule last fired per subject. */
+    fun state(): AutomationState
+
+    /** Persists the dedupe state. */
+    fun saveState(state: AutomationState)
 }
 
 /** Persistence boundary for operator settings used by the core. */

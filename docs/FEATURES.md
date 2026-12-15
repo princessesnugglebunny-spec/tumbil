@@ -9,6 +9,9 @@
 - Photo viewing: one photo per swipe with snapping.
 - Pull-to-refresh, home shortcut, external links in the system browser, listing-photo upload.
 - Import the open listing into stock (title, price, URL) with AU/NZ price/city parsing.
+- List an item: pick a QA-passed draft and Tumbil pre-fills the Marketplace create form
+  (title, price, description) in the WebView. It stops before Publish; photos are still
+  added by hand.
 - Sniper scan of visible result cards against saved searches, with price history.
 
 ## Stock and refurbishment

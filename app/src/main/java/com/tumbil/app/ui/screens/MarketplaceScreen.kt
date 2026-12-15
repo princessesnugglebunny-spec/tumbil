@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -57,9 +58,11 @@ import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.MessageSource
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.MarketplaceRules
+import com.tumbil.core.rules.PublishRules
 import com.tumbil.core.rules.ThreadPreviewParser
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
@@ -91,6 +94,8 @@ fun MarketplaceScreen(container: AppContainer) {
     var fileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
+    var showDrafts by remember { mutableStateOf(false) }
+    var pendingPublish by remember { mutableStateOf<ListingDraft?>(null) }
     val rootUntil = remember { AtomicLong(0L) }
     val scripts = remember { loadScripts(context) }
 
@@ -176,6 +181,20 @@ fun MarketplaceScreen(container: AppContainer) {
                                     syncThreads(webView, scripts, container, scope, snackbar)
                                 },
                             )
+                            DropdownMenuItem(
+                                text = { Text("List an item") },
+                                onClick = {
+                                    menuOpen = false
+                                    val drafts = container.repositories.data.value.listingDrafts
+                                    if (drafts.isEmpty()) {
+                                        scope.launch {
+                                            snackbar.showSnackbar("Generate a listing from a job first")
+                                        }
+                                    } else {
+                                        showDrafts = true
+                                    }
+                                },
+                            )
                         }
                     }
                 },
@@ -224,7 +243,14 @@ fun MarketplaceScreen(container: AppContainer) {
                             policy = policy,
                             rootUntil = rootUntil,
                             scripts = scripts,
-                            onPageReady = { view, url -> injectPageScripts(view, url, scripts, container) },
+                            onPageReady = { view, url ->
+                                injectPageScripts(view, url, scripts, container)
+                                val draft = pendingPublish
+                                if (draft != null && url.contains("/marketplace/create")) {
+                                    pendingPublish = null
+                                    fillListing(view, scripts, container, draft, scope, snackbar)
+                                }
+                            },
                             onError = { message -> loadError = message },
                         )
                         webChromeClient = object : WebChromeClient() {
@@ -249,7 +275,37 @@ fun MarketplaceScreen(container: AppContainer) {
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
+
+    if (showDrafts) {
+        val drafts = container.repositories.data.value.listingDrafts.sortedByDescending { it.createdAt }
+        AlertDialog(
+            onDismissRequest = { showDrafts = false },
+            title = { Text("List an item") },
+            text = {
+                Column {
+                    Text(
+                        "Tumbil fills the form and stops before Publish.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    drafts.forEach { draft ->
+                        TextButton(onClick = {
+                            showDrafts = false
+                            pendingPublish = draft
+                            webView?.loadUrl(CREATE_URL)
+                        }) { Text(draft.title.take(60)) }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showDrafts = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
+
+/** Marketplace's create-listing entry point. */
+private const val CREATE_URL = "https://m.facebook.com/marketplace/create/"
 
 /** Check whether the photo viewer is open (address "/" with a big photo). */
 private const val VIEWER_CHECK_JS =
@@ -386,6 +442,7 @@ private fun loadScripts(context: Context): Map<String, String> = listOf(
     "extract",
     "overlay_check",
     "sync_threads",
+    "publish_fill",
 ).associateWith { name ->
     context.assets.open("marketplace/$name.js").bufferedReader().use { it.readText() }
 }
@@ -405,7 +462,8 @@ private fun injectPageScripts(
         path.startsWith("/search") ||
         path.startsWith("/photo") ||
         path.startsWith("/media")
-    if (isMarketplace) {
+    val isCreate = path.startsWith("/marketplace/create")
+    if (isMarketplace && !isCreate) {
         view.evaluateJavascript(scripts.getValue("chrome"), null)
         view.evaluateJavascript(scripts.getValue("photo"), null)
         view.evaluateJavascript(scripts.getValue("zoom"), null)
@@ -543,6 +601,56 @@ internal fun syncThreads(
         }
     }
 }
+
+/**
+ * Pre-fills the create-listing form for [draft] in the open WebView.
+ *
+ * Stops before Publish: the operator reviews and submits in Facebook's UI.
+ */
+private fun fillListing(
+    view: WebView,
+    scripts: Map<String, String>,
+    container: AppContainer,
+    draft: ListingDraft,
+    scope: CoroutineScope,
+    snackbar: SnackbarHostState,
+) {
+    val photos = container.repositories.data.value.photos
+        .filter { it.jobId == draft.jobId }
+        .map { it.path }
+    val payload = try {
+        PublishRules.build(draft, photos)
+    } catch (error: IllegalArgumentException) {
+        scope.launch { snackbar.showSnackbar(error.message ?: "Cannot fill the listing") }
+        return
+    }
+    val problems = PublishRules.validate(payload)
+    if (problems.isNotEmpty()) {
+        scope.launch { snackbar.showSnackbar(problems.joinToString(" \u00b7 ")) }
+        return
+    }
+    val script = scripts.getValue("publish_fill") +
+        "; JSON.stringify(window.__tbFillListing ? window.__tbFillListing(${PublishRules.toJson(payload)}) : null)"
+    view.evaluateJavascript(script) { value ->
+        val raw = value.stringResult()
+        val report = raw?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val filled = report?.optJSONArray("filled")?.joinStrings().orEmpty()
+        val missing = report?.optJSONArray("missing")?.joinStrings().orEmpty()
+        scope.launch {
+            snackbar.showSnackbar(
+                when {
+                    report == null -> "Could not fill the form on this page"
+                    missing.isBlank() -> "Filled $filled. Review and publish in Facebook."
+                    else -> "Filled $filled. Fill by hand: $missing"
+                },
+            )
+        }
+    }
+}
+
+/** Joins a JSON string array for a snackbar. */
+private fun JSONArray.joinStrings(): String =
+    (0 until length()).joinToString(", ") { optString(it) }
 
 /** Parses the JSON-encoded string returned by `evaluateJavascript`. */
 private fun String.stringResult(): String? {

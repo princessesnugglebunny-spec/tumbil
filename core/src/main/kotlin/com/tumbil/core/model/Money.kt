@@ -47,6 +47,20 @@ value class Money(val cents: Long) : Comparable<Money> {
         return "${sign}A$$grouped.${remainder.toString().padStart(2, '0')}"
     }
 
+    /** Formats without symbol or grouping, e.g. `450` or `1234.50`. */
+    fun plain(): String {
+        val negative = cents < 0
+        val absolute = Math.abs(cents)
+        val dollars = absolute / 100
+        val remainder = absolute % 100
+        val text = if (remainder == 0L) {
+            dollars.toString()
+        } else {
+            "$dollars.${remainder.toString().padStart(2, '0')}"
+        }
+        return if (negative) "-$text" else text
+    }
+
     companion object {
         /** The zero amount. */
         val ZERO: Money = Money(0)

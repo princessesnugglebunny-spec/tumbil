@@ -121,6 +121,7 @@ fun MarketplaceScreen(
     var currentPath by remember { mutableStateOf("") }
     var desktop by remember { mutableStateOf(false) }
     var mobileUa by remember { mutableStateOf("") }
+    var fallbackTried by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
     val scripts = remember { loadScripts(context) }
 
@@ -326,6 +327,19 @@ fun MarketplaceScreen(
                             rootUntil = rootUntil,
                             scripts = scripts,
                             onUrlChanged = { url -> currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath },
+                            isDesktop = { desktop },
+                            onEmptyMarketplace = {
+                                if (!fallbackTried && !desktop) {
+                                    fallbackTried = true
+                                    webView?.let { view ->
+                                        desktop = true
+                                        view.settings.userAgentString = DESKTOP_UA
+                                        applyClientHints(view, mobile = false)
+                                        PageLog.record("AUTO", "no listings on the mobile page; trying the desktop site")
+                                        view.loadUrl("https://www.facebook.com/marketplace/")
+                                    }
+                                }
+                            },
                             onPageReady = { view, url ->
                                 currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath
                                 injectPageScripts(view, url, scripts, container, cleanups)
@@ -450,6 +464,8 @@ private class MarketplaceClient(
     private val rootUntil: AtomicLong,
     private val scripts: Map<String, String>,
     private val onUrlChanged: (String) -> Unit,
+    private val isDesktop: () -> Boolean,
+    private val onEmptyMarketplace: () -> Unit,
     private val onPageReady: (WebView, String) -> Unit,
     private val onError: (String) -> Unit,
 ) : WebViewClient() {
@@ -457,6 +473,7 @@ private class MarketplaceClient(
     private var lastBounce = ""
     private var lastBounceAt = 0L
     private var lastAutoTestUrl = ""
+    private var lastItemCheckUrl = ""
     private val recentBounces = ArrayDeque<Long>()
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
@@ -533,6 +550,19 @@ private class MarketplaceClient(
         onPageReady(view, url)
         // Some Facebook pages render white until the view is invalidated.
         view.postDelayed({ view.invalidate() }, 400)
+        // If the mobile Marketplace page renders no listings, fall back to the desktop site once.
+        if (url.contains("/marketplace") && url != lastItemCheckUrl && !isDesktop()) {
+            lastItemCheckUrl = url
+            view.postDelayed({
+                view.evaluateJavascript(
+                    "document.querySelectorAll('a[href*=\"/marketplace/item/\"]').length",
+                ) { value ->
+                    val count = value?.trim('"')?.toIntOrNull() ?: -1
+                    PageLog.record("AUTO", "item links: $count")
+                    if (count == 0) onEmptyMarketplace()
+                }
+            }, 7000)
+        }
         // Record what Marketplace actually rendered once per URL.
         if (url.contains("/marketplace") && url != lastAutoTestUrl) {
             lastAutoTestUrl = url

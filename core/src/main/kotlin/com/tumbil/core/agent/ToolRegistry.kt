@@ -13,6 +13,7 @@ import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.KnowledgeService
 import com.tumbil.core.service.ListingService
+import com.tumbil.core.service.PricingService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
 import kotlinx.datetime.Instant
@@ -114,6 +115,12 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
                         "sold ${k.soldThisMonth} (${k.profitThisMonth.aud()}) | " +
                         "${k.pendingProposals} proposals pending | ${k.unreadInbox} unread"
                 },
+                Tool("price.suggest", "Suggest an asking price from comparables", mutating = false) { args ->
+                    val suggestion = runCatching { s.pricing.suggestFor(args["id"].orEmpty()) }
+                        .getOrElse { return@Tool "Could not price that item: ${it.message}" }
+                    "${suggestion.suggested.aud()} (range ${suggestion.low.aud()} to ${suggestion.high.aud()}, " +
+                        "${suggestion.confidence.name.lowercase()}) \u2014 ${suggestion.reason}"
+                },
                 Tool("gamify.state", "Show level, XP and streak", mutating = false) {
                     val level = s.gamify.level()
                     val state = s.gamify.state()
@@ -187,4 +194,5 @@ data class ToolServices(
     val listings: ListingService,
     val dashboard: DashboardService,
     val gamify: GamifyService,
+    val pricing: PricingService,
 )

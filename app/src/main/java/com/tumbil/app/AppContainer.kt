@@ -120,6 +120,7 @@ class AppContainer(context: Context) {
         tools = ToolRegistry.standard(
             ToolServices(
                 stock, jobs, deals, invoices, knowledge, sniper, catalog, inbox, listings, dashboard, gamify,
+                pricing,
             ),
         )
         agent = AgentService(repositories.agent, ruleProvider, tools, ids, clock)

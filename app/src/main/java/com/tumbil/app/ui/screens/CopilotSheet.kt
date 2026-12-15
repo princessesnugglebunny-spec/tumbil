@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.tumbil.app.AppContainer
 import com.tumbil.core.agent.AgentFacts
 import com.tumbil.app.ui.components.SparkDot
@@ -202,7 +203,7 @@ fun CopilotSheet(container: AppContainer, modifier: Modifier = Modifier) {
                 value = input,
                 onValueChange = { input = it },
                 placeholder = { Text("Ask Tumbil\u2026") },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("copilot-input"),
                 maxLines = 4,
             )
             IconButton(enabled = input.isNotBlank() && !busy, onClick = { send(input) }) {

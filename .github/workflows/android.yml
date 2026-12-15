@@ -31,6 +31,13 @@ jobs:
           TUMBIL_KEY_ALIAS: ${{ secrets.TUMBIL_KEY_ALIAS }}
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      - name: Build release APK
+        env:
+          TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}
+          TUMBIL_KEYSTORE_PASSWORD: ${{ secrets.TUMBIL_KEYSTORE_PASSWORD }}
+          TUMBIL_KEY_ALIAS: ${{ secrets.TUMBIL_KEY_ALIAS }}
+        run: ./gradlew :app:assembleRelease --no-daemon
+
       - name: Signing certificate
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -39,8 +46,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tumbil-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: tumbil-apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       - name: Publish rolling release
@@ -51,7 +60,9 @@ jobs:
           name: Latest build
           body: Debug APK from the latest main build.
           prerelease: true
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release.apk
 
   ui-test:
     runs-on: ubuntu-latest

@@ -1,0 +1,29 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin / JVM
+out/
+*.class
+*.jar
+
+# Node (Marketplace JS tests)
+node_modules/
+
+# Rebrand workspace artifacts
+preview/
+inventory-*.raw.md
+rebrand-gaps.local.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

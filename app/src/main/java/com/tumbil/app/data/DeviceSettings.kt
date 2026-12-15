@@ -25,6 +25,12 @@ class DeviceSettings(context: Context) {
         appLock.value = enabled
     }
 
+    /** Re-reads the stored values, e.g. after the activity is recreated. */
+    fun refresh() {
+        appLock.value = prefs.getBoolean(KEY_APP_LOCK, false)
+        onboarding.value = prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
+    }
+
     /** Records that the guided tour is done. */
     fun saveOnboardingSeen(seen: Boolean) {
         prefs.edit().putBoolean(KEY_ONBOARDING_SEEN, seen).apply()

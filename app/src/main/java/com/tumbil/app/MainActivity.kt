@@ -20,6 +20,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        container.deviceSettings.refresh()
         setContent {
             val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
             val onboardingSeen by container.deviceSettings.onboardingSeen.collectAsState()

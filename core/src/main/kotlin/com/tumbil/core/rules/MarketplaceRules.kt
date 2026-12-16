@@ -224,6 +224,18 @@ object MarketplaceRules {
         )
     }
 
+    private val unsupported = Regex(
+        """browser (is )?not supported|unsupported browser|update your browser""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * True when the text is Facebook's unsupported-browser page.
+     *
+     * Such a page must never be imported as stock or trusted as loaded.
+     */
+    fun isUnsupportedPage(text: String): Boolean = unsupported.containsMatchIn(text)
+
     /** Extracts `/marketplace/item/<id>` from text, or null. */
     fun itemIdFrom(text: String): String? = itemPattern.find(text)?.groupValues?.get(1)
 

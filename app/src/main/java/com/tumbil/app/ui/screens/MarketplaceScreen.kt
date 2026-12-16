@@ -248,7 +248,7 @@ fun MarketplaceScreen(
                                     val pageText = text.stringResult()
                                     container.pageContext.update(url, pageText)
                                     if (!desktop && pageText != null &&
-                                        UNSUPPORTED_PAGE.containsMatchIn(pageText.take(400))
+                                        MarketplaceRules.isUnsupportedPage(pageText.take(400))
                                     ) {
                                         desktop = true
                                         view.settings.userAgentString = DESKTOP_UA

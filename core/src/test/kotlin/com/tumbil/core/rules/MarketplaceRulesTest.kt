@@ -157,4 +157,12 @@ class MarketplaceRulesTest {
         assertEquals(null, shared.price)
         org.junit.jupiter.api.Assertions.assertNull(MarketplaceRules.listingFromSharedText("   "))
     }
+
+    @Test
+    fun `unsupported browser pages are recognised`() {
+        assertTrue(MarketplaceRules.isUnsupportedPage("This browser is not supported"))
+        assertTrue(MarketplaceRules.isUnsupportedPage("Unsupported Browser - please use the app"))
+        assertTrue(MarketplaceRules.isUnsupportedPage("Please update your browser to continue"))
+        assertEquals(false, MarketplaceRules.isUnsupportedPage("Westinghouse fridge A\$250 Sydney, NSW"))
+    }
 }

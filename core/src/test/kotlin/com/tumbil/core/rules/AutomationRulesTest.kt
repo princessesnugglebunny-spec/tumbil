@@ -22,6 +22,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -153,5 +154,35 @@ class AutomationRulesTest {
         val toggled = defaults.with(AutomationKind.AGING_STOCK, true)
         assertTrue(toggled.isEnabled(AutomationKind.AGING_STOCK))
         assertFalse(toggled.with(AutomationKind.LOW_PARTS, false).isEnabled(AutomationKind.LOW_PARTS))
+    }
+
+    @Test
+    fun `thresholds follow the settings`() {
+        val old = Fixtures.stock().copy(createdAt = now - 10.days)
+        val inputs = AutomationInputs(stock = listOf(old))
+        assertEquals(0, evaluate(inputs).effects.count { it.ruleId == AutomationKind.AGING_STOCK.id })
+        val eager = allOn.withThreshold(AutomationKind.AGING_STOCK, 7)
+        assertEquals(1, evaluate(inputs, settings = eager).effects.count { it.ruleId == AutomationKind.AGING_STOCK.id })
+    }
+
+    @Test
+    fun `cooldown follows the settings`() {
+        val inputs = AutomationInputs(catalogParts = listOf(CatalogPart("p1", "Seal", stockQty = 0)))
+        val first = evaluate(inputs)
+        assertEquals(1, first.effects.size)
+        val oneHour = allOn.withCooldown(1)
+        assertEquals(0, evaluate(inputs, settings = oneHour, state = first.state, at = now + 30.minutes).effects.size)
+        assertEquals(1, evaluate(inputs, settings = oneHour, state = first.state, at = now + 61.minutes).effects.size)
+    }
+
+    @Test
+    fun `thresholds are clamped and only exist for tunable rules`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            allOn.withThreshold(AutomationKind.BUYER_WAITING, 5)
+        }
+        assertEquals(1, allOn.withThreshold(AutomationKind.LOW_PARTS, 0).threshold(AutomationKind.LOW_PARTS))
+        assertEquals(6, allOn.withThreshold(AutomationKind.LOW_PARTS, 6).threshold(AutomationKind.LOW_PARTS))
+        assertEquals(1, allOn.withCooldown(0).cooldownHours)
+        assertEquals(720, allOn.withCooldown(9999).cooldownHours)
     }
 }

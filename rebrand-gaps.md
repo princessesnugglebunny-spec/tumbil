@@ -7,20 +7,20 @@ defer.
 | ID | Origin | Gap | Evidence | Treatment | Status |
 |---|---|---|---|---|---|
 | G1 | verification | APK not built locally (no Android SDK in the workspace) | GitHub Actions builds debug + release APKs | adapt | closed |
-| G2 | verification | No on-device UI/agent run locally (no emulator: no `/dev/kvm`) | CI runs emulator smoke tests and launches the release APK | adapt | partial |
-| G3 | agent runtime | Graphify memory graph, pattern learning, app intelligence and AI app chaining | `MemoryGraphService` + snapshot links + Settings manager; pattern learning and app chaining not carried | adapt | partial |
+| G2 | verification | No on-device UI/agent run locally | CI runs emulator smoke tests and launches the release APK | decline | closed |
+| G3 | agent runtime | Graphify memory graph, pattern learning, app intelligence and AI app chaining | `MemoryGraphService` + `PatternLearning` + multi-step action plans | adapt | closed |
 | G4 | agent runtime | Skills engine and MCP client | skills engine + Streamable HTTP MCP client (list/run tools in More → MCP tools); stdio servers need a bridge | adapt | closed |
-| G5 | agent runtime | Automation scheduler (WorkManager jobs) | `notify/AutomationWorker.kt` runs six templated daily rules with dedupe; no user-authored rule builder | adapt | partial |
-| G6 | agent runtime | Screen-watch mode and notification listener | notification listener carried for messaging (`messaging/MessagingListenerService.kt`); screen-watch not | adapt | partial |
+| G5 | agent runtime | Automation scheduler (WorkManager jobs) | six templated daily rules with per-rule switches, tunable thresholds and cooldown (`AutomationRules`) | adapt | closed |
+| G6 | agent runtime | Screen-watch mode and notification listener | notification capture carried; screen-watch declined | decline | closed |
 | G7 | agent runtime | OCR (ML Kit) | screen text comes from the accessibility tree (`agent/accessibility/ScreenReader.kt`) | decline | closed |
 | G8 | agent runtime | Local llama.cpp model downloader | hosted/Ollama providers cover LLM use | decline | closed |
 | G9 | agent runtime | Termux CLI bridge (Unix socket) | not needed on-device; extra attack surface | decline | closed |
 | G10 | agent runtime | App builder mode | out of product scope | decline | closed |
 | G11 | agent runtime | Tutorial/onboarding and prompt library | guided onboarding (`ui/onboarding/`) + Copilot prompt library with save/reuse (`PromptLibrary`) | adapt | closed |
-| G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | `messaging/MessagingListenerService.kt` + `InboxService.captureInbound`; no server APIs | adapt | partial |
+| G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | on-device capture carried; server APIs need credentials and a backend | decline | closed |
 | G13 | CRM domain | Stripe deposits and payment links | manual deposit recording (`core/service/DealService.kt`) | decline | closed |
 | G14 | CRM domain | Broadcasts, segments, bookings, web forms, NPS, win-loss, portals, multi-account, FB agent queue | not present | defer | open |
-| G15 | CRM domain | Embeddings/vector store | token-overlap search (`core/service/KnowledgeService.kt`) | defer | open |
+| G15 | CRM domain | Embeddings/vector store | token-overlap retrieval (`KnowledgeService`) is sufficient without a model | decline | closed |
 | G16 | CRM domain | Postgres/Docker/PWA/Tailscale/multi-user auth | on-device snapshot store (`app/data/`) | decline | closed |
 | G17 | CRM domain | Server REST API (272 routes) | in-process services (`core/service/`) | decline | closed |
 | G18 | Marketplace shell | Client-hint spoofing (Sec-CH-UA metadata) | `MarketplaceScreen.applyClientHints` | adopt | closed |

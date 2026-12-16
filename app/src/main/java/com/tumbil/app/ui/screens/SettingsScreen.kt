@@ -421,6 +421,44 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                             },
                         )
                     }
+                    if (kind.defaultThreshold != null && data.automation.isEnabled(kind)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${data.automation.threshold(kind)} ${kind.thresholdUnit}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = {
+                                container.repositories.automation.saveSettings(
+                                    data.automation.withThreshold(kind, data.automation.threshold(kind) - 1),
+                                )
+                            }) { Text("\u2212") }
+                            TextButton(onClick = {
+                                container.repositories.automation.saveSettings(
+                                    data.automation.withThreshold(kind, data.automation.threshold(kind) + 1),
+                                )
+                            }) { Text("+") }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Quiet for ${data.automation.cooldownHours}h per item",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = {
+                        container.repositories.automation.saveSettings(
+                            data.automation.withCooldown(data.automation.cooldownHours - 1),
+                        )
+                    }) { Text("\u2212") }
+                    TextButton(onClick = {
+                        container.repositories.automation.saveSettings(
+                            data.automation.withCooldown(data.automation.cooldownHours + 1),
+                        )
+                    }) { Text("+") }
                 }
             }
 

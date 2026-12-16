@@ -3,8 +3,19 @@ package com.tumbil.core.model
 import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
 
-/** Built-in automation that can run on a schedule. */
-enum class AutomationKind(val id: String, val title: String, val description: String) {
+/**
+ * Built-in automation that can run on a schedule.
+ *
+ * [defaultThreshold] and [thresholdUnit] describe the tunable limit; null
+ * means the rule has nothing to tune.
+ */
+enum class AutomationKind(
+    val id: String,
+    val title: String,
+    val description: String,
+    val defaultThreshold: Int? = null,
+    val thresholdUnit: String? = null,
+) {
     DEPOSIT_PICKUP(
         "deposit-pickup",
         "Deposit waiting pickup",
@@ -13,7 +24,9 @@ enum class AutomationKind(val id: String, val title: String, val description: St
     WARRANTY_EXPIRING(
         "warranty-expiring",
         "Warranty ending",
-        "A warranty ends within 14 days.",
+        "A warranty is ending soon.",
+        defaultThreshold = 14,
+        thresholdUnit = "days",
     ),
     BUYER_WAITING(
         "buyer-waiting",
@@ -23,24 +36,32 @@ enum class AutomationKind(val id: String, val title: String, val description: St
     LOW_PARTS(
         "low-parts",
         "Low parts",
-        "A catalogue part is at or below 2 in stock.",
+        "A catalogue part is running out.",
+        defaultThreshold = 2,
+        thresholdUnit = "in stock",
     ),
     AGING_STOCK(
         "aging-stock",
         "Aging stock",
-        "Unlisted stock is over 30 days old.",
+        "Unlisted stock has been sitting too long.",
+        defaultThreshold = 30,
+        thresholdUnit = "days",
     ),
     DELIVERY_DUE(
         "delivery-due",
         "Delivery due",
-        "A handover is scheduled within 2 days.",
+        "A handover is coming up.",
+        defaultThreshold = 2,
+        thresholdUnit = "days",
     ),
 }
 
-/** Which automations are switched on. */
+/** Which automations are switched on and how sensitive they are. */
 @Serializable
 data class AutomationSettings(
     val enabledRuleIds: Set<String> = DEFAULT_ENABLED,
+    val thresholds: Map<String, Int> = emptyMap(),
+    val cooldownHours: Int = DEFAULT_COOLDOWN_HOURS,
 ) {
     /** Returns true when [kind] may run. */
     fun isEnabled(kind: AutomationKind): Boolean = kind.id in enabledRuleIds
@@ -50,7 +71,24 @@ data class AutomationSettings(
         enabledRuleIds = if (enabled) enabledRuleIds + kind.id else enabledRuleIds - kind.id,
     )
 
+    /** Current threshold for [kind], falling back to its default. */
+    fun threshold(kind: AutomationKind): Int =
+        thresholds[kind.id] ?: kind.defaultThreshold ?: 0
+
+    /** Returns a copy with [kind]'s threshold set to [value]. */
+    fun withThreshold(kind: AutomationKind, value: Int): AutomationSettings {
+        require(kind.defaultThreshold != null) { "${kind.title} has no threshold" }
+        return copy(thresholds = thresholds + (kind.id to value.coerceAtLeast(1)))
+    }
+
+    /** Returns a copy with a new cooldown. */
+    fun withCooldown(hours: Int): AutomationSettings =
+        copy(cooldownHours = hours.coerceIn(1, 24 * 30))
+
     companion object {
+        /** Hours a rule stays quiet per subject by default. */
+        const val DEFAULT_COOLDOWN_HOURS: Int = 24
+
         /** Informative rules that are on for a new workspace. */
         val DEFAULT_ENABLED: Set<String> = setOf(
             AutomationKind.BUYER_WAITING.id,

@@ -53,6 +53,7 @@ import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.AgentSnapshot
+import com.tumbil.core.agent.PatternLearning
 import com.tumbil.core.model.ProposalStatus
 import kotlinx.coroutines.launch
 
@@ -211,9 +212,13 @@ fun CopilotSheet(
             }
         }
 
-        if (suggestions.isNotEmpty()) {
+        val learned = PatternLearning.suggestions(
+            PatternLearning.learn(data.agentRuns, data.proposals),
+        )
+        val chips = (suggestions + learned).distinct().take(6)
+        if (chips.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                suggestions.forEach { suggestion ->
+                chips.forEach { suggestion ->
                     AssistChip(onClick = { send(suggestion) }, label = { Text(suggestion) })
                 }
             }

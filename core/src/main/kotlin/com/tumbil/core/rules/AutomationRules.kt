@@ -20,6 +20,7 @@ import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyStatus
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlinx.datetime.Instant
 
 /** Everything the automation engine may inspect. */
@@ -43,16 +44,13 @@ data class AutomationInputs(
  */
 object AutomationRules {
 
-    /** How long a rule stays quiet for the same subject. */
-    val DEFAULT_COOLDOWN: Duration = 1.days
-
     /** Returns the effects due at [now] and the state with them recorded. */
     fun evaluate(
         now: Instant,
         settings: AutomationSettings,
         state: AutomationState,
         inputs: AutomationInputs,
-        cooldown: Duration = DEFAULT_COOLDOWN,
+        cooldown: Duration = settings.cooldownHours.hours,
     ): AutomationResult {
         val fired = mutableMapOf<String, Instant>()
         val effects = mutableListOf<AutomationEffect>()
@@ -85,7 +83,7 @@ object AutomationRules {
         }
 
         if (settings.isEnabled(AutomationKind.WARRANTY_EXPIRING)) {
-            val horizon = now + 14.days
+            val horizon = now + settings.threshold(AutomationKind.WARRANTY_EXPIRING).days
             inputs.warranties
                 .filter { it.status == WarrantyStatus.ACTIVE && it.warrantyUntil in now..horizon }
                 .forEach { warranty ->
@@ -125,7 +123,7 @@ object AutomationRules {
 
         if (settings.isEnabled(AutomationKind.LOW_PARTS)) {
             inputs.catalogParts
-                .filter { it.isLowStock() }
+                .filter { it.isLowStock(settings.threshold(AutomationKind.LOW_PARTS)) }
                 .forEach { part ->
                     offer(
                         AutomationEffect(
@@ -140,7 +138,7 @@ object AutomationRules {
         }
 
         if (settings.isEnabled(AutomationKind.AGING_STOCK)) {
-            val cutoff = now - 30.days
+            val cutoff = now - settings.threshold(AutomationKind.AGING_STOCK).days
             inputs.stock
                 .filter { it.status == StockStatus.IN_STOCK && it.createdAt < cutoff }
                 .forEach { item ->
@@ -157,7 +155,7 @@ object AutomationRules {
         }
 
         if (settings.isEnabled(AutomationKind.DELIVERY_DUE)) {
-            val horizon = now + 2.days
+            val horizon = now + settings.threshold(AutomationKind.DELIVERY_DUE).days
             inputs.deliveries
                 .filter { it.status == DeliveryStatus.SCHEDULED && it.scheduledAt != null && it.scheduledAt in now..horizon }
                 .forEach { delivery ->

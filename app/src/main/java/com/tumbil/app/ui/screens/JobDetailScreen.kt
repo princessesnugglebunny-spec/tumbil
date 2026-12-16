@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.format.TumbilDates
 import com.tumbil.app.ui.theme.tumbilColors
 
 import androidx.compose.foundation.layout.Arrangement
@@ -204,7 +205,7 @@ private fun JobOverviewTab(
                         },
                     )
                 }
-                Text(suggestion.suggested.aud(), style = MaterialTheme.typography.headlineMedium)
+                MoneyText(suggestion.suggested, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     "Range ${suggestion.low.aud()} \u2013 ${suggestion.high.aud()} \u00b7 ${suggestion.reason}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -273,7 +274,7 @@ private fun JobOverviewTab(
             InfoRow("Condition", item.condition)
             InfoRow("Location", item.location.ifBlank { "-" })
             InfoRow("Status", item.status.label)
-            InfoRow("Added", item.createdAt.toString().take(10))
+            InfoRow("Added", TumbilDates.date(item.createdAt))
         }
     }
 }

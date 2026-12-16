@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.format.TumbilDates
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,7 +58,7 @@ fun BookingsScreen(container: AppContainer, onBack: () -> Unit) {
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    booking.at.toString().take(10),
+                                    TumbilDates.date(booking.at),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

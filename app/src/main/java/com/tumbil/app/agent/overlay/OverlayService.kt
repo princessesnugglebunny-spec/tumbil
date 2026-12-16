@@ -18,6 +18,8 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
+import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.R
 import com.tumbil.app.TumbilApplication
 import com.tumbil.app.agent.AgentEngine
@@ -95,7 +97,7 @@ class OverlayService : Service() {
             textSize = 20f
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0xFFC2410C.toInt())
+                setColor(BrandColors.Oxide.toArgb())
             }
             setOnClickListener { togglePanel() }
         }
@@ -125,17 +127,17 @@ class OverlayService : Service() {
         }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFFFAF7F2.toInt())
+            setBackgroundColor(BrandColors.Paper.toArgb())
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
         val title = TextView(this).apply {
             text = "Tumbil"
-            setTextColor(0xFF1C1917.toInt())
+            setTextColor(BrandColors.Stone.toArgb())
             textSize = 18f
         }
         val status = TextView(this).apply {
             text = "Give a command. Anything that changes the screen asks first."
-            setTextColor(0xFF57534E.toInt())
+            setTextColor(BrandColors.Muted.toArgb())
             textSize = 13f
         }
         val input = EditText(this).apply {

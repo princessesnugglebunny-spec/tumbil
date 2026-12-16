@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.format.TumbilDates
 import com.tumbil.app.ui.components.LedgerScaffold
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -114,7 +115,7 @@ fun DealDetailScreen(
                 }
                 if (warranty != null) {
                     Text(
-                        "Warranty until ${warranty.warrantyUntil.toString().take(10)} \u00b7 ${warranty.status.label}",
+                        "Warranty until ${TumbilDates.date(warranty.warrantyUntil)} \u00b7 ${warranty.status.label}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -163,7 +164,7 @@ fun DealDetailScreen(
                 if (deposit != null) {
                     MoneyText(deposit, style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "${deal.depositMethod ?: "cash"} \u00b7 ${deal.depositAt?.toString()?.take(16)?.replace('T', ' ') ?: ""}",
+                        "${deal.depositMethod ?: "cash"} \u00b7 ${deal.depositAt?.let(TumbilDates::short) ?: ""}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -186,7 +187,7 @@ fun DealDetailScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Text(
-                                delivery.scheduledAt?.toString()?.take(16)?.replace('T', ' ') ?: "Not scheduled",
+                                delivery.scheduledAt?.let(TumbilDates::short) ?: "Not scheduled",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

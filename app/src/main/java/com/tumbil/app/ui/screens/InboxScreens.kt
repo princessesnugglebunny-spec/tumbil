@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.format.TumbilDates
 import com.tumbil.app.ui.theme.tumbilColors
 
 import androidx.compose.foundation.background
@@ -112,7 +113,7 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, o
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        conversation.lastMessageAt.toString().take(10),
+                                        TumbilDates.date(conversation.lastMessageAt),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -329,7 +330,7 @@ private fun MessageRow(message: Message) {
                 Column(Modifier.padding(Space.md)) {
                     Text(message.body, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "${message.source.label} \u00b7 ${message.at.toString().substringAfter('T').take(5)}",
+                        "${message.source.label} \u00b7 ${TumbilDates.time(message.at)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -345,7 +346,7 @@ private fun MessageRow(message: Message) {
                 Column(Modifier.padding(Space.md)) {
                     Text(message.body, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "${message.source.label} \u00b7 ${message.at.toString().substringAfter('T').take(5)}",
+                        "${message.source.label} \u00b7 ${TumbilDates.time(message.at)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

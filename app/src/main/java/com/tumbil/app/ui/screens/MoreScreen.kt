@@ -1,6 +1,5 @@
 package com.tumbil.app.ui.screens
 
-import com.tumbil.app.ui.components.LedgerScaffold
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -103,4 +103,14 @@ class DealFlowTest {
         world.deals.sell(deal.id, Money.of(450))
         assertThrows(IllegalArgumentException::class.java) { world.deals.lose(deal.id, "nope") }
     }
+
+    @Test
+    fun `a sold deal cannot be sold or deposited again`() {
+        val item = world.stock.add("Fridge", Money.of(120), salePrice = Money.of(450))
+        val deal = world.deals.create("Sam")
+        world.deals.linkStock(deal.id, item.id)
+        world.deals.sell(deal.id, Money.of(450))
+        assertThrows(IllegalArgumentException::class.java) { world.deals.sell(deal.id, Money.of(450)) }
+        assertThrows(IllegalArgumentException::class.java) { world.deals.recordDeposit(deal.id, Money.of(50)) }
+    }
 }

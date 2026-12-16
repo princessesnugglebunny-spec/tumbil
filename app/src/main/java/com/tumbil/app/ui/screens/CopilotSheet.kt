@@ -88,6 +88,8 @@ fun CopilotSheet(
     var suggestions by remember { mutableStateOf(listOf<String>()) }
     var busy by remember { mutableStateOf(false) }
     var showSavePrompt by remember { mutableStateOf(false) }
+    var showManagePrompts by remember { mutableStateOf(false) }
+    val snippets = data.prompts.sortedBy { it.title }
     var hint by remember { mutableStateOf<String?>(null) }
     var speakReplies by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -284,10 +286,14 @@ fun CopilotSheet(
             }
         }
 
-        val snippets = data.prompts.sortedBy { it.title }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             items(snippets, key = { it.id }) { snippet ->
                 AssistChip(onClick = { input = snippet.body }, label = { Text(snippet.title) })
+            }
+            if (snippets.isNotEmpty()) {
+                item {
+                    AssistChip(onClick = { showManagePrompts = true }, label = { Text("Manage") })
+                }
             }
             if (input.isNotBlank()) {
                 item {
@@ -362,6 +368,34 @@ fun CopilotSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showSavePrompt = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showManagePrompts) {
+        AlertDialog(
+            onDismissRequest = { showManagePrompts = false },
+            title = { Text("Prompts") },
+            text = {
+                Column {
+                    snippets.forEach { snippet ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                snippet.title,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            TextButton(onClick = {
+                                container.promptLibrary.delete(snippet.id)
+                            }) { Text("Delete") }
+                        }
+                    }
+                    if (snippets.isEmpty()) Text("No saved prompts.")
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showManagePrompts = false }) { Text("Close") }
             },
         )
     }

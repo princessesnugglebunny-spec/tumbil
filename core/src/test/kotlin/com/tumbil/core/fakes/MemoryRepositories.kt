@@ -142,6 +142,9 @@ class MemoryBillingRepository : BillingRepository {
     override fun invoices(): List<Invoice> = table.values()
     override fun findInvoice(id: String): Invoice? = table.find(id)
     override fun saveInvoice(invoice: Invoice) = table.put(invoice)
+    override fun deleteInvoice(id: String) {
+        table.remove(id)
+    }
 }
 
 /** In-memory [CatalogRepository]. */

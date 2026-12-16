@@ -92,6 +92,7 @@ fun TumbilApp(container: AppContainer) {
                 subtitle = barTitle.subtitle,
                 pendingProposals = data.proposals.count { it.status == ProposalStatus.PENDING },
                 onSpark = { copilotOpen = true },
+                onSearch = { paletteOpen = true },
                 onBack = if (route in Routes.root) null else ({ nav.popBackStack() }),
             )
         },
@@ -193,6 +194,7 @@ fun TumbilApp(container: AppContainer) {
                 InvoiceDetailScreen(
                     container = container,
                     invoiceId = entry.arguments?.getString("invoiceId").orEmpty(),
+                    onDeleted = { nav.popBackStack() },
                 )
             }
             composable(Routes.PARTS) { PartsScreen(container) }

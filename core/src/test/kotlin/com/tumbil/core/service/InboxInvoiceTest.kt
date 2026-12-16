@@ -6,6 +6,7 @@ import com.tumbil.core.model.InvoiceStatus
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.MoneyRules
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -102,5 +103,16 @@ class InboxInvoiceTest {
         world.inboxRepo.deleteConversation(conversation.id)
         assertTrue(world.inboxRepo.conversations().isEmpty())
         assertTrue(world.inboxRepo.messages(conversation.id).isEmpty())
+    }
+
+    @Test
+    fun `draft invoices can be deleted but issued ones cannot`() {
+        val draft = world.invoices.createForDeal(soldDealId())
+        world.invoices.deleteDraft(draft.id)
+        assertEquals(null, world.invoices.find(draft.id))
+
+        val issued = world.invoices.createForDeal(soldDealId())
+        world.invoices.issue(issued.id)
+        assertThrows(IllegalArgumentException::class.java) { world.invoices.deleteDraft(issued.id) }
     }
 }

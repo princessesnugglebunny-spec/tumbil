@@ -94,6 +94,7 @@ class DealService(
     ): Deal {
         require(amount.cents > 0) { "Deposit must be positive" }
         val deal = requireDeal(dealId)
+        require(deal.stage != DealStage.SOLD && deal.stage != DealStage.LOST) { "This deal is closed" }
         val updated = deal.copy(
             deposit = amount,
             depositAt = at,
@@ -156,6 +157,7 @@ class DealService(
     fun sell(dealId: String, saleAmount: Money): Warranty {
         require(saleAmount.cents >= 0) { "Sale amount cannot be negative" }
         val deal = requireDeal(dealId)
+        require(deal.stage != DealStage.SOLD) { "This deal is already sold" }
         val stockId = deal.stockItemId ?: throw IllegalStateException("Link stock before selling")
         val item = stock.find(stockId) ?: throw IllegalArgumentException("Unknown stock item $stockId")
         val now = time.now()

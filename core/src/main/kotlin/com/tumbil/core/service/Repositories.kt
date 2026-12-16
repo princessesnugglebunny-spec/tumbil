@@ -152,6 +152,9 @@ interface BillingRepository {
 
     /** Inserts or replaces [invoice]. */
     fun saveInvoice(invoice: Invoice)
+
+    /** Removes the invoice with [id]. */
+    fun deleteInvoice(id: String)
 }
 
 /** Persistence boundary for the parts catalogue and stocktake entries. */

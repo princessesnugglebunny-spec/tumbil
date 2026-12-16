@@ -166,6 +166,8 @@ class LocalBillingRepository(private val workspace: WorkspaceState) : BillingRep
         workspace.data.value.invoices.firstOrNull { it.id == id }
     override fun saveInvoice(invoice: Invoice) =
         workspace.update { it.copy(invoices = upsert(it.invoices, invoice) { row -> row.id }) }
+    override fun deleteInvoice(id: String) =
+        workspace.update { it.copy(invoices = it.invoices.filterNot { row -> row.id == id }) }
 }
 
 /** In-process [CatalogRepository]. */

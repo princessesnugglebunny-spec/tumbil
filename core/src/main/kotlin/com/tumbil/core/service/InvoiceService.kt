@@ -92,6 +92,13 @@ class InvoiceService(
         return MoneyRules.basSummary(filtered)
     }
 
+    /** Deletes a draft invoice; issued invoices are records and cannot be deleted. */
+    fun deleteDraft(invoiceId: String) {
+        val invoice = requireInvoice(invoiceId)
+        require(invoice.status == InvoiceStatus.DRAFT) { "Only drafts can be deleted" }
+        billing.deleteInvoice(invoiceId)
+    }
+
     /** Returns the next sequential invoice number. */
     private fun nextNumber(): String {
         val highest = billing.invoices()

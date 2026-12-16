@@ -116,6 +116,7 @@ fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit) {
 fun InvoiceDetailScreen(
     container: AppContainer,
     invoiceId: String,
+    onDeleted: () -> Unit = {},
 ) {
     val data by container.repositories.data.collectAsState()
     val invoice = data.invoices.firstOrNull { it.id == invoiceId }
@@ -131,6 +132,7 @@ fun InvoiceDetailScreen(
     }
     val stockName = data.stock.firstOrNull { it.id == invoice.stockId }?.name ?: "Stock item"
     var abn by rememberSaveable { mutableStateOf(invoice.abn) }
+    var showDelete by rememberSaveable { mutableStateOf(false) }
     val split = MoneyRules.gstSplit(invoice.totalIncGst())
 
     LedgerBody(
@@ -204,6 +206,24 @@ fun InvoiceDetailScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            TextButton(onClick = { showDelete = true }) { Text("Delete draft") }
+            if (showDelete) {
+                AlertDialog(
+                    onDismissRequest = { showDelete = false },
+                    title = { Text("Delete this draft?") },
+                    text = { Text("The draft invoice is removed. Issued invoices are not affected.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showDelete = false
+                            container.invoices.deleteDraft(invoice.id)
+                            onDeleted()
+                        }) { Text("Delete") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDelete = false }) { Text("Cancel") }
+                    },
+                )
+            }
         }
     }
 }

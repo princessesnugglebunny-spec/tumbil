@@ -104,7 +104,7 @@ fun MarketplaceScreen(
     var showLog by remember { mutableStateOf(false) }
     var cleanups by remember { mutableStateOf(false) }
     var currentPath by remember { mutableStateOf("") }
-    var desktop by remember { mutableStateOf(false) }
+    var desktop by remember { mutableStateOf(true) }
     var mobileUa by remember { mutableStateOf("") }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
     var benchOpen by remember { mutableStateOf(false) }
@@ -176,7 +176,7 @@ fun MarketplaceScreen(
                             view.settings.userAgentString = DESKTOP_UA
                             applyClientHints(view, mobile = false)
                         }
-                        view.loadUrl("https://www.messenger.com/")
+                        view.loadUrl("https://www.facebook.com/messages/")
                     }
                 },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) },
@@ -224,7 +224,12 @@ fun MarketplaceScreen(
                             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
                         }
                         mobileUa = settings.userAgentString
-                        applyClientHints(this, mobile = true)
+                        if (desktop) {
+                            settings.userAgentString = DESKTOP_UA
+                            applyClientHints(this, mobile = false)
+                        } else {
+                            applyClientHints(this, mobile = true)
+                        }
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         webViewClient = MarketplaceClient(
@@ -293,7 +298,7 @@ fun MarketplaceScreen(
                             TumbilBridge { name -> browser.post { bridgeRequest = name } },
                             "TumbilBridge",
                         )
-                        loadUrl(MarketplacePolicy.HOME)
+                        loadUrl(if (desktop) DESKTOP_HOME else MarketplacePolicy.HOME)
                         webView = this
                     }
                 },
@@ -448,7 +453,10 @@ fun MarketplaceScreen(
 /** Marketplace's create-listing entry point. */
 private const val CREATE_URL = "https://m.facebook.com/marketplace/create/"
 
-/** Desktop Chrome UA used by the "Desktop site" escape hatch. */
+/** Marketplace home on the desktop site. */
+private const val DESKTOP_HOME = "https://www.facebook.com/marketplace/"
+
+/** Desktop Chrome UA used for the default desktop experience. */
 private const val DESKTOP_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 

@@ -46,6 +46,13 @@ class AppSmokeTest {
     }
 
     @Test
+    fun commandPaletteOpens() {
+        compose.onNodeWithText("MORE").performClick()
+        compose.onNodeWithText("Command").performClick()
+        compose.onNodeWithText("Ask Copilot").assertIsDisplayed()
+    }
+
+    @Test
     fun todayIsTheStartScreen() {
         compose.onNodeWithText("Today").assertIsDisplayed()
         compose.onNodeWithText("MARKET").assertIsDisplayed()

@@ -127,7 +127,7 @@ fun TodayScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = Space.bottomInset),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         item { TodayHeader(gamify, level) }
@@ -145,7 +145,7 @@ fun TodayScreen(
             TumbilCard(Modifier.padding(horizontal = Space.lg)) {
                 SectionTitle("Brief")
                 brief.forEach { line ->
-                    Row(Modifier.padding(vertical = 2.dp)) {
+                    Row(Modifier.padding(vertical = Space.xxs)) {
                         Text("\u2013 ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(line, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -308,7 +308,7 @@ private fun TodayHeader(gamify: GamifyState, level: LevelInfo) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 ProgressRing(level.progress.toFloat(), size = 60.dp, stroke = 6.dp, label = "L${level.level}")
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.xs))
                 Text(
                     level.title.uppercase(),
                     style = MaterialTheme.typography.labelSmall,

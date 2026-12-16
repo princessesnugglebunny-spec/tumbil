@@ -164,7 +164,7 @@ fun StatusPill(text: String, color: Color = MaterialTheme.colorScheme.primary, m
     Surface(modifier = modifier, shape = RoundedCornerShape(4.dp), color = color.copy(alpha = 0.10f)) {
         Text(
             text.uppercase(),
-            modifier = Modifier.padding(horizontal = Space.sm, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = Space.sm, vertical = Space.xxs),
             style = MaterialTheme.typography.labelSmall,
             color = color,
         )

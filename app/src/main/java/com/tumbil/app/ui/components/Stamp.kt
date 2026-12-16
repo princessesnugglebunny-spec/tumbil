@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.components
 
+import com.tumbil.app.ui.theme.Space
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -36,7 +38,7 @@ fun Stamp(
         modifier = modifier
             .rotate(rotate)
             .border(2.dp, colour, RoundedCornerShape(4.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = Space.sm, vertical = Space.xxs),
     ) {
         Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = colour)
     }

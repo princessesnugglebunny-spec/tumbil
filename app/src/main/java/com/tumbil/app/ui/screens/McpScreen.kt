@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.mcp.McpClient
 import com.tumbil.app.ui.components.BusyButton
+import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.SectionTitle
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TumbilCard
@@ -162,6 +163,13 @@ fun McpScreen(container: AppContainer, onBack: () -> Unit) {
                     }) { Text("Run") }
                 }
             }
+        }
+
+        if (server != null && tools.isEmpty()) {
+            EmptyState(
+                title = "No tools",
+                body = "This server exposes no tools yet.",
+            )
         }
 
         result?.let {

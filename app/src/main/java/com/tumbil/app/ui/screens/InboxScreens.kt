@@ -88,7 +88,7 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, o
                 )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(Space.lg, Space.sm, Space.lg, 96.dp),
+                    contentPadding = PaddingValues(Space.lg, Space.sm, Space.lg, Space.bottomInset),
                     verticalArrangement = Arrangement.spacedBy(Space.sm),
                 ) {
                     items(conversations, key = { it.id }) { conversation ->

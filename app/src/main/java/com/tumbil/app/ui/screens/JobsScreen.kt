@@ -112,7 +112,7 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(Space.lg, Space.sm, Space.lg, 96.dp),
+                    contentPadding = PaddingValues(Space.lg, Space.sm, Space.lg, Space.bottomInset),
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
                     items(rows, key = { it.job.id }) { row ->
@@ -206,7 +206,7 @@ private fun JobsBoard(
 ) {
     LazyRow(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Space.lg, Space.sm, Space.lg, 96.dp),
+        contentPadding = PaddingValues(Space.lg, Space.sm, Space.lg, Space.bottomInset),
         horizontalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         items(JobStage.entries) { stage ->

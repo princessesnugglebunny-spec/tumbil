@@ -5,6 +5,8 @@ import com.tumbil.app.ui.theme.tumbilColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +49,7 @@ import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.DealStage
 
 /** Buyer pipeline as a grouped list with quick stage filters. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit) {
     val data by container.repositories.data.collectAsState()
@@ -64,11 +67,11 @@ fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit) {
             )
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(Space.lg, 0.dp, Space.lg, 96.dp),
+                contentPadding = PaddingValues(Space.lg, 0.dp, Space.lg, Space.bottomInset),
                 verticalArrangement = Arrangement.spacedBy(Space.md),
             ) {
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All") })
                         DealStage.entries.take(4).forEach { stage ->
                             FilterChip(

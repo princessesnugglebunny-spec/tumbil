@@ -287,7 +287,7 @@ private fun MoneyRow(
     emphasise: Boolean = false,
     color: Color = Color.Unspecified,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.xxs)) {
         Text(
             label,
             style = if (emphasise) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
@@ -301,7 +301,7 @@ private fun MoneyRow(
 /** Labelled text row. */
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.xxs)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium)

@@ -158,6 +158,11 @@ fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
                     }
                 }
             }
+            if (data.stock.isEmpty()) {
+                item {
+                    EmptyState(title = "Nothing to count", body = "Add stock and it appears here for counting.")
+                }
+            }
             items(data.stock, key = { it.id }) { item ->
                 TumbilCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -335,6 +340,15 @@ fun KnowledgeScreen(container: AppContainer, onBack: () -> Unit) {
                             color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            } else if (data.knowledge.isEmpty()) {
+                item {
+                    EmptyState(
+                        title = "No notes yet",
+                        body = "Add a manual or note and it becomes searchable for the agent.",
+                        actionLabel = "Add knowledge",
+                        onAction = { showAdd = true },
+                    )
                 }
             } else {
                 items(data.knowledge, key = { it.id }) { document ->

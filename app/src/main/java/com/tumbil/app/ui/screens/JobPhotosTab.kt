@@ -138,7 +138,7 @@ fun JobPhotosTab(
                     val photo = photos.firstOrNull { it.slot == slot }
                     TumbilCard(Modifier.weight(1f)) {
                         Text(slot.label.uppercase(), style = MaterialTheme.typography.labelSmall)
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(Space.xs))
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -161,7 +161,7 @@ fun JobPhotosTab(
                                 Text("No photo", style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             when {
                                 photo == null -> "Required"

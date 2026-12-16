@@ -93,7 +93,7 @@ fun GamifyScreen(container: AppContainer, onBack: () -> Unit) {
             Text("Quests", style = MaterialTheme.typography.titleMedium)
             state.quests.forEach { quest ->
                 Text(quest.title, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.xs))
                 LinearProgressIndicator(
                     progress = { (quest.progress.toFloat() / quest.target).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),

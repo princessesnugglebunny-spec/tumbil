@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +61,7 @@ import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
+import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.Money
 import kotlinx.coroutines.launch
@@ -94,6 +96,10 @@ fun DealDetailScreen(
     var showDeposit by rememberSaveable { mutableStateOf(false) }
     var showSale by rememberSaveable { mutableStateOf(false) }
     var showLost by rememberSaveable { mutableStateOf(false) }
+    var showTradeIn by rememberSaveable { mutableStateOf(false) }
+    var showClaim by rememberSaveable { mutableStateOf(false) }
+    var stairs by rememberSaveable { mutableStateOf(false) }
+    var removeOldUnit by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         LedgerBody(
@@ -137,6 +143,7 @@ fun DealDetailScreen(
                         }
                         context.startActivity(Intent.createChooser(intent, "Share handover record"))
                     }) { Text("Share handover record") }
+                    TextButton(onClick = { showClaim = true }) { Text("Record claim") }
                 }
             }
 
@@ -209,6 +216,16 @@ fun DealDetailScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (delivery.stairs || delivery.removeOldUnit) {
+                                Text(
+                                    listOfNotNull(
+                                        "stairs".takeIf { delivery.stairs },
+                                        "remove old unit".takeIf { delivery.removeOldUnit },
+                                    ).joinToString(" \u00b7 "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                         val next = nextDelivery(delivery.status)
                         if (next != null) {
@@ -218,6 +235,14 @@ fun DealDetailScreen(
                         }
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Upstairs", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = stairs, onCheckedChange = { stairs = it })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Remove old unit", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = removeOldUnit, onCheckedChange = { removeOldUnit = it })
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     OutlinedButton(onClick = {
                         scope.runAction(snackbar) {
@@ -226,9 +251,24 @@ fun DealDetailScreen(
                     }) { Text("Schedule pickup") }
                     OutlinedButton(onClick = {
                         scope.runAction(snackbar) {
-                            container.deals.scheduleDelivery(deal.id, DeliveryMethod.DELIVERY)
+                            container.deals.scheduleDelivery(
+                                deal.id,
+                                DeliveryMethod.DELIVERY,
+                                stairs = stairs,
+                                removeOldUnit = removeOldUnit,
+                            )
                         }
                     }) { Text("Schedule delivery") }
+                }
+                TextButton(onClick = { showTradeIn = true }) { Text("Trade-in received") }
+                deal.tradeInStockId?.let { id ->
+                    data.stock.firstOrNull { it.id == id }?.let { item ->
+                        Text(
+                            "Trade-in: ${item.name}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -291,19 +331,26 @@ fun DealDetailScreen(
     }
     if (showLost) {
         var reason by rememberSaveable { mutableStateOf("") }
+        var noShow by rememberSaveable { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showLost = false },
             title = { Text("Mark deal lost") },
             text = {
-                OutlinedTextField(
-                    value = reason,
-                    onValueChange = { reason = it },
-                    label = { Text("Reason") },
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(
+                        value = reason,
+                        onValueChange = { reason = it },
+                        label = { Text("Reason") },
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Buyer no-showed", modifier = Modifier.weight(1f))
+                        Switch(checked = noShow, onCheckedChange = { noShow = it })
+                    }
+                }
             },
             confirmButton = {
                 TextButton(enabled = reason.isNotBlank(), onClick = {
-                    container.deals.lose(deal.id, reason)
+                    if (noShow) container.handover.markNoShow(deal.id, reason) else container.deals.lose(deal.id, reason)
                     showLost = false
                 }) { Text("Mark lost") }
             },
@@ -410,4 +457,74 @@ private fun SaleDialog(suggested: Money?, onDismiss: () -> Unit, onSell: (Money)
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+
+    if (showTradeIn) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var category by remember { mutableStateOf(ApplianceCategory.WASHER) }
+        AlertDialog(
+            onDismissRequest = { showTradeIn = false },
+            title = { Text("Trade-in received") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Item name") },
+                        singleLine = true,
+                    )
+                    ApplianceCategory.entries.chunked(4).forEach { group ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                            group.forEach { option ->
+                                FilterChip(
+                                    selected = category == option,
+                                    onClick = { category = option },
+                                    label = { Text(option.label) },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    container.handover.captureTradeIn(deal.id, name.trim(), category)
+                    showTradeIn = false
+                }) { Text("Take in") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTradeIn = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showClaim && warranty != null) {
+        var issue by rememberSaveable { mutableStateOf("") }
+        var resolution by rememberSaveable { mutableStateOf("") }
+        var cost by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showClaim = false },
+            title = { Text("Warranty claim") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(issue, { issue = it }, label = { Text("Issue") })
+                    OutlinedTextField(resolution, { resolution = it }, label = { Text("Resolution") })
+                    OutlinedTextField(cost, { cost = it }, label = { Text("Cost (A$)") })
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = issue.isNotBlank(), onClick = {
+                    container.handover.recordClaim(
+                        warranty.id,
+                        issue,
+                        resolution,
+                        Money.parse(cost) ?: Money.ZERO,
+                    )
+                    showClaim = false
+                }) { Text("Record") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClaim = false }) { Text("Cancel") }
+            },
+        )
+    }
 }

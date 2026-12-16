@@ -112,6 +112,8 @@ class DealService(
         address: String? = null,
         scheduledAt: Instant? = null,
         cost: Money = Money.ZERO,
+        stairs: Boolean = false,
+        removeOldUnit: Boolean = false,
     ): Delivery {
         requireDeal(dealId)
         val delivery = Delivery(
@@ -121,6 +123,8 @@ class DealService(
             address = address,
             scheduledAt = scheduledAt,
             cost = cost,
+            stairs = stairs,
+            removeOldUnit = removeOldUnit,
         )
         sales.saveDelivery(delivery)
         return delivery

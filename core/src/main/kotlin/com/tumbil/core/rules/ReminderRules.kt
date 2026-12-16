@@ -40,17 +40,19 @@ object ReminderRules {
                     dueAt = task.dueAt,
                 )
             }
-        deliveries
-            .filter { it.status == DeliveryStatus.SCHEDULED && it.scheduledAt != null && it.scheduledAt <= horizon }
-            .forEach { delivery ->
-                reminders += Reminder(
-                    kind = ReminderKind.DELIVERY,
-                    refId = delivery.id,
-                    title = "${delivery.method.label} handover",
-                    detail = delivery.address ?: "No address saved",
-                    dueAt = delivery.scheduledAt!!,
-                )
+        deliveries.forEach { delivery ->
+            val scheduled = delivery.scheduledAt
+            if (delivery.status != DeliveryStatus.SCHEDULED || scheduled == null || scheduled > horizon) {
+                return@forEach
             }
+            reminders += Reminder(
+                kind = ReminderKind.DELIVERY,
+                refId = delivery.id,
+                title = "${delivery.method.label} handover",
+                detail = delivery.address ?: "No address saved",
+                dueAt = scheduled,
+            )
+        }
         warranties
             .filter { it.status == WarrantyStatus.ACTIVE && it.warrantyUntil <= horizon }
             .forEach { warranty ->

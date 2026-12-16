@@ -181,9 +181,10 @@ private fun JobCard(
                 color = if (margin.cents >= 0) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().danger,
             )
         }
-        if (onAdvance != null && StageRules.next(row.job.stage) != null) {
+        val next = StageRules.next(row.job.stage)
+        if (onAdvance != null && next != null) {
             TextButton(onClick = onAdvance) {
-                Text("Move to ${StageRules.next(row.job.stage)!!.label}")
+                Text("Move to ${next.label}")
             }
         }
     }
@@ -220,11 +221,14 @@ private fun JobsBoard(
                             onClick = { onOpenJob(row.job.id) },
                             modifier = Modifier.animateItem(),
                             onAdvance = {
-                                scope.launch {
-                                    try {
-                                        container.jobs.advance(row.job.id, StageRules.next(row.job.stage)!!)
-                                    } catch (error: IllegalArgumentException) {
-                                        snackbar.showSnackbar(error.message ?: "Cannot advance")
+                                val next = StageRules.next(row.job.stage)
+                                if (next != null) {
+                                    scope.launch {
+                                        try {
+                                            container.jobs.advance(row.job.id, next)
+                                        } catch (error: IllegalArgumentException) {
+                                            snackbar.showSnackbar(error.message ?: "Cannot advance")
+                                        }
                                     }
                                 }
                             },

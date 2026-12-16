@@ -22,6 +22,7 @@ data class Deal(
     val saleAmount: Money? = null,
     val soldAt: Instant? = null,
     val lostReason: String? = null,
+    val tradeInStockId: String? = null,
     val createdAt: Instant,
 )
 
@@ -36,6 +37,8 @@ data class Delivery(
     val cost: Money = Money.ZERO,
     val status: DeliveryStatus = DeliveryStatus.SCHEDULED,
     val proofPath: String? = null,
+    val stairs: Boolean = false,
+    val removeOldUnit: Boolean = false,
 )
 
 /** After-sale warranty for one sold item. */

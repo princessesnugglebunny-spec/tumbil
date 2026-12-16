@@ -27,6 +27,7 @@ import com.tumbil.core.service.CustomerService
 import com.tumbil.core.service.DashboardService
 import com.tumbil.core.service.DealService
 import com.tumbil.core.service.GamifyService
+import com.tumbil.core.service.HandoverService
 import com.tumbil.core.service.InboxService
 import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobService
@@ -97,6 +98,7 @@ class AppContainer(context: Context) {
     val stock: StockService
     val jobs: JobService
     val deals: DealService
+    val handover: HandoverService
     val inbox: InboxService
     val invoices: InvoiceService
     val catalog: CatalogService
@@ -126,6 +128,7 @@ class AppContainer(context: Context) {
         catalog = CatalogService(repositories.catalog, ids)
         jobs = JobService(repositories.jobs, repositories.stock, repositories.catalog, ids, clock, gamify)
         deals = DealService(repositories.sales, repositories.stock, repositories.jobs, ids, clock, gamify)
+        handover = HandoverService(repositories.sales, repositories.stock, repositories.customers, stock, ids, clock)
         inbox = InboxService(
             repositories.inbox,
             repositories.customers,

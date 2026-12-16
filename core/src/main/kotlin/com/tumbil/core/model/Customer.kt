@@ -17,6 +17,7 @@ data class Customer(
     val lastContactAt: Instant? = null,
     val status: String = "new",
     val npsScore: Int? = null,
+    val noShowCount: Int = 0,
 ) {
     /** Returns a copy with [amount] added to lifetime spend. */
     fun withSpend(amount: Money): Customer = copy(totalSpent = totalSpent + amount)

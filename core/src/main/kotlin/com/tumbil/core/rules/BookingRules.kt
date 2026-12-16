@@ -23,17 +23,17 @@ object BookingRules {
     ): List<Booking> {
         require(horizonDays >= 0) { "Horizon cannot be negative" }
         val horizon = now + horizonDays.days
-        val fromDeliveries = deliveries
-            .filter { it.status == DeliveryStatus.SCHEDULED && it.scheduledAt != null && it.scheduledAt in now..horizon }
-            .map {
-                Booking(
-                    kind = BookingKind.DELIVERY,
-                    refId = it.id,
-                    title = "${it.method.label} handover",
-                    detail = it.address ?: "No address saved",
-                    at = it.scheduledAt!!,
-                )
-            }
+        val fromDeliveries = deliveries.mapNotNull { delivery ->
+            val scheduled = delivery.scheduledAt ?: return@mapNotNull null
+            if (delivery.status != DeliveryStatus.SCHEDULED || scheduled !in now..horizon) return@mapNotNull null
+            Booking(
+                kind = BookingKind.DELIVERY,
+                refId = delivery.id,
+                title = "${delivery.method.label} handover",
+                detail = delivery.address ?: "No address saved",
+                at = scheduled,
+            )
+        }
         val fromFollowUps = followUps
             .filter { !it.done && it.dueAt in now..horizon }
             .map {

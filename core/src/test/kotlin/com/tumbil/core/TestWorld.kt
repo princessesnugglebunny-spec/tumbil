@@ -33,6 +33,7 @@ import com.tumbil.core.service.InboxRepository
 import com.tumbil.core.service.InboxService
 import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobRepository
+import com.tumbil.core.service.HandoverService
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.MemoryGraphService
 import com.tumbil.core.service.PromptLibrary
@@ -89,6 +90,7 @@ class TestWorld {
     val catalog = CatalogService(catalogRepo, ids)
     val jobs = JobService(jobRepo, stockRepo, catalogRepo, ids, clock, activity)
     val deals = DealService(salesRepo, stockRepo, jobRepo, ids, clock, activity)
+    val handover = HandoverService(salesRepo, stockRepo, customerRepo, stock, ids, clock)
     val inbox = InboxService(inboxRepo, customerRepo, ids, clock, zone = TimeZone.UTC)
     val invoices = InvoiceService(billingRepo, salesRepo, stockRepo, ids, clock, activity)
     val knowledge = KnowledgeService(knowledgeRepo, ids, clock)

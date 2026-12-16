@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.QrCodeScanner
@@ -50,6 +51,7 @@ fun MoreScreen(
         MoreTile("Sniper", "Saved searches", Routes.SNIPER, Icons.Outlined.Storefront),
         MoreTile("Knowledge", "Manuals and notes", Routes.KNOWLEDGE, Icons.Outlined.Book),
         MoreTile("Progress", "XP, quests, badges", Routes.GAMIFY, Icons.Outlined.EmojiEvents),
+        MoreTile("MCP tools", "Agent extensions", Routes.MCP, Icons.Outlined.Extension),
         MoreTile("Settings", "Agent, backup, permissions", Routes.SETTINGS, Icons.Outlined.Settings),
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

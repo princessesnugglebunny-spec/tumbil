@@ -47,6 +47,7 @@ import com.tumbil.app.ui.screens.JobDetailScreen
 import com.tumbil.app.ui.screens.JobsScreen
 import com.tumbil.app.ui.screens.KnowledgeScreen
 import com.tumbil.app.ui.screens.MarketplaceScreen
+import com.tumbil.app.ui.screens.McpScreen
 import com.tumbil.app.ui.screens.MoreScreen
 import com.tumbil.app.ui.screens.PartsScreen
 import com.tumbil.app.ui.screens.SettingsScreen
@@ -205,6 +206,7 @@ fun TumbilApp(container: AppContainer) {
             }
             composable(Routes.GAMIFY) { GamifyScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.SETTINGS) { SettingsScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.MCP) { McpScreen(container, onBack = { nav.popBackStack() }) }
         }
     }
 

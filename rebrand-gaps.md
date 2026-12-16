@@ -9,7 +9,7 @@ defer.
 | G1 | verification | APK not built locally (no Android SDK in the workspace) | GitHub Actions builds debug + release APKs | adapt | closed |
 | G2 | verification | No on-device UI/agent run locally (no emulator: no `/dev/kvm`) | CI runs emulator smoke tests and launches the release APK | adapt | partial |
 | G3 | agent runtime | Graphify memory graph, pattern learning, app intelligence and AI app chaining | `MemoryGraphService` + snapshot links + Settings manager; pattern learning and app chaining not carried | adapt | partial |
-| G4 | agent runtime | Skills engine and MCP client | `core/skills/` + 6 bundled skills + in-page panel; MCP client not carried | adapt | partial |
+| G4 | agent runtime | Skills engine and MCP client | skills engine + Streamable HTTP MCP client (list/run tools in More → MCP tools); stdio servers need a bridge | adapt | closed |
 | G5 | agent runtime | Automation scheduler (WorkManager jobs) | `notify/AutomationWorker.kt` runs six templated daily rules with dedupe; no user-authored rule builder | adapt | partial |
 | G6 | agent runtime | Screen-watch mode and notification listener | notification listener carried for messaging (`messaging/MessagingListenerService.kt`); screen-watch not | adapt | partial |
 | G7 | agent runtime | OCR (ML Kit) | screen text comes from the accessibility tree (`agent/accessibility/ScreenReader.kt`) | decline | closed |

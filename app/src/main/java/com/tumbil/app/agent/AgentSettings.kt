@@ -64,6 +64,17 @@ class AgentSettings(context: Context) {
         prefs.edit().putBoolean(KEY_CAPTURE, enabled).apply()
     }
 
+    /** Returns the MCP server endpoint, or empty. */
+    fun mcpEndpoint(): String = prefs.getString(KEY_MCP_URL, "").orEmpty()
+
+    /** Returns the MCP bearer token, or empty. */
+    fun mcpToken(): String = prefs.getString(KEY_MCP_TOKEN, "").orEmpty()
+
+    /** Saves the MCP connection. */
+    fun saveMcp(endpoint: String, token: String) {
+        prefs.edit().putString(KEY_MCP_URL, endpoint).putString(KEY_MCP_TOKEN, token).apply()
+    }
+
     /** Persists a provider configuration. */
     fun save(provider: Provider, baseUrl: String, apiKey: String, model: String) {
         prefs.edit()
@@ -80,5 +91,7 @@ class AgentSettings(context: Context) {
         const val KEY_API_KEY = "api_key"
         const val KEY_MODEL = "model"
         const val KEY_CAPTURE = "capture_messages"
+        const val KEY_MCP_URL = "mcp_url"
+        const val KEY_MCP_TOKEN = "mcp_token"
     }
 }

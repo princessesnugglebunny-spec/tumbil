@@ -47,6 +47,7 @@ class OverlayService : Service() {
     private var statusView: TextView? = null
     private var inputView: EditText? = null
     private var busy = false
+    private var spokenCommand = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val voice by lazy { VoiceManager(this) }
     private val container by lazy { (application as TumbilApplication).container }
@@ -147,13 +148,19 @@ class OverlayService : Service() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val run = Button(this).apply {
             text = "Run"
-            setOnClickListener { runCommand(input.text.toString()) }
+            setOnClickListener {
+                spokenCommand = false
+                runCommand(input.text.toString())
+            }
         }
         val speak = Button(this).apply {
             text = "Speak"
             setOnClickListener {
                 voice.listen(
-                    onResult = { input.setText(it) },
+                    onResult = {
+                        input.setText(it)
+                        spokenCommand = true
+                    },
                     onError = { status.text = it },
                 )
             }
@@ -196,7 +203,12 @@ class OverlayService : Service() {
         scope.launch {
             val engine = AgentEngine(this@OverlayService, llm, skills = container.skills) { message -> confirm(message) }
             val result = engine.run(command) { state -> statusView?.text = state }
-            statusView?.text = result.fold({ it }, { error -> error.message ?: "Failed" })
+            val message = result.fold({ it }, { error -> error.message ?: "Failed" })
+            statusView?.text = message
+            if (spokenCommand) {
+                voice.speak(message)
+                spokenCommand = false
+            }
             busy = false
             inputView?.setText("")
         }

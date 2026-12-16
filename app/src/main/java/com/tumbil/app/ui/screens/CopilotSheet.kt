@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -87,6 +89,7 @@ fun CopilotSheet(
     var busy by remember { mutableStateOf(false) }
     var showSavePrompt by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf<String?>(null) }
+    var speakReplies by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val voice = remember { VoiceManager(context) }
     val listen = {
@@ -101,6 +104,10 @@ fun CopilotSheet(
     ) { granted -> if (granted) listen() else hint = "Microphone permission is needed" }
     DisposableEffect(Unit) {
         onDispose { voice.shutdown() }
+    }
+    LaunchedEffect(lines.size, speakReplies) {
+        val last = lines.lastOrNull() ?: return@LaunchedEffect
+        if (speakReplies && !last.fromUser) voice.speak(last.text)
     }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -308,6 +315,12 @@ fun CopilotSheet(
                 modifier = Modifier.weight(1f).testTag("copilot-input"),
                 maxLines = 4,
             )
+            IconButton(onClick = { speakReplies = !speakReplies }) {
+                Icon(
+                    if (speakReplies) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+                    contentDescription = if (speakReplies) "Mute replies" else "Speak replies",
+                )
+            }
             IconButton(onClick = {
                 if (androidx.core.content.ContextCompat.checkSelfPermission(
                         context,

@@ -185,6 +185,8 @@ internal fun fillListing(
     draft: ListingDraft,
     scope: CoroutineScope,
     snackbar: SnackbarHostState,
+    context: android.content.Context,
+    requestPhotos: (List<android.net.Uri>) -> Unit,
 ) {
     val photos = container.repositories.data.value.photos
         .filter { it.jobId == draft.jobId }
@@ -200,6 +202,16 @@ internal fun fillListing(
         scope.launch { snackbar.showSnackbar(problems.joinToString(" \u00b7 ")) }
         return
     }
+    val photoUris = photos.mapNotNull { path ->
+        runCatching {
+            androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.files",
+                java.io.File(path),
+            )
+        }.getOrNull()
+    }
+    if (photoUris.isNotEmpty()) requestPhotos(photoUris)
     val script = scripts.getValue("publish_fill") +
         "; JSON.stringify(window.__tbFillListing ? window.__tbFillListing(${PublishRules.toJson(payload)}) : null)"
     view.evaluateJavascript(script) { value ->
@@ -207,13 +219,14 @@ internal fun fillListing(
         val report = raw?.let { runCatching { JSONObject(it) }.getOrNull() }
         val filled = report?.optJSONArray("filled")?.joinStrings().orEmpty()
         val missing = report?.optJSONArray("missing")?.joinStrings().orEmpty()
+        val photosAttached = report?.optBoolean("photoInput") == true && photoUris.isNotEmpty()
         scope.launch {
             snackbar.showSnackbar(
                 when {
                     report == null -> "Could not fill the form on this page"
                     missing.isBlank() -> "Filled $filled. Review and publish in Facebook."
                     else -> "Filled $filled. Fill by hand: $missing"
-                },
+                } + if (photosAttached) " Photos handed to the uploader." else " Add photos by hand.",
             )
         }
     }

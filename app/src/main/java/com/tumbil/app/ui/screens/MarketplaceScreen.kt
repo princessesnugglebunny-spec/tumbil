@@ -99,6 +99,8 @@ fun MarketplaceScreen(
     var showTools by remember { mutableStateOf(false) }
     var showDrafts by remember { mutableStateOf(false) }
     var pendingPublish by remember { mutableStateOf<ListingDraft?>(null) }
+    var pendingPhotoUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var photoRequestAt by remember { mutableStateOf(0L) }
     var showLog by remember { mutableStateOf(false) }
     var cleanups by remember { mutableStateOf(true) }
     var currentPath by remember { mutableStateOf("") }
@@ -246,7 +248,10 @@ fun MarketplaceScreen(
                                 val draft = pendingPublish
                                 if (draft != null && url.contains("/marketplace/create")) {
                                     pendingPublish = null
-                                    fillListing(view, scripts, container, draft, scope, snackbar)
+                                    fillListing(view, scripts, container, draft, scope, snackbar, context) { uris ->
+                                        pendingPhotoUris = uris
+                                        photoRequestAt = System.currentTimeMillis()
+                                    }
                                 }
                             },
                             onError = { message -> loadError = message },
@@ -264,6 +269,12 @@ fun MarketplaceScreen(
                                 callback: ValueCallback<Array<Uri>>?,
                                 params: FileChooserParams?,
                             ): Boolean {
+                                val photos = pendingPhotoUris
+                                if (photos.isNotEmpty() && System.currentTimeMillis() - photoRequestAt < 20_000) {
+                                    callback?.onReceiveValue(photos.toTypedArray())
+                                    pendingPhotoUris = emptyList()
+                                    return true
+                                }
                                 fileCallback?.onReceiveValue(null)
                                 fileCallback = callback
                                 filePicker.launch("image/*")

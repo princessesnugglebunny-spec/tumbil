@@ -50,5 +50,10 @@ window.__tbFillListing = function (payload) {
     var element = find(fields[f][2]);
     if (setValue(element, String(value))) report.filled.push(name); else report.missing.push(name);
   }
+  var photoInput = document.querySelector('input[type=file]');
+  report.photoInput = !!photoInput;
+  if (photoInput) {
+    setTimeout(function () { photoInput.click(); }, 250);
+  }
   return report;
 };

@@ -151,6 +151,7 @@ fun TumbilApp(container: AppContainer) {
                 JobDetailScreen(
                     container = container,
                     jobId = entry.arguments?.getString("jobId").orEmpty(),
+                    onDeleted = { nav.popBackStack() },
                 )
             }
             composable(
@@ -176,6 +177,7 @@ fun TumbilApp(container: AppContainer) {
                 ConversationScreen(
                     container = container,
                     conversationId = entry.arguments?.getString("conversationId").orEmpty(),
+                    onDeleted = { nav.popBackStack() },
                 )
             }
             composable(Routes.INVOICES) {

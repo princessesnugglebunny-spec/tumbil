@@ -21,6 +21,7 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -61,6 +62,7 @@ private val tabs = listOf("Overview", "Checklist", "Parts", "Labour", "Photos", 
 fun JobDetailScreen(
     container: AppContainer,
     jobId: String,
+    onDeleted: () -> Unit = {},
 ) {
     val data by container.repositories.data.collectAsState()
     val job = data.jobs.firstOrNull { it.id == jobId }
@@ -97,7 +99,7 @@ fun JobDetailScreen(
                 }
             }
             when (tab) {
-                0 -> JobOverviewTab(item, job, container, scope, snackbar)
+                0 -> JobOverviewTab(item, job, container, scope, snackbar, onDeleted)
                 1 -> JobChecklistTab(job, container)
                 2 -> JobPartsTab(job, container, scope, snackbar)
                 3 -> JobLabourTab(job, container)
@@ -117,7 +119,9 @@ private fun JobOverviewTab(
     container: AppContainer,
     scope: CoroutineScope,
     snackbar: SnackbarHostState,
+    onDeleted: () -> Unit,
 ) {
+    var showDelete by rememberSaveable { mutableStateOf(false) }
     val margin = container.jobs.margin(job.id)
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
@@ -256,6 +260,35 @@ private fun JobOverviewTab(
             InfoRow("Location", item.location.ifBlank { "-" })
             InfoRow("Status", item.status.label)
             InfoRow("Added", TumbilDates.date(item.createdAt))
+        }
+
+        TextButton(onClick = { showDelete = true }) {
+            Text("Delete stock", color = MaterialTheme.tumbilColors().danger)
+        }
+
+        if (showDelete) {
+            AlertDialog(
+                onDismissRequest = { showDelete = false },
+                title = { Text("Delete ${item.name}?") },
+                text = { Text("This removes the item, its job, photos and listing drafts. It cannot be undone.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDelete = false
+                        container.photos.forJob(job.id).forEach { photo ->
+                            container.photoStore.delete(photo.path)
+                            container.photos.delete(photo.id)
+                        }
+                        container.repositories.media.listingsForJob(job.id).forEach { draft ->
+                            container.repositories.media.deleteListing(draft.id)
+                        }
+                        container.stock.delete(item.id)
+                        onDeleted()
+                    }) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDelete = false }) { Text("Cancel") }
+                },
+            )
         }
     }
 }

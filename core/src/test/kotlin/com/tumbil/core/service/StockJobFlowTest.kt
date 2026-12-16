@@ -8,6 +8,7 @@ import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockStatus
 import com.tumbil.core.model.XpEventType
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -88,5 +89,14 @@ class StockJobFlowTest {
         assertThrows(IllegalArgumentException::class.java) {
             world.stock.update(item.copy(id = "missing", name = "Ghost"))
         }
+    }
+
+    @Test
+    fun `deleting stock removes its job`() {
+        val item = world.stock.add("Fridge", Money.of(120))
+        assertEquals(1, world.jobRepo.all().size)
+        world.stock.delete(item.id)
+        assertNull(world.stock.find(item.id))
+        assertTrue(world.jobRepo.all().isEmpty())
     }
 }

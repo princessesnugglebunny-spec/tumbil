@@ -99,8 +99,9 @@ class StockService(
         return updated
     }
 
-    /** Removes [id] from stock. */
+    /** Removes [id] from stock together with its refurb job. */
     fun delete(id: String) {
+        jobs.findByStock(id)?.let { jobs.delete(it.id) }
         stock.delete(id)
     }
 

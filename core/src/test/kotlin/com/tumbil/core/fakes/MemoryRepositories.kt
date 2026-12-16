@@ -86,6 +86,9 @@ class MemoryJobRepository : JobRepository {
     override fun find(id: String): Job? = table.find(id)
     override fun findByStock(stockItemId: String): Job? = table.values().firstOrNull { it.stockItemId == stockItemId }
     override fun save(job: Job) = table.put(job)
+    override fun delete(id: String) {
+        table.remove(id)
+    }
 }
 
 /** In-memory [SalesRepository]. */
@@ -127,6 +130,10 @@ class MemoryInboxRepository : InboxRepository {
     override fun saveTemplate(template: ReplyTemplate) = templates.put(template)
     override fun notifications(): List<InboxNotification> = notifications.values()
     override fun saveNotification(notification: InboxNotification) = notifications.put(notification)
+    override fun deleteConversation(id: String) {
+        conversations.remove(id)
+        messages.values().filter { it.conversationId == id }.forEach { messages.remove(it.id) }
+    }
 }
 
 /** In-memory [BillingRepository]. */
@@ -146,6 +153,9 @@ class MemoryCatalogRepository : CatalogRepository {
     override fun savePart(part: CatalogPart) = parts.put(part)
     override fun stocktakeEntries(): List<StocktakeEntry> = stocktake.values()
     override fun saveStocktakeEntry(entry: StocktakeEntry) = stocktake.put(entry)
+    override fun deletePart(id: String) {
+        parts.remove(id)
+    }
 }
 
 /** In-memory [CustomerRepository]. */
@@ -169,6 +179,9 @@ class MemoryMediaRepository : MediaRepository {
     override fun listings(): List<ListingDraft> = listings.values()
     override fun listingsForJob(jobId: String): List<ListingDraft> = listings.values().filter { it.jobId == jobId }
     override fun saveListing(draft: ListingDraft) = listings.put(draft)
+    override fun deleteListing(id: String) {
+        listings.remove(id)
+    }
 }
 
 /** In-memory [KnowledgeRepository]. */

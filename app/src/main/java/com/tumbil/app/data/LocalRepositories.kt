@@ -105,6 +105,8 @@ class LocalJobRepository(private val workspace: WorkspaceState) : JobRepository 
         workspace.data.value.jobs.firstOrNull { it.stockItemId == stockItemId }
     override fun save(job: Job) =
         workspace.update { it.copy(jobs = upsert(it.jobs, job) { row -> row.id }) }
+    override fun delete(id: String) =
+        workspace.update { it.copy(jobs = it.jobs.filterNot { row -> row.id == id }) }
 }
 
 /** In-process [SalesRepository]. */
@@ -148,6 +150,13 @@ class LocalInboxRepository(private val workspace: WorkspaceState) : InboxReposit
     override fun notifications(): List<InboxNotification> = workspace.data.value.notifications
     override fun saveNotification(notification: InboxNotification) =
         workspace.update { it.copy(notifications = upsert(it.notifications, notification) { row -> row.id }) }
+    override fun deleteConversation(id: String) =
+        workspace.update { bundle ->
+            bundle.copy(
+                conversations = bundle.conversations.filterNot { it.id == id },
+                messages = bundle.messages.filterNot { it.conversationId == id },
+            )
+        }
 }
 
 /** In-process [BillingRepository]. */
@@ -169,6 +178,8 @@ class LocalCatalogRepository(private val workspace: WorkspaceState) : CatalogRep
     override fun stocktakeEntries(): List<StocktakeEntry> = workspace.data.value.stocktakeEntries
     override fun saveStocktakeEntry(entry: StocktakeEntry) =
         workspace.update { it.copy(stocktakeEntries = upsert(it.stocktakeEntries, entry) { row -> row.id }) }
+    override fun deletePart(id: String) =
+        workspace.update { it.copy(catalogParts = it.catalogParts.filterNot { row -> row.id == id }) }
 }
 
 /** In-process [CustomerRepository]. */
@@ -204,6 +215,8 @@ class LocalMediaRepository(private val workspace: WorkspaceState) : MediaReposit
         workspace.data.value.listingDrafts.filter { it.jobId == jobId }
     override fun saveListing(draft: ListingDraft) =
         workspace.update { it.copy(listingDrafts = upsert(it.listingDrafts, draft) { row -> row.id }) }
+    override fun deleteListing(id: String) =
+        workspace.update { it.copy(listingDrafts = it.listingDrafts.filterNot { row -> row.id == id }) }
 }
 
 /** In-process [AgentRepository]. */class LocalAgentRepository(private val workspace: WorkspaceState) : AgentRepository {

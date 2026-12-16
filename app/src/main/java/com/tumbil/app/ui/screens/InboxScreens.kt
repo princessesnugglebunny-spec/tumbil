@@ -165,7 +165,7 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit) {
 /** One conversation thread with templates, composer and reply handoff. */
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-fun ConversationScreen(container: AppContainer, conversationId: String) {
+fun ConversationScreen(container: AppContainer, conversationId: String, onDeleted: () -> Unit = {}) {
     val data by container.repositories.data.collectAsState()
     val conversation = data.conversations.firstOrNull { it.id == conversationId }
     if (conversation == null) {
@@ -181,6 +181,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String) {
     var showInbound by rememberSaveable { mutableStateOf(false) }
     var suggesting by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf<String?>(null) }
+    var showDelete by rememberSaveable { mutableStateOf(false) }
 
     fun suggestReply() {
         val buyer = messages.lastOrNull { it.direction == MessageDirection.INBOUND }?.body ?: return
@@ -277,6 +278,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String) {
                 Text(if (conversation.paused) "Resume" else "Pause")
             }
             TextButton(onClick = { container.inbox.captureLead(conversation.id) }) { Text("Lead") }
+            TextButton(onClick = { showDelete = true }) { Text("Delete") }
         }
         hint?.let {
             Text(
@@ -287,6 +289,23 @@ fun ConversationScreen(container: AppContainer, conversationId: String) {
             )
         }
         Spacer(Modifier.height(Space.sm))
+        if (showDelete) {
+            AlertDialog(
+                onDismissRequest = { showDelete = false },
+                title = { Text("Delete this conversation?") },
+                text = { Text("The thread and its messages are removed. This cannot be undone.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDelete = false
+                        container.repositories.inbox.deleteConversation(conversation.id)
+                        onDeleted()
+                    }) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDelete = false }) { Text("Cancel") }
+                },
+            )
+        }
     }
 
     if (showInbound) {

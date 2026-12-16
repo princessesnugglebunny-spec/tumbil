@@ -94,4 +94,13 @@ class InboxInvoiceTest {
         assertEquals("INV-0002", second.number)
         assertEquals(0, world.invoices.basSummary().invoiceCount)
     }
+
+    @Test
+    fun `deleting a conversation removes its messages`() {
+        val conversation = world.inbox.open("Sam")
+        world.inbox.postInbound(conversation.id, "Hello")
+        world.inboxRepo.deleteConversation(conversation.id)
+        assertTrue(world.inboxRepo.conversations().isEmpty())
+        assertTrue(world.inboxRepo.messages(conversation.id).isEmpty())
+    }
 }

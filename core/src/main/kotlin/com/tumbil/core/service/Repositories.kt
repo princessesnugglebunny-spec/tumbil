@@ -65,6 +65,9 @@ interface JobRepository {
 
     /** Inserts or replaces [job]. */
     fun save(job: Job)
+
+    /** Removes the job with [id]. */
+    fun delete(id: String)
 }
 
 /** Persistence boundary for deals, deliveries, warranties and follow-ups. */
@@ -134,6 +137,9 @@ interface InboxRepository {
 
     /** Inserts or replaces [notification]. */
     fun saveNotification(notification: InboxNotification)
+
+    /** Removes a conversation and its messages. */
+    fun deleteConversation(id: String)
 }
 
 /** Persistence boundary for invoices. */
@@ -164,6 +170,9 @@ interface CatalogRepository {
 
     /** Appends or replaces [entry]. */
     fun saveStocktakeEntry(entry: StocktakeEntry)
+
+    /** Removes the part with [id]. */
+    fun deletePart(id: String)
 }
 
 /** Persistence boundary for customers. */
@@ -308,6 +317,9 @@ interface MediaRepository {
 
     /** Inserts or replaces [draft]. */
     fun saveListing(draft: ListingDraft)
+
+    /** Removes the listing draft with [id]. */
+    fun deleteListing(id: String)
 }
 
 /** Persistence boundary for the Copilot prompt library. */

@@ -44,6 +44,7 @@ import com.tumbil.core.model.Customer
 fun PartsScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         if (data.catalogParts.isEmpty()) {
             EmptyState(
@@ -102,12 +103,29 @@ fun PartsScreen(container: AppContainer) {
                                 )
                             }
                             TextButton(onClick = { container.catalog.restock(part.id, 1) }) { Text("+1") }
+                            TextButton(onClick = { pendingDelete = part.id }) { Text("Remove") }
                         }
                     }
                 }
             }
         }
     }
+    val partToDelete = pendingDelete
+    if (partToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Remove this part?") },
+            text = { Text("It is removed from the catalogue. Jobs that used it keep their records.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    container.repositories.catalog.deletePart(partToDelete)
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+        )
+    }
+
     if (showAdd) {
         var name by rememberSaveable { mutableStateOf("") }
         var cost by rememberSaveable { mutableStateOf("") }
@@ -306,6 +324,7 @@ fun KnowledgeScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var deleteDoc by remember { mutableStateOf<String?>(null) }
     val hits = if (query.isBlank()) emptyList() else container.knowledge.search(query)
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -367,10 +386,26 @@ fun KnowledgeScreen(container: AppContainer) {
                             style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                             color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        TextButton(onClick = { deleteDoc = document.id }) { Text("Delete") }
                     }
                 }
             }
         }
+    }
+    val docToDelete = deleteDoc
+    if (docToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { deleteDoc = null },
+            title = { Text("Delete this knowledge?") },
+            text = { Text("It stops being searchable by the agent. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteDoc = null
+                    container.knowledge.delete(docToDelete)
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { deleteDoc = null }) { Text("Cancel") } },
+        )
     }
     if (showAdd) {
         var title by rememberSaveable { mutableStateOf("") }

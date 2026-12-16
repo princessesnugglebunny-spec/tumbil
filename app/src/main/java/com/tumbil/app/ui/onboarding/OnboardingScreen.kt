@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.onboarding
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -169,12 +171,12 @@ fun OnboardingScreen(container: AppContainer) {
             }
             if (last) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Stamp("rookie", colour = BrandColors.Success)
+                    Stamp("rookie", colour = MaterialTheme.tumbilColors().success)
                     Spacer(Modifier.padding(horizontal = Space.sm))
                     Text(
                         "+${XpEventType.ONBOARDING_COMPLETED.xp} XP",
                         style = MaterialTheme.typography.labelMedium,
-                        color = BrandColors.Success,
+                        color = MaterialTheme.tumbilColors().success,
                     )
                 }
             }

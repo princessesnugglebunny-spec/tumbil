@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,7 +73,7 @@ fun PartsScreen(container: AppContainer, onBack: () -> Unit) {
                                     Text(part.name, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                                     if (part.isLowStock()) {
                                         Spacer(Modifier.padding(horizontal = Space.xs))
-                                        Stamp("low", colour = BrandColors.Warning, rotate = -3f)
+                                        Stamp("low", colour = MaterialTheme.tumbilColors().warning, rotate = -3f)
                                     }
                                 }
                                 Text(
@@ -88,7 +90,7 @@ fun PartsScreen(container: AppContainer, onBack: () -> Unit) {
                                 Text(
                                     "${part.stockQty}",
                                     style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
-                                    color = if (part.isLowStock()) BrandColors.Warning else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                                    color = if (part.isLowStock()) MaterialTheme.tumbilColors().warning else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     "in stock",
@@ -151,7 +153,7 @@ fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
                         MoneyText(summary.totalValue, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.weight(1f))
                         if (summary.missing > 0) {
-                            StatusPill("${summary.missing} missing", BrandColors.Danger)
+                            StatusPill("${summary.missing} missing", MaterialTheme.tumbilColors().danger)
                         }
                     }
                 }
@@ -168,7 +170,7 @@ fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
                             )
                         }
                         if (item.lastCountedAt != null) {
-                            Stamp("counted", colour = BrandColors.Success, rotate = -3f)
+                            Stamp("counted", colour = MaterialTheme.tumbilColors().success, rotate = -3f)
                             Spacer(Modifier.padding(horizontal = Space.xs))
                         }
                         TextButton(onClick = { container.stocktake.count(item.id) }) { Text("Count") }
@@ -245,7 +247,7 @@ fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
                                     Text(
                                         "NPS $it",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = BrandColors.Petrol,
+                                        color = MaterialTheme.tumbilColors().info,
                                     )
                                 }
                             }

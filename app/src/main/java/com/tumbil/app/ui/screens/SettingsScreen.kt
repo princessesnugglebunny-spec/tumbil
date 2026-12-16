@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -350,7 +352,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     Text("Notification access", modifier = Modifier.weight(1f))
                     StatusPill(
                         if (access) "Granted" else "Off",
-                        if (access) BrandColors.Success else BrandColors.Warning,
+                        if (access) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().warning,
                     )
                 }
                 Text(

@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.components
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -173,10 +175,10 @@ fun StatusPill(text: String, color: Color = MaterialTheme.colorScheme.primary, m
 @Composable
 fun StageChip(stage: JobStage, modifier: Modifier = Modifier) {
     val colour = when (stage) {
-        JobStage.RECEIVED, JobStage.DIAGNOSING -> BrandColors.Petrol
-        JobStage.PARTS_ORDERED, JobStage.REPAIR, JobStage.POLISH -> BrandColors.Warning
-        JobStage.PHOTO_QA -> BrandColors.Oxide
-        JobStage.LISTED -> BrandColors.Success
+        JobStage.RECEIVED, JobStage.DIAGNOSING -> MaterialTheme.tumbilColors().info
+        JobStage.PARTS_ORDERED, JobStage.REPAIR, JobStage.POLISH -> MaterialTheme.tumbilColors().warning
+        JobStage.PHOTO_QA -> MaterialTheme.tumbilColors().accent
+        JobStage.LISTED -> MaterialTheme.tumbilColors().success
         JobStage.SOLD -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     StatusPill(stage.label, colour, modifier)

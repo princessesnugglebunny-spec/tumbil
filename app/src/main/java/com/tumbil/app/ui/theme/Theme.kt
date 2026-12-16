@@ -7,6 +7,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -69,10 +70,14 @@ fun TumbilTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkScheme else LightScheme,
-        typography = TumbilTypography,
-        shapes = TumbilShapes,
-        content = content,
-    )
+    CompositionLocalProvider(
+        LocalTumbilSemantics provides if (darkTheme) DarkSemantics else LightSemantics,
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkScheme else LightScheme,
+            typography = TumbilTypography,
+            shapes = TumbilShapes,
+            content = content,
+        )
+    }
 }

@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -182,7 +184,7 @@ private fun JobOverviewTab(
                 "Margin",
                 margin,
                 emphasise = true,
-                color = if (margin.cents >= 0) BrandColors.Success else BrandColors.Danger,
+                color = if (margin.cents >= 0) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().danger,
             )
         }
 
@@ -195,9 +197,9 @@ private fun JobOverviewTab(
                     StatusPill(
                         suggestion.confidence.name.lowercase(),
                         when (suggestion.confidence) {
-                            PriceConfidence.HIGH -> BrandColors.Success
-                            PriceConfidence.MEDIUM -> BrandColors.Petrol
-                            PriceConfidence.LOW -> BrandColors.Warning
+                            PriceConfidence.HIGH -> MaterialTheme.tumbilColors().success
+                            PriceConfidence.MEDIUM -> MaterialTheme.tumbilColors().info
+                            PriceConfidence.LOW -> MaterialTheme.tumbilColors().warning
                             PriceConfidence.NONE -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                     )

@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -182,7 +184,7 @@ private fun JobCard(
             Spacer(Modifier.weight(1f))
             MoneyText(
                 margin,
-                color = if (margin.cents >= 0) BrandColors.Success else BrandColors.Danger,
+                color = if (margin.cents >= 0) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().danger,
             )
         }
         if (onAdvance != null && StageRules.next(row.job.stage) != null) {

@@ -1,7 +1,11 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -78,6 +82,7 @@ private data class NextAction(
 )
 
 /** Home: the next action, the brief, the numbers, and what needs the operator. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TodayScreen(
     container: AppContainer,
@@ -156,7 +161,7 @@ fun TodayScreen(
                         "Profit this month",
                         kpis.profitThisMonth.aud(),
                         hint = "${kpis.soldThisMonth} sold",
-                        accent = BrandColors.Success,
+                        accent = MaterialTheme.tumbilColors().success,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -172,7 +177,7 @@ fun TodayScreen(
                         "Low parts",
                         "${kpis.lowParts}",
                         hint = "reorder soon",
-                        accent = BrandColors.Warning,
+                        accent = MaterialTheme.tumbilColors().warning,
                         modifier = Modifier.weight(1f),
                         onClick = { onOpen(Routes.PARTS) },
                     )
@@ -181,7 +186,7 @@ fun TodayScreen(
         }
 
         item {
-            Row(
+            FlowRow(
                 modifier = Modifier.padding(horizontal = Space.lg),
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
@@ -313,9 +318,9 @@ private fun TodayHeader(gamify: GamifyState, level: LevelInfo) {
         }
         Spacer(Modifier.height(Space.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            StatusPill("${gamify.streakDays}-day streak", BrandColors.Warning)
-            StatusPill("${gamify.xp} XP", BrandColors.Petrol)
-            if (gamify.badges.isNotEmpty()) StatusPill("${gamify.badges.size} badges", BrandColors.Oxide)
+            StatusPill("${gamify.streakDays}-day streak", MaterialTheme.tumbilColors().warning)
+            StatusPill("${gamify.xp} XP", MaterialTheme.tumbilColors().info)
+            if (gamify.badges.isNotEmpty()) StatusPill("${gamify.badges.size} badges", MaterialTheme.tumbilColors().accent)
         }
     }
 }
@@ -368,7 +373,7 @@ private fun ReminderRow(reminder: Reminder) {
         }
         StatusPill(
             reminder.kind.label,
-            if (reminder.kind == ReminderKind.WARRANTY) BrandColors.Warning else BrandColors.Petrol,
+            if (reminder.kind == ReminderKind.WARRANTY) MaterialTheme.tumbilColors().warning else MaterialTheme.tumbilColors().info,
         )
     }
 }

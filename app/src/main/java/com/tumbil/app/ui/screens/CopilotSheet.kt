@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -145,9 +147,9 @@ fun CopilotSheet(
             )
             Spacer(Modifier.weight(1f))
             if (container.llm.isConfigured()) {
-                StatusPill(container.llm.providerLabel(), BrandColors.Success)
+                StatusPill(container.llm.providerLabel(), MaterialTheme.tumbilColors().success)
             } else {
-                StatusPill("Rule mode", BrandColors.Warning)
+                StatusPill("Rule mode", MaterialTheme.tumbilColors().warning)
             }
         }
         Text(

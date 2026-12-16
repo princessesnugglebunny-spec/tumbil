@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,9 +111,9 @@ fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val deposit = deal.deposit
                             if (deposit != null) {
-                                StatusPill("Deposit ${deposit.aud()}", BrandColors.Success)
+                                StatusPill("Deposit ${deposit.aud()}", MaterialTheme.tumbilColors().success)
                             } else {
-                                StatusPill("No deposit", BrandColors.Muted)
+                                StatusPill("No deposit", MaterialTheme.tumbilColors().muted)
                             }
                             Spacer(Modifier.weight(1f))
                             deal.saleAmount?.let { MoneyText(it) }
@@ -138,12 +140,13 @@ fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit) {
 }
 
 /** Colour per deal stage. */
+@Composable
 internal fun stageColour(stage: DealStage) = when (stage) {
-    DealStage.ENQUIRY -> BrandColors.Petrol
-    DealStage.NEGOTIATING -> BrandColors.Warning
-    DealStage.DEPOSIT, DealStage.RESERVED -> BrandColors.Success
-    DealStage.SOLD -> BrandColors.Muted
-    DealStage.LOST -> BrandColors.Danger
+    DealStage.ENQUIRY -> MaterialTheme.tumbilColors().info
+    DealStage.NEGOTIATING -> MaterialTheme.tumbilColors().warning
+    DealStage.DEPOSIT, DealStage.RESERVED -> MaterialTheme.tumbilColors().success
+    DealStage.SOLD -> MaterialTheme.tumbilColors().muted
+    DealStage.LOST -> MaterialTheme.tumbilColors().danger
 }
 
 /** Dialog for a new buyer deal. */

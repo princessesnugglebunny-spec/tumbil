@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -90,9 +92,10 @@ fun JobChecklistTab(job: Job, container: AppContainer) {
 }
 
 /** Colour for a checklist status. */
+@Composable
 private fun statusColor(status: ChecklistStatus): Color = when (status) {
-    ChecklistStatus.PENDING -> BrandColors.Muted
-    ChecklistStatus.PASS -> BrandColors.Success
-    ChecklistStatus.FIX -> BrandColors.Warning
-    ChecklistStatus.SKIP -> BrandColors.Petrol
+    ChecklistStatus.PENDING -> MaterialTheme.tumbilColors().muted
+    ChecklistStatus.PASS -> MaterialTheme.tumbilColors().success
+    ChecklistStatus.FIX -> MaterialTheme.tumbilColors().warning
+    ChecklistStatus.SKIP -> MaterialTheme.tumbilColors().info
 }

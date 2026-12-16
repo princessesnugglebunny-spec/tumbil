@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -113,7 +115,7 @@ fun GamifyScreen(container: AppContainer, onBack: () -> Unit) {
                 )
             } else {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    state.badges.forEach { badge -> StatusPill(badge.name, BrandColors.Oxide) }
+                    state.badges.forEach { badge -> StatusPill(badge.name, MaterialTheme.tumbilColors().accent) }
                 }
             }
         }
@@ -125,7 +127,7 @@ fun GamifyScreen(container: AppContainer, onBack: () -> Unit) {
 private fun LevelUpCard(level: LevelInfo, onDismiss: () -> Unit) {
     TumbilCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Stamp("level up", colour = BrandColors.Success)
+            Stamp("level up", colour = MaterialTheme.tumbilColors().success)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onDismiss) { Text("Nice") }
         }

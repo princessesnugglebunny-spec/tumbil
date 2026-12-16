@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,7 +70,7 @@ fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit, onB
                     Row(Modifier.fillMaxWidth()) {
                         MoneyText(bas.totalIncGst, style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.weight(1f))
-                        StatusPill("GST ${bas.gstOnSales.aud()}", BrandColors.Petrol)
+                        StatusPill("GST ${bas.gstOnSales.aud()}", MaterialTheme.tumbilColors().info)
                     }
                     Text(
                         "Sales ex GST ${bas.salesExGst.aud()}",
@@ -100,7 +102,7 @@ fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit, onB
                             MoneyText(invoice.totalIncGst())
                             StatusPill(
                                 invoice.status.label,
-                                if (invoice.status == InvoiceStatus.PAID) BrandColors.Success else BrandColors.Warning,
+                                if (invoice.status == InvoiceStatus.PAID) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().warning,
                             )
                         }
                     }
@@ -143,7 +145,7 @@ fun InvoiceDetailScreen(
                 Stamp(
                     invoice.status.label,
                     rotate = 3f,
-                    colour = if (invoice.status == InvoiceStatus.PAID) BrandColors.Success else BrandColors.Warning,
+                    colour = if (invoice.status == InvoiceStatus.PAID) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().warning,
                 )
             }
             Text(stockName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -118,7 +120,7 @@ fun JobPhotosTab(
                 Text("Photo QA", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 StatusPill(
                     if (qa.passed) "Ready to list" else "${qa.missing.size} missing",
-                    if (qa.passed) BrandColors.Success else BrandColors.Warning,
+                    if (qa.passed) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().warning,
                 )
             }
             if (!qa.passed) {
@@ -169,8 +171,8 @@ fun JobPhotosTab(
                             style = MaterialTheme.typography.labelSmall,
                             color = when {
                                 photo == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                                photo.validated -> BrandColors.Success
-                                else -> BrandColors.Warning
+                                photo.validated -> MaterialTheme.tumbilColors().success
+                                else -> MaterialTheme.tumbilColors().warning
                             },
                         )
                         Row {

@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -125,7 +127,7 @@ fun McpScreen(container: AppContainer, onBack: () -> Unit) {
                 Text(
                     "Connected to $it",
                     style = MaterialTheme.typography.labelMedium,
-                    color = BrandColors.Success,
+                    color = MaterialTheme.tumbilColors().success,
                 )
             }
             status?.let {

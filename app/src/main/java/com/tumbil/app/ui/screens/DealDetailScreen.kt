@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -215,7 +217,7 @@ fun DealDetailScreen(
                 ProfitRow(
                     "Profit",
                     profit.profit,
-                    colour = if (profit.profit.cents >= 0) BrandColors.Success else BrandColors.Danger,
+                    colour = if (profit.profit.cents >= 0) MaterialTheme.tumbilColors().success else MaterialTheme.tumbilColors().danger,
                 )
             }
 

@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.theme.tumbilColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,9 +62,9 @@ import kotlinx.coroutines.launch
 /** Thread colour for a conversation status. */
 @Composable
 private fun threadColour(status: ConversationStatus): Color = when (status) {
-    ConversationStatus.OPEN -> BrandColors.Petrol
-    ConversationStatus.WAITING_STAFF -> BrandColors.Warning
-    ConversationStatus.WAITING_CUSTOMER -> BrandColors.Muted
+    ConversationStatus.OPEN -> MaterialTheme.tumbilColors().info
+    ConversationStatus.WAITING_STAFF -> MaterialTheme.tumbilColors().warning
+    ConversationStatus.WAITING_CUSTOMER -> MaterialTheme.tumbilColors().muted
     ConversationStatus.CLOSED -> MaterialTheme.colorScheme.outline
 }
 
@@ -115,7 +117,7 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, o
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     if (conversation.unread > 0) {
-                                        StatusPill("${conversation.unread} new", BrandColors.Oxide)
+                                        StatusPill("${conversation.unread} new", MaterialTheme.tumbilColors().accent)
                                     }
                                 }
                             }
@@ -214,9 +216,9 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
             },
         )
         when {
-            sla.needsStaffReply -> StatusBanner("Buyer is waiting \u2014 reply now", BrandColors.Warning)
-            sla.needsCustomerNudge -> StatusBanner("Buyer has gone quiet \u2014 nudge due", BrandColors.Petrol)
-            sla.quietHours -> StatusBanner("Quiet hours \u2014 nudges paused", BrandColors.Muted)
+            sla.needsStaffReply -> StatusBanner("Buyer is waiting \u2014 reply now", MaterialTheme.tumbilColors().warning)
+            sla.needsCustomerNudge -> StatusBanner("Buyer has gone quiet \u2014 nudge due", MaterialTheme.tumbilColors().info)
+            sla.quietHours -> StatusBanner("Quiet hours \u2014 nudges paused", MaterialTheme.tumbilColors().muted)
         }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),

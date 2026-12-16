@@ -1,5 +1,11 @@
 package com.tumbil.app.ui.screens
 
+import android.content.Intent
+import androidx.core.content.FileProvider
+import androidx.compose.ui.platform.LocalContext
+import com.tumbil.app.media.WarrantyCardRenderer
+import com.tumbil.core.rules.WarrantyCardRules
+
 import com.tumbil.app.ui.format.TumbilDates
 import com.tumbil.app.ui.components.LedgerBody
 
@@ -77,6 +83,7 @@ fun DealDetailScreen(
     DisposableEffect(deal.id) {
         onDispose { barTitle.clearIf(deal.buyerName) }
     }
+    val context = LocalContext.current
     val stock = deal.stockItemId?.let { id -> data.stock.firstOrNull { it.id == id } }
     val job = stock?.let { item -> data.jobs.firstOrNull { it.stockItemId == item.id } }
     val deliveries = data.deliveries.filter { it.dealId == deal.id }
@@ -115,6 +122,21 @@ fun DealDetailScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    TextButton(onClick = {
+                        val item = stock ?: return@TextButton
+                        val card = WarrantyCardRules.build(item, deal, warranty, job)
+                        val file = WarrantyCardRenderer(context).render(
+                            card,
+                            "tumbil:${item.serial.ifBlank { item.id }}",
+                        )
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Share handover record"))
+                    }) { Text("Share handover record") }
                 }
             }
 

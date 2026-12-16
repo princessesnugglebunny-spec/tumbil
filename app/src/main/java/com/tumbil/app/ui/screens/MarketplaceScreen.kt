@@ -168,6 +168,7 @@ fun MarketplaceScreen(
                 onHome = { webView?.loadUrl(MarketplacePolicy.HOME) },
                 onRefresh = { webView?.reload() },
                 onTools = { showTools = true },
+                onChats = { webView?.loadUrl("https://m.facebook.com/messages/") },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) },
                 onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
                 onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
@@ -445,6 +446,7 @@ private fun MarketplaceContextRail(
     onHome: () -> Unit,
     onRefresh: () -> Unit,
     onTools: () -> Unit,
+    onChats: () -> Unit,
     onImport: () -> Unit,
     onScan: () -> Unit,
     onSync: () -> Unit,
@@ -463,6 +465,7 @@ private fun MarketplaceContextRail(
         AssistChip(onClick = onHome, label = { Text("Home") })
         AssistChip(onClick = onRefresh, label = { Text("Refresh") })
         AssistChip(onClick = onTools, label = { Text("Tools") })
+        AssistChip(onClick = onChats, label = { Text("Chats") })
         when {
             path.startsWith("/marketplace/create") -> {
                 AssistChip(onClick = onFillDraft, label = { Text("Fill from draft") })

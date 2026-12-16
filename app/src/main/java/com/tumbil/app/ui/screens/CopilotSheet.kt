@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -32,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,9 +44,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import com.tumbil.app.AppContainer
+import com.tumbil.app.agent.voice.VoiceManager
 import com.tumbil.core.agent.AgentFacts
 import com.tumbil.app.ui.components.SparkDot
 import com.tumbil.app.ui.components.SparkState
@@ -82,6 +86,22 @@ fun CopilotSheet(
     var suggestions by remember { mutableStateOf(listOf<String>()) }
     var busy by remember { mutableStateOf(false) }
     var showSavePrompt by remember { mutableStateOf(false) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val voice = remember { VoiceManager(context) }
+    val listen = {
+        voice.listen(
+            onResult = { spoken -> input = spoken },
+            onError = { message -> hint = message },
+        )
+        Unit
+    }
+    val micPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) listen() else hint = "Microphone permission is needed" }
+    DisposableEffect(Unit) {
+        onDispose { voice.shutdown() }
+    }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val proposals = data.proposals.filter { it.status == ProposalStatus.PENDING }
@@ -273,6 +293,13 @@ fun CopilotSheet(
             }
         }
 
+        hint?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             OutlinedTextField(
                 value = input,
@@ -281,6 +308,17 @@ fun CopilotSheet(
                 modifier = Modifier.weight(1f).testTag("copilot-input"),
                 maxLines = 4,
             )
+            IconButton(onClick = {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(
+                        context,
+                        android.Manifest.permission.RECORD_AUDIO,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    listen()
+                } else {
+                    micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                }
+            }) { Icon(Icons.Outlined.Mic, contentDescription = "Speak") }
             IconButton(enabled = input.isNotBlank() && !busy, onClick = { send(input) }) {
                 Icon(Icons.Outlined.Send, contentDescription = "Send")
             }

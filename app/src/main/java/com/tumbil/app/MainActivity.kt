@@ -1,6 +1,8 @@
 package com.tumbil.app
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
@@ -10,6 +12,8 @@ import com.tumbil.app.ui.AppLockGate
 import com.tumbil.app.ui.onboarding.OnboardingScreen
 import com.tumbil.app.ui.TumbilApp
 import com.tumbil.app.ui.theme.TumbilTheme
+import com.tumbil.core.model.Money
+import com.tumbil.core.rules.MarketplaceRules
 
 /** The single activity hosting the Compose application. */
 class MainActivity : FragmentActivity() {
@@ -21,6 +25,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         container.deviceSettings.refresh()
+        handleShare(intent)
         setContent {
             val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
             val relockKey by container.deviceSettings.relockKey.collectAsState()
@@ -46,9 +51,37 @@ class MainActivity : FragmentActivity() {
         container.deviceSettings.maybeRelock(container.clock.now())
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShare(intent)
+    }
+
     override fun onStop() {
         container.deviceSettings.recordBackground(container.clock.now())
         container.flush()
         super.onStop()
+    }
+
+    /**
+     * Turns a shared Marketplace listing into stock.
+     *
+     * The share itself is the user's action, so this creates the draft
+     * directly and consumes the intent so a rotation cannot repeat it.
+     */
+    private fun handleShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        val listing = MarketplaceRules.listingFromSharedText(text) ?: return
+        val item = container.stock.add(
+            name = listing.title,
+            purchaseCost = Money.ZERO,
+            category = MarketplaceRules.categoryFromTitle(listing.title),
+            salePrice = listing.price,
+            sourceListingUrl = listing.url,
+        )
+        Toast.makeText(this, "Imported ${item.name}", Toast.LENGTH_SHORT).show()
+        intent.action = null
+        intent.removeExtra(Intent.EXTRA_TEXT)
     }
 }

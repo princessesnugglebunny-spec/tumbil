@@ -10,6 +10,13 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.serialization.Serializable
 
+/** A listing shared into Tumbil from another app. */
+data class SharedListing(
+    val url: String? = null,
+    val title: String,
+    val price: Money? = null,
+)
+
 /** A latitude/longitude pair. */
 @Serializable
 data class GeoPoint(val lat: Double, val lon: Double)
@@ -188,6 +195,33 @@ object MarketplaceRules {
             listOf("oven", "stove", "cooktop").any { it in text } -> ApplianceCategory.OVEN
             else -> ApplianceCategory.GENERIC
         }
+    }
+
+    private val urlPattern = Regex("""https?://\S+""")
+
+    /**
+     * Parses text shared from another app into a stock draft.
+     *
+     * Takes the first URL, the first price and the remaining text as the title.
+     * Returns null when there is neither a title nor a URL.
+     */
+    fun listingFromSharedText(text: String): SharedListing? {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return null
+        val url = urlPattern.find(trimmed)?.value
+        val priceMatch = pricePattern.find(trimmed)
+        val title = trimmed
+            .replace(url ?: "", " ")
+            .replace(priceMatch?.value ?: "", " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .take(80)
+        if (title.isEmpty() && url == null) return null
+        return SharedListing(
+            url = url,
+            title = title.ifEmpty { "Marketplace find" },
+            price = priceMatch?.let { Money.parse(it.groupValues[1]) },
+        )
     }
 
     /** Extracts `/marketplace/item/<id>` from text, or null. */

@@ -18,10 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.Money
+import com.tumbil.core.rules.MarketplaceRules
 
 /** Dialog that collects the minimum needed to take a stock item in. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -30,11 +32,19 @@ fun AddStockDialog(
     onDismiss: () -> Unit,
     onAdd: (name: String, cost: Money, category: ApplianceCategory, salePrice: Money?, serial: String) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
+    val clipboard = LocalClipboardManager.current
+    val shared = remember {
+        clipboard.getText()?.text?.let { text -> MarketplaceRules.listingFromSharedText(text) }
+    }
+    var name by rememberSaveable { mutableStateOf(shared?.title.orEmpty()) }
     var cost by rememberSaveable { mutableStateOf("") }
-    var sale by rememberSaveable { mutableStateOf("") }
+    var sale by rememberSaveable { mutableStateOf(shared?.price?.plain().orEmpty()) }
     var serial by rememberSaveable { mutableStateOf("") }
-    var category by remember { mutableStateOf(ApplianceCategory.FRIDGE) }
+    var category by remember {
+        mutableStateOf(
+            shared?.title?.let { MarketplaceRules.categoryFromTitle(it) } ?: ApplianceCategory.FRIDGE,
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,

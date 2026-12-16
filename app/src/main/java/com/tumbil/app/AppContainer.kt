@@ -21,6 +21,7 @@ import com.tumbil.core.backup.BackupBundle
 import com.tumbil.core.backup.EncryptedBackup
 import com.tumbil.core.backup.BackupGateway
 import com.tumbil.core.backup.BackupService
+import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.UuidIdGenerator
 import com.tumbil.core.service.CatalogService
 import com.tumbil.core.service.CustomerService
@@ -118,6 +119,10 @@ class AppContainer(context: Context) {
     init {
         val initial = snapshotStore.load() ?: BackupBundle(exportedAt = clock.now())
         repositories = LocalRepositories(initial) { snapshotStore.persist(it) }
+        if (!deviceSettings.isSeeded()) {
+            STARTER_TEMPLATES.forEach { repositories.inbox.saveTemplate(it) }
+            deviceSettings.markSeeded()
+        }
         agentSettings = AgentSettings(appContext)
         llm = LlmClient(agentSettings)
         photoStore = PhotoStore(appContext)
@@ -177,3 +182,12 @@ class AppContainer(context: Context) {
         snapshotStore.flush(repositories.data.value)
     }
 }
+
+/** Reply templates installed on first run. */
+private val STARTER_TEMPLATES = listOf(
+    ReplyTemplate("tpl-availability", "Availability", "Yes, it's still available. When would you like to pick it up?"),
+    ReplyTemplate("tpl-dimensions", "Dimensions", "Happy to check the exact size for you - what cavity are you fitting it into?"),
+    ReplyTemplate("tpl-delivery", "Delivery", "I can deliver locally or you can pick it up. What suburb are you in?"),
+    ReplyTemplate("tpl-warranty", "Warranty", "It comes with a warranty on parts and labour. I'll send the handover record with the sale."),
+    ReplyTemplate("tpl-pickup", "Pickup", "Pickup is from the workshop. I'll send the address once we lock in a time."),
+)

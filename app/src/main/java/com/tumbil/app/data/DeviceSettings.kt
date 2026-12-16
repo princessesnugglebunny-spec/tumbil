@@ -15,6 +15,7 @@ class DeviceSettings(context: Context) {
     private val appLock = MutableStateFlow(prefs.getBoolean(KEY_APP_LOCK, false))
     private val onboarding = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_SEEN, false))
     private val relock = MutableStateFlow(0)
+    private val seeded = MutableStateFlow(prefs.getBoolean(KEY_SEEDED, false))
     private var lastBackgroundAt: Instant? = null
 
     /** Whether a biometric or device-credential lock is required at launch. */
@@ -36,6 +37,15 @@ class DeviceSettings(context: Context) {
     fun refresh() {
         appLock.value = prefs.getBoolean(KEY_APP_LOCK, false)
         onboarding.value = prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
+    }
+
+    /** Whether the starter templates were installed. */
+    fun isSeeded(): Boolean = seeded.value
+
+    /** Marks the starter data as installed. */
+    fun markSeeded() {
+        prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+        seeded.value = true
     }
 
     /** Remembers when the app went to the background. */
@@ -61,5 +71,6 @@ class DeviceSettings(context: Context) {
     private companion object {
         const val KEY_APP_LOCK = "app_lock"
         const val KEY_ONBOARDING_SEEN = "onboarding_seen"
+        const val KEY_SEEDED = "seeded"
     }
 }

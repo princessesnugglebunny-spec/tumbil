@@ -139,4 +139,22 @@ class MarketplaceRulesTest {
         assertEquals(ApplianceCategory.OVEN, MarketplaceRules.categoryFromTitle("Electric wall oven"))
         assertEquals(ApplianceCategory.GENERIC, MarketplaceRules.categoryFromTitle("Assorted bits"))
     }
+
+    @Test
+    fun `shared text becomes a stock draft`() {
+        val shared = MarketplaceRules.listingFromSharedText(
+            "Westinghouse 350L fridge A\$250\nhttps://www.facebook.com/marketplace/item/9",
+        )!!
+        assertEquals("Westinghouse 350L fridge", shared.title)
+        assertEquals(Money.of(250), shared.price)
+        assertEquals("https://www.facebook.com/marketplace/item/9", shared.url)
+    }
+
+    @Test
+    fun `a shared url alone still works and empty text does not`() {
+        val shared = MarketplaceRules.listingFromSharedText("https://www.facebook.com/marketplace/item/9")!!
+        assertEquals("Marketplace find", shared.title)
+        assertEquals(null, shared.price)
+        org.junit.jupiter.api.Assertions.assertNull(MarketplaceRules.listingFromSharedText("   "))
+    }
 }

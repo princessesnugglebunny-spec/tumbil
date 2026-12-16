@@ -33,6 +33,7 @@ import com.tumbil.core.service.InboxService
 import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.KnowledgeService
+import com.tumbil.core.service.LearningService
 import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.MemoryGraphService
 import com.tumbil.core.service.PhotoService
@@ -111,6 +112,7 @@ class AppContainer(context: Context) {
     val pricing: PricingService
     val research: ResearchService
     val memoryGraph: MemoryGraphService
+    val learning: LearningService
     val promptLibrary: PromptLibrary
     val customerService: CustomerService
     val listings: ListingService
@@ -159,6 +161,7 @@ class AppContainer(context: Context) {
         pricing = PricingService(repositories.stock, repositories.sales, repositories.jobs, repositories.sniper)
         research = ResearchService(repositories.jobs, repositories.stock, repositories.knowledge, jobs)
         memoryGraph = MemoryGraphService(repositories.agent)
+        learning = LearningService(repositories.jobs, repositories.stock, knowledge, clock)
         promptLibrary = PromptLibrary(repositories.prompts, ids, clock)
         customerService = CustomerService(repositories.customers)
         listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)

@@ -35,6 +35,7 @@ data class Job(
     val electricalTested: Boolean = false,
     val gasLicensed: Boolean = false,
     val recallChecked: Boolean = false,
+    val learningDocId: String? = null,
     val createdAt: Instant,
     val updatedAt: Instant,
 ) {

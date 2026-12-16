@@ -64,6 +64,8 @@ import com.tumbil.core.model.Quest
 import com.tumbil.core.model.Reminder
 import com.tumbil.core.model.ReminderKind
 import com.tumbil.core.model.StockItem
+import com.tumbil.core.rules.NudgeKind
+import com.tumbil.core.rules.NudgeRules
 import com.tumbil.core.rules.ReminderRules
 import com.tumbil.core.service.InboxFollowUp
 import java.time.LocalDate
@@ -114,6 +116,20 @@ fun TodayScreen(
             followUps = data.followUps,
             deliveries = data.deliveries,
             warranties = data.warranties,
+        )
+    }
+    val nudges = remember(data) {
+        NudgeRules.build(
+            now = container.clock.now(),
+            stock = data.stock,
+            deals = data.deals,
+            deliveries = data.deliveries,
+            warranties = data.warranties,
+            claims = data.warrantyClaims,
+            conversations = data.conversations,
+            messages = data.messages,
+            catalogParts = data.catalogParts,
+            staffResponseMinutes = data.slaPolicy.staffResponseMinutes,
         )
     }
     val gamify = remember(data) { container.gamify.state() }
@@ -204,34 +220,26 @@ fun TodayScreen(
             }
         }
 
-        if (proposals.isNotEmpty() || followUps.isNotEmpty() || deposits.isNotEmpty() || deliveries.isNotEmpty()) {
+        if (proposals.isNotEmpty()) {
             item {
                 TumbilCard(Modifier.padding(horizontal = Space.lg)) {
                     SectionTitle("Needs you")
-                    if (proposals.isNotEmpty()) {
-                        ActionRow(
-                            "Agent actions waiting",
-                            "${proposals.size} proposal${if (proposals.size == 1) "" else "s"} to review",
-                            "Review",
-                            onAction = onCopilot,
-                        )
-                    }
-                    followUps.take(2).forEach { followUp ->
-                        ActionRow(followUp.detail, "Inbox", "Open") { onOpen(Routes.INBOX) }
-                    }
-                    if (deposits.isNotEmpty()) {
-                        ActionRow(
-                            "Deals ready to move",
-                            "${deposits.size} with a deposit or reservation",
-                            "Open",
-                        ) { onOpen(Routes.DEALS) }
-                    }
-                    if (deliveries.isNotEmpty()) {
-                        ActionRow(
-                            "Deliveries scheduled",
-                            "${deliveries.size} upcoming handover${if (deliveries.size == 1) "" else "s"}",
-                            "Open",
-                        ) { onOpen(Routes.DEALS) }
+                    ActionRow(
+                        "Agent actions waiting",
+                        "${proposals.size} proposal${if (proposals.size == 1) "" else "s"} to review",
+                        "Review",
+                        onAction = onCopilot,
+                    )
+                }
+            }
+        }
+
+        if (nudges.isNotEmpty()) {
+            item {
+                TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                    SectionTitle("Nudges")
+                    nudges.take(3).forEach { nudge ->
+                        ActionRow(nudge.title, nudge.detail, "Open") { onOpen(nudgeRoute(nudge.kind)) }
                     }
                 }
             }
@@ -476,4 +484,12 @@ private fun greeting(): String = when (LocalTime.now().hour) {
     in 12..16 -> "Good afternoon"
     in 17..21 -> "Good evening"
     else -> "Late one"
+}
+
+/** Screen that answers a nudge. */
+private fun nudgeRoute(kind: NudgeKind): String = when (kind) {
+    NudgeKind.HANDOVER, NudgeKind.WARRANTY_CLAIM -> Routes.DEALS
+    NudgeKind.BUYER_WAITING -> Routes.INBOX
+    NudgeKind.STALE_LISTING, NudgeKind.AGING_STOCK -> Routes.JOBS
+    NudgeKind.LOW_PARTS -> Routes.PARTS
 }

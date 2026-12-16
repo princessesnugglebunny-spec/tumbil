@@ -47,6 +47,7 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
             execute(container, result.effects)
         }
         research(container, data.jobs)
+        learn(container, data.jobs)
         return Result.success()
     }
 
@@ -78,6 +79,15 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
             .take(MAX_RESEARCH)
             .forEach { job ->
                 runCatching { container.research.research(job.id) }
+            }
+    }
+
+    /** Captures knowledge from a few sold jobs that have not been captured yet. */
+    private fun learn(container: AppContainer, jobs: List<Job>) {
+        jobs.filter { it.stage == JobStage.SOLD && it.learningDocId == null }
+            .take(MAX_RESEARCH)
+            .forEach { job ->
+                runCatching { container.learning.capture(job.id) }
             }
     }
 

@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.ProgressRing
 import com.tumbil.app.ui.components.Stamp
-import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.XpEventType
 

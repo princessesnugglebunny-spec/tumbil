@@ -13,7 +13,6 @@ import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection
-import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockStatus
 import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyStatus

@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -52,7 +50,6 @@ import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.runAction
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
-import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus

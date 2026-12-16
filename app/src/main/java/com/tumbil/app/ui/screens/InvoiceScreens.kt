@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,7 +39,6 @@ import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
-import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.InvoiceStatus
 import com.tumbil.core.rules.MoneyRules

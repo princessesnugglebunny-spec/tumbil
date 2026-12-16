@@ -39,7 +39,6 @@ import androidx.core.content.FileProvider
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
-import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PhotoSlot

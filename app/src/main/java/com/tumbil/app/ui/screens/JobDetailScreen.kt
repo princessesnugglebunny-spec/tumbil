@@ -47,7 +47,6 @@ import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.ProgressRing
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
-import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.Money

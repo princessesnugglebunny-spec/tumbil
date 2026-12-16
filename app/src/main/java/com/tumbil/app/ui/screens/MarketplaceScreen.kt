@@ -4,17 +4,12 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,12 +59,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
-import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.tumbil.app.AppContainer
-import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.app.marketplace.TumbilBridge
 import com.tumbil.app.marketplace.PageLog
@@ -78,22 +70,15 @@ import com.tumbil.app.ui.components.SparkButton
 import com.tumbil.app.ui.components.SparkState
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.ListingDraft
-import com.tumbil.core.model.MessageSource
-import com.tumbil.core.model.Money
-import com.tumbil.core.rules.MarketplaceRules
-import com.tumbil.core.rules.PublishRules
-import com.tumbil.core.rules.ThreadPreviewParser
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
 
 /**
  * Marketplace-only browser.

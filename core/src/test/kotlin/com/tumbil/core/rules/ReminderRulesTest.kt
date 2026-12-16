@@ -3,7 +3,6 @@ package com.tumbil.core.rules
 import com.tumbil.core.Fixtures
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryMethod
-import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.FollowUpTask
 import com.tumbil.core.model.ReminderKind
 import com.tumbil.core.model.Warranty

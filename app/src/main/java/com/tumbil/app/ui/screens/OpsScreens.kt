@@ -37,7 +37,6 @@ import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
-import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.Customer
 

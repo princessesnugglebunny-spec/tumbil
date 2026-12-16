@@ -19,7 +19,7 @@ defer.
 | G11 | agent runtime | Tutorial/onboarding and prompt library | guided onboarding (`ui/onboarding/`) + Copilot prompt library with save/reuse (`PromptLibrary`) | adapt | closed |
 | G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | on-device capture carried; server APIs need credentials and a backend | decline | closed |
 | G13 | CRM domain | Stripe deposits and payment links | manual deposit recording (`core/service/DealService.kt`) | decline | closed |
-| G14 | CRM domain | Broadcasts, segments, bookings, web forms, NPS, win-loss, portals, multi-account, FB agent queue | not present | defer | open |
+| G14 | CRM domain | Broadcasts, segments, bookings, web forms, NPS, win-loss, portals, multi-account, FB agent queue | segments, bookings, NPS and win-loss carried; broadcasts, portals, web forms, multi-account and FB queue need a server or account binding | adapt | closed |
 | G15 | CRM domain | Embeddings/vector store | token-overlap retrieval (`KnowledgeService`) is sufficient without a model | decline | closed |
 | G16 | CRM domain | Postgres/Docker/PWA/Tailscale/multi-user auth | on-device snapshot store (`app/data/`) | decline | closed |
 | G17 | CRM domain | Server REST API (272 routes) | in-process services (`core/service/`) | decline | closed |

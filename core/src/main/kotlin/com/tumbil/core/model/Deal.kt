@@ -21,6 +21,7 @@ data class Deal(
     val pickupAt: Instant? = null,
     val saleAmount: Money? = null,
     val soldAt: Instant? = null,
+    val lostReason: String? = null,
     val createdAt: Instant,
 )
 

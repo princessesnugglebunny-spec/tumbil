@@ -36,6 +36,7 @@ import com.tumbil.app.ui.components.BottomDestination
 import com.tumbil.app.ui.components.TumbilBottomBar
 import com.tumbil.app.ui.screens.ConversationScreen
 import com.tumbil.app.ui.screens.CopilotSheet
+import com.tumbil.app.ui.screens.BookingsScreen
 import com.tumbil.app.ui.screens.CustomersScreen
 import com.tumbil.app.ui.screens.DealDetailScreen
 import com.tumbil.app.ui.screens.DealsScreen
@@ -207,6 +208,7 @@ fun TumbilApp(container: AppContainer) {
             composable(Routes.GAMIFY) { GamifyScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.SETTINGS) { SettingsScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.MCP) { McpScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.BOOKINGS) { BookingsScreen(container, onBack = { nav.popBackStack() }) }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +37,7 @@ import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.Customer
 
 /** Parts catalogue with low-stock flags and one-tap restock. */
 @Composable
@@ -177,6 +183,12 @@ fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
 @Composable
 fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
     val data by container.repositories.data.collectAsState()
+    val segments = remember(data) { container.customerService.segments() }
+    var activeSegment by rememberSaveable { mutableStateOf<String?>(null) }
+    var npsFor by remember { mutableStateOf<Customer?>(null) }
+    val segment = segments.firstOrNull { it.id == activeSegment }
+    val customers = if (segment == null) data.customers else data.customers.filter { it.id in segment.customerIds }
+
     Column(Modifier.fillMaxSize()) {
         FlowTopBar("Customers", subtitle = "${data.customers.size} leads", onBack = onBack)
         if (data.customers.isEmpty()) {
@@ -185,16 +197,36 @@ fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
                 body = "Capture a lead from a conversation or open a deal and the buyer lands here.",
             )
         } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = Space.lg),
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
+                FilterChip(
+                    selected = activeSegment == null,
+                    onClick = { activeSegment = null },
+                    label = { Text("All") },
+                )
+                segments.forEach { item ->
+                    FilterChip(
+                        selected = activeSegment == item.id,
+                        onClick = { activeSegment = if (activeSegment == item.id) null else item.id },
+                        label = { Text("${item.name} (${item.customerIds.size})") },
+                    )
+                }
+            }
             LazyColumn(
                 contentPadding = PaddingValues(Space.lg),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                items(data.customers, key = { it.id }) { customer ->
+                items(customers, key = { it.id }) { customer ->
                     TumbilCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(customer.name, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                                    Text(customer.name, style = MaterialTheme.typography.titleMedium)
                                     Spacer(Modifier.padding(horizontal = Space.xs))
                                     Stamp(customer.status, rotate = 0f)
                                 }
@@ -203,16 +235,60 @@ fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
                                         customer.channel,
                                         customer.wants.takeIf { it.isNotEmpty() }?.joinToString(", "),
                                     ).joinToString(" \u00b7 "),
-                                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            MoneyText(customer.totalSpent)
+                            Column(horizontalAlignment = Alignment.End) {
+                                MoneyText(customer.totalSpent)
+                                customer.npsScore?.let {
+                                    Text(
+                                        "NPS $it",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = BrandColors.Petrol,
+                                    )
+                                }
+                            }
                         }
+                        TextButton(onClick = { npsFor = customer }) { Text("Record NPS") }
                     }
                 }
             }
         }
+    }
+
+    val target = npsFor
+    if (target != null) {
+        AlertDialog(
+            onDismissRequest = { npsFor = null },
+            title = { Text("NPS for ${target.name}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Text(
+                        "How likely are they to recommend Tumbil?",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    (0..10).chunked(6).forEach { group ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                            group.forEach { score ->
+                                FilterChip(
+                                    selected = target.npsScore == score,
+                                    onClick = {
+                                        container.customerService.recordNps(target.id, score)
+                                        npsFor = null
+                                    },
+                                    label = { Text("$score") },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { npsFor = null }) { Text("Close") }
+            },
+        )
     }
 }
 

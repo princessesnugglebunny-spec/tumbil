@@ -21,6 +21,7 @@ object Routes {
     const val GAMIFY = "gamify"
     const val SETTINGS = "settings"
     const val MCP = "mcp"
+    const val BOOKINGS = "bookings"
     const val COPILOT = "copilot"
 
     /** Route for one job detail. */

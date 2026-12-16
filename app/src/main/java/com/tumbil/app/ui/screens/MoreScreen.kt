@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.People
@@ -44,6 +45,7 @@ fun MoreScreen(
 ) {
     val tiles = listOf(
         MoreTile("Inbox", "Buyer threads", Routes.INBOX, Icons.Outlined.Inbox),
+        MoreTile("Bookings", "Next 14 days", Routes.BOOKINGS, Icons.Outlined.Event),
         MoreTile("Invoices", "GST and BAS", Routes.INVOICES, Icons.Outlined.Receipt),
         MoreTile("Parts", "Catalogue", Routes.PARTS, Icons.Outlined.Inventory2),
         MoreTile("Stocktake", "Count the shelf", Routes.STOCKTAKE, Icons.Outlined.QrCodeScanner),

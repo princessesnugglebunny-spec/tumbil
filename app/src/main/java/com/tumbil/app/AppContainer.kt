@@ -20,6 +20,7 @@ import com.tumbil.core.backup.BackupGateway
 import com.tumbil.core.backup.BackupService
 import com.tumbil.core.model.UuidIdGenerator
 import com.tumbil.core.service.CatalogService
+import com.tumbil.core.service.CustomerService
 import com.tumbil.core.service.DashboardService
 import com.tumbil.core.service.DealService
 import com.tumbil.core.service.GamifyService
@@ -99,6 +100,7 @@ class AppContainer(context: Context) {
     val research: ResearchService
     val memoryGraph: MemoryGraphService
     val promptLibrary: PromptLibrary
+    val customerService: CustomerService
     val listings: ListingService
     val backup: BackupService
 
@@ -141,6 +143,7 @@ class AppContainer(context: Context) {
         research = ResearchService(repositories.jobs, repositories.stock, repositories.knowledge, jobs)
         memoryGraph = MemoryGraphService(repositories.agent)
         promptLibrary = PromptLibrary(repositories.prompts, ids, clock)
+        customerService = CustomerService(repositories.customers)
         listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)
         tools = ToolRegistry.standard(
             ToolServices(

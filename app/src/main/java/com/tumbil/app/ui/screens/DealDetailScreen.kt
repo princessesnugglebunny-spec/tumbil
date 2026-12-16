@@ -79,6 +79,7 @@ fun DealDetailScreen(
     val scope = rememberCoroutineScope()
     var showDeposit by rememberSaveable { mutableStateOf(false) }
     var showSale by rememberSaveable { mutableStateOf(false) }
+    var showLost by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -92,7 +93,15 @@ fun DealDetailScreen(
                     Spacer(Modifier.weight(1f))
                     if (deal.stage != DealStage.SOLD && deal.stage != DealStage.LOST) {
                         Button(onClick = { showSale = true }) { Text("Complete sale") }
+                        TextButton(onClick = { showLost = true }) { Text("Lost") }
                     }
+                }
+                deal.lostReason?.let {
+                    Text(
+                        "Lost: $it",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (warranty != null) {
                     Text(
@@ -245,6 +254,29 @@ fun DealDetailScreen(
             onRecord = { amount, method ->
                 container.deals.recordDeposit(deal.id, amount, method)
                 showDeposit = false
+            },
+        )
+    }
+    if (showLost) {
+        var reason by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showLost = false },
+            title = { Text("Mark deal lost") },
+            text = {
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it },
+                    label = { Text("Reason") },
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = reason.isNotBlank(), onClick = {
+                    container.deals.lose(deal.id, reason)
+                    showLost = false
+                }) { Text("Mark lost") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLost = false }) { Text("Cancel") }
             },
         )
     }

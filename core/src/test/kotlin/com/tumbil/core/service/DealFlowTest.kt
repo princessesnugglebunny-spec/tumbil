@@ -85,4 +85,22 @@ class DealFlowTest {
             world.deals.recordDeposit(deal.id, Money.ZERO)
         }
     }
+
+    @Test
+    fun `a deal can be marked lost with a reason`() {
+        val deal = world.deals.create("Sam")
+        val lost = world.deals.lose(deal.id, "bought elsewhere")
+        assertEquals(DealStage.LOST, lost.stage)
+        assertEquals("bought elsewhere", lost.lostReason)
+        assertThrows(IllegalArgumentException::class.java) { world.deals.lose(deal.id, "  ") }
+    }
+
+    @Test
+    fun `a sold deal cannot be lost`() {
+        val item = world.stock.add("Fridge", Money.of(120), salePrice = Money.of(450))
+        val deal = world.deals.create("Sam")
+        world.deals.linkStock(deal.id, item.id)
+        world.deals.sell(deal.id, Money.of(450))
+        assertThrows(IllegalArgumentException::class.java) { world.deals.lose(deal.id, "nope") }
+    }
 }

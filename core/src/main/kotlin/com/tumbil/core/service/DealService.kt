@@ -170,6 +170,20 @@ class DealService(
         return warranty
     }
 
+    /**
+     * Marks a deal lost with a reason.
+     *
+     * A sold deal cannot be lost.
+     */
+    fun lose(dealId: String, reason: String): Deal {
+        require(reason.isNotBlank()) { "A reason is required" }
+        val deal = requireDeal(dealId)
+        require(deal.stage != DealStage.SOLD) { "A sold deal cannot be lost" }
+        val updated = deal.copy(stage = DealStage.LOST, lostReason = reason.trim())
+        sales.saveDeal(updated)
+        return updated
+    }
+
     /** Returns the cost and profit breakdown for a deal. */
     fun profit(dealId: String): DealProfit {
         val deal = requireDeal(dealId)

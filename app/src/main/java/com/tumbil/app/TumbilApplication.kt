@@ -3,6 +3,7 @@ package com.tumbil.app
 import android.app.Application
 import com.tumbil.app.notify.AutomationScheduler
 import com.tumbil.app.notify.ReminderScheduler
+import com.tumbil.app.notify.WeeklyDigestScheduler
 
 /** Owns the single [AppContainer] for the process and schedules daily reminders. */
 class TumbilApplication : Application() {
@@ -14,5 +15,6 @@ class TumbilApplication : Application() {
         super.onCreate()
         ReminderScheduler.schedule(this)
         AutomationScheduler.schedule(this)
+        WeeklyDigestScheduler.schedule(this)
     }
 }

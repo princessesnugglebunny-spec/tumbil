@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -65,6 +66,8 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var board by rememberSaveable { mutableStateOf(false) }
     var showAddStock by rememberSaveable { mutableStateOf(false) }
+    var selecting by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -91,8 +94,16 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
                 modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.sm),
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
-                FilterChip(selected = !board, onClick = { board = false }, label = { Text("List") })
-                FilterChip(selected = board, onClick = { board = true }, label = { Text("Board") })
+                FilterChip(selected = !board && !selecting, onClick = { board = false; selecting = false }, label = { Text("List") })
+                FilterChip(selected = board && !selecting, onClick = { board = true; selecting = false }, label = { Text("Board") })
+                FilterChip(
+                    selected = selecting,
+                    onClick = {
+                        selecting = !selecting
+                        if (!selecting) selected = emptySet()
+                    },
+                    label = { Text("Select") },
+                )
             }
             if (rows.isEmpty()) {
                 EmptyState(
@@ -113,8 +124,19 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
                         JobCard(
                             row = row,
                             container = container,
-                            onClick = { onOpenJob(row.job.id) },
+                            onClick = {
+                                if (selecting) {
+                                    selected = if (row.job.id in selected) {
+                                        selected - row.job.id
+                                    } else {
+                                        selected + row.job.id
+                                    }
+                                } else {
+                                    onOpenJob(row.job.id)
+                                }
+                            },
                             modifier = Modifier.animateItem(),
+                            selection = if (selecting) row.job.id in selected else null,
                         )
                     }
                 }
@@ -125,6 +147,40 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
             modifier = Modifier.align(Alignment.BottomEnd).padding(Space.lg),
         ) {
             Icon(Icons.Outlined.Add, contentDescription = "Add stock")
+        }
+        if (selecting && selected.isNotEmpty()) {
+            TumbilCard(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = Space.lg)
+                    .padding(bottom = 88.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${selected.size} selected",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        val count = selected.size
+                        selected.forEach { id ->
+                            val job = data.jobs.firstOrNull { it.id == id } ?: return@forEach
+                            StageRules.next(job.stage)?.let { next ->
+                                runCatching { container.jobs.advance(id, next) }
+                            }
+                        }
+                        selected = emptySet()
+                        selecting = false
+                        scope.launch {
+                            snackbar.showSnackbar("Advanced $count job${if (count == 1) "" else "s"}")
+                        }
+                    }) { Text("Advance") }
+                    TextButton(onClick = {
+                        selected = emptySet()
+                        selecting = false
+                    }) { Text("Clear") }
+                }
+            }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
@@ -153,11 +209,15 @@ private fun JobCard(
     container: AppContainer,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selection: Boolean? = null,
     onAdvance: (() -> Unit)? = null,
 ) {
     val margin = container.jobs.margin(row.job.id)
     TumbilCard(modifier = modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (selection != null) {
+                Checkbox(checked = selection, onCheckedChange = { onClick() })
+            }
             Column(Modifier.weight(1f)) {
                 Text(row.stock.name, style = MaterialTheme.typography.titleLarge)
                 Text(

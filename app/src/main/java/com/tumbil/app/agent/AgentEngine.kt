@@ -42,11 +42,12 @@ class AgentEngine(
         val reader = ScreenReader(service)
         val screen = reader.screenText().take(4000)
         onState("Thinking\u2026")
+        val skillContext = skillMatch?.let { match -> skillEngine?.context(match) }
         val userMessage = buildString {
             append("COMMAND: $command\n\nCURRENT SCREEN:\n$screen")
-            if (skillMatch != null && skillEngine != null) {
+            if (skillContext != null) {
                 append("\n\nMATCHED SKILL\n")
-                append(skillEngine.context(skillMatch))
+                append(skillContext)
             }
         }
         val response = llm.complete(SYSTEM_PROMPT, userMessage)

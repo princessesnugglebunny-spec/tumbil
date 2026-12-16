@@ -210,7 +210,6 @@ fun MarketplaceScreen(
                         with(settings) {
                             javaScriptEnabled = true
                             domStorageEnabled = true
-                            databaseEnabled = true
                             loadWithOverviewMode = true
                             useWideViewPort = true
                             setSupportMultipleWindows(false)

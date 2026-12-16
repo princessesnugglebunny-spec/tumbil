@@ -20,9 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -323,7 +323,7 @@ fun CopilotSheet(
             )
             IconButton(onClick = { speakReplies = !speakReplies }) {
                 Icon(
-                    if (speakReplies) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+                    if (speakReplies) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
                     contentDescription = if (speakReplies) "Mute replies" else "Speak replies",
                 )
             }
@@ -339,7 +339,7 @@ fun CopilotSheet(
                 }
             }) { Icon(Icons.Outlined.Mic, contentDescription = "Speak") }
             IconButton(enabled = input.isNotBlank() && !busy, onClick = { send(input) }) {
-                Icon(Icons.Outlined.Send, contentDescription = "Send")
+                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send")
             }
         }
     }

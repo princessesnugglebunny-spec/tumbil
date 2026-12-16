@@ -118,6 +118,7 @@ class OverlayService : Service() {
     }
 
     /** Opens or closes the command panel. */
+    @Suppress("DEPRECATION") // ADJUST_RESIZE is still how an overlay EditText moves above the keyboard.
     private fun togglePanel() {
         panelView?.let {
             runCatching { windowManager.removeView(it) }

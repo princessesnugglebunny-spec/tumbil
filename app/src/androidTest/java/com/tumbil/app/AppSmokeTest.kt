@@ -37,6 +37,15 @@ class AppSmokeTest {
     }
 
     @Test
+    fun marketplaceToolsShowTheSiteToggleAndLog() {
+        compose.onNodeWithText("MARKET").performClick()
+        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Switch to mobile site").assertIsDisplayed()
+        compose.onNodeWithText("Page log").performClick()
+        compose.onNodeWithText("Copy").assertIsDisplayed()
+    }
+
+    @Test
     fun todayIsTheStartScreen() {
         compose.onNodeWithText("Today").assertIsDisplayed()
         compose.onNodeWithText("MARKET").assertIsDisplayed()

@@ -11,6 +11,7 @@ import com.tumbil.app.data.DeviceSettings
 import com.tumbil.app.data.LocalRepositories
 import com.tumbil.app.data.SnapshotStore
 import com.tumbil.app.marketplace.MarketplacePageContext
+import com.tumbil.app.ui.AgentBarTitle
 import com.tumbil.app.media.PhotoStore
 import com.tumbil.core.agent.AgentService
 import com.tumbil.core.agent.RuleProvider
@@ -65,6 +66,9 @@ class AppContainer(context: Context) {
 
     /** Page open in the Marketplace WebView, for agent context. */
     val pageContext: MarketplacePageContext = MarketplacePageContext()
+
+    /** Title the current screen wants in the global agent bar. */
+    val agentBarTitle: AgentBarTitle = AgentBarTitle()
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

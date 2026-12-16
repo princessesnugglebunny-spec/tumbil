@@ -54,6 +54,9 @@ import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.AgentSnapshot
 import com.tumbil.core.agent.PatternLearning
+import com.tumbil.core.agent.ToolPrompt
+import com.tumbil.core.agent.ToolStep
+import com.tumbil.core.agent.ToolTurnParser
 import com.tumbil.core.model.ProposalStatus
 import kotlinx.coroutines.launch
 
@@ -106,14 +109,44 @@ fun CopilotSheet(
                     append("If you are unsure, say what screen or record to check. Prefer concrete next steps.")
                     append("\n\nWORKSPACE SNAPSHOT\n")
                     append(snapshot)
-                    append("\n\nTreat the snapshot as ground truth and do not repeat it verbatim.")
+                    append("\n\nTreat the snapshot as ground truth and do not repeat it verbatim.\n\n")
+                    append(ToolPrompt.describe(container.tools.all()))
                 }
-                val result = container.llm.complete(system, trimmed)
+                var scratch = trimmed
+                var steps = 0
+                while (steps < MAX_TOOL_STEPS) {
+                    val reply = container.llm.complete(system, scratch).getOrElse { error ->
+                        lines = lines + ChatLine("Provider error: ${error.message}", false)
+                        busy = false
+                        return@launch
+                    }
+                    when (val turn = ToolTurnParser.step(reply, container.tools)) {
+                        is ToolStep.Answer -> {
+                            lines = lines + ChatLine(turn.text, false)
+                            break
+                        }
+                        is ToolStep.Call -> {
+                            if (turn.mutating) {
+                                container.agent.propose(turn.call.name, turn.call.arguments)
+                                lines = lines + ChatLine(
+                                    "Proposed ${turn.call.name}. Approve it below and I'll finish.",
+                                    false,
+                                )
+                                break
+                            }
+                            lines = lines + ChatLine("Ran ${turn.call.name}\u2026", false)
+                            val result = runCatching {
+                                container.tools.execute(turn.call.name, turn.call.arguments)
+                            }.getOrElse { "Tool failed: ${it.message}" }
+                            scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
+                            steps += 1
+                        }
+                    }
+                }
+                if (steps >= MAX_TOOL_STEPS) {
+                    lines = lines + ChatLine("Stopped after $MAX_TOOL_STEPS tool steps.", false)
+                }
                 busy = false
-                lines = lines + ChatLine(
-                    result.getOrElse { error -> "Provider error: ${error.message}" },
-                    false,
-                )
             } else {
                 val run = container.agent.chat(
                     trimmed,
@@ -282,3 +315,6 @@ fun CopilotSheet(
         )
     }
 }
+
+/** Tool calls allowed per Copilot question. */
+private const val MAX_TOOL_STEPS = 3

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Inbox
@@ -41,6 +43,8 @@ fun MoreScreen(
     onCommand: () -> Unit,
 ) {
     val tiles = listOf(
+        MoreTile("Jobs", "Refurb pipeline", Routes.JOBS, Icons.Outlined.Build),
+        MoreTile("Deals", "Buyers and money", Routes.DEALS, Icons.Outlined.Handshake),
         MoreTile("Inbox", "Buyer threads", Routes.INBOX, Icons.Outlined.Inbox),
         MoreTile("Bookings", "Next 14 days", Routes.BOOKINGS, Icons.Outlined.Event),
         MoreTile("Invoices", "GST and BAS", Routes.INVOICES, Icons.Outlined.Receipt),
@@ -53,7 +57,7 @@ fun MoreScreen(
         MoreTile("MCP tools", "Agent extensions", Routes.MCP, Icons.Outlined.Extension),
         MoreTile("Settings", "Agent, backup, permissions", Routes.SETTINGS, Icons.Outlined.Settings),
     )
-    LedgerScaffold(title = "More", subtitle = "Everything else") {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 TumbilCard(modifier = Modifier.weight(1f), onClick = onCommand) {

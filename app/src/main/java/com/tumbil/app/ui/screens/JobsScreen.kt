@@ -61,7 +61,7 @@ private data class JobRow(val stock: StockItem, val job: Job)
 
 /** Jobs list and stage board. */
 @Composable
-fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
+fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit, onBack: () -> Unit = {}) {
     val data by container.repositories.data.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var board by rememberSaveable { mutableStateOf(false) }
@@ -83,6 +83,7 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
             FlowTopBar(
                 title = "Jobs",
                 subtitle = "${data.jobs.count { it.stage != JobStage.SOLD }} active \u00b7 ${data.stock.size} items",
+                onBack = onBack,
             )
             OutlinedTextField(
                 value = query,

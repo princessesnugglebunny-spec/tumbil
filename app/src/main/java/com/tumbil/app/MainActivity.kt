@@ -23,9 +23,14 @@ class MainActivity : FragmentActivity() {
         container.deviceSettings.refresh()
         setContent {
             val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
+            val relockKey by container.deviceSettings.relockKey.collectAsState()
             val onboardingSeen by container.deviceSettings.onboardingSeen.collectAsState()
             TumbilTheme {
-                AppLockGate(activity = this@MainActivity, enabled = lockEnabled) {
+                AppLockGate(
+                    activity = this@MainActivity,
+                    enabled = lockEnabled,
+                    relockKey = relockKey,
+                ) {
                     if (onboardingSeen) {
                         TumbilApp(container)
                     } else {
@@ -36,7 +41,13 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        container.deviceSettings.maybeRelock(container.clock.now())
+    }
+
     override fun onStop() {
+        container.deviceSettings.recordBackground(container.clock.now())
         container.flush()
         super.onStop()
     }

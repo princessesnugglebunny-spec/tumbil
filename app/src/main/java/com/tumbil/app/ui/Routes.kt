@@ -37,5 +37,5 @@ object Routes {
     fun invoice(id: String) = "invoice/$id"
 
     /** Root destinations that show the bottom bar. */
-    val root: Set<String> = setOf(TODAY, MARKETPLACE, JOBS, DEALS, MORE)
+    val root: Set<String> = setOf(TODAY, MARKETPLACE, MORE)
 }

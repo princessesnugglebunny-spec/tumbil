@@ -2,8 +2,6 @@ package com.tumbil.app.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.WbSunny
@@ -23,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.tumbil.core.model.ProposalStatus
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -30,6 +29,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tumbil.app.AppContainer
+import com.tumbil.app.ui.components.AgentBar
 import com.tumbil.app.ui.components.BottomDestination
 import com.tumbil.app.ui.components.TumbilBottomBar
 import com.tumbil.app.ui.screens.ConversationScreen
@@ -80,13 +80,21 @@ fun TumbilApp(container: AppContainer) {
     val destinations = listOf(
         BottomDestination(Routes.TODAY, "Today", Icons.Outlined.WbSunny),
         BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
-        BottomDestination(Routes.JOBS, "Jobs", Icons.Outlined.Build),
-        BottomDestination(Routes.DEALS, "Deals", Icons.Outlined.Handshake),
         BottomDestination(Routes.MORE, "More", Icons.Outlined.Menu),
     )
+    val showAgentBar = route == Routes.TODAY || route == Routes.MORE
 
     Scaffold(
         snackbarHost = { SnackbarHost(xpSnackbar) },
+        topBar = {
+            if (showAgentBar) {
+                AgentBar(
+                    title = if (route == Routes.TODAY) "Today" else "More",
+                    pendingProposals = data.proposals.count { it.status == ProposalStatus.PENDING },
+                    onSpark = { copilotOpen = true },
+                )
+            }
+        },
         bottomBar = {
             if (route in Routes.root) {
                 TumbilBottomBar(
@@ -124,10 +132,10 @@ fun TumbilApp(container: AppContainer) {
                 )
             }
             composable(Routes.JOBS) {
-                JobsScreen(container, onOpenJob = { nav.navigate(Routes.job(it)) })
+                JobsScreen(container, onOpenJob = { nav.navigate(Routes.job(it)) }, onBack = { nav.popBackStack() })
             }
             composable(Routes.DEALS) {
-                DealsScreen(container, onOpenDeal = { nav.navigate(Routes.deal(it)) })
+                DealsScreen(container, onOpenDeal = { nav.navigate(Routes.deal(it)) }, onBack = { nav.popBackStack() })
             }
             composable(Routes.MORE) {
                 MoreScreen(

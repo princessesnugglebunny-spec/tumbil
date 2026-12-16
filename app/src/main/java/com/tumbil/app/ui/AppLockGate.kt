@@ -44,9 +44,10 @@ fun canUseAppLock(context: Context): Boolean =
 fun AppLockGate(
     activity: FragmentActivity,
     enabled: Boolean,
+    relockKey: Int = 0,
     content: @Composable () -> Unit,
 ) {
-    var unlocked by rememberSaveable(enabled) { mutableStateOf(!enabled) }
+    var unlocked by rememberSaveable(enabled, relockKey) { mutableStateOf(!enabled) }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun prompt() {
@@ -77,7 +78,7 @@ fun AppLockGate(
         prompt.authenticate(info)
     }
 
-    LaunchedEffect(enabled) {
+    LaunchedEffect(enabled, relockKey) {
         if (enabled && !unlocked) prompt()
     }
 

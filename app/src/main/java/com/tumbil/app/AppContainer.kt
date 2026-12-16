@@ -1,5 +1,7 @@
 package com.tumbil.app
 
+import com.tumbil.core.backup.PassphraseBackup
+
 import android.content.Context
 import com.tumbil.app.agent.AgentSettings
 import com.tumbil.app.agent.SkillCatalog
@@ -69,6 +71,9 @@ class AppContainer(context: Context) {
 
     /** AES-GCM envelope for encrypted backup export/import. */
     val encryptedBackup: EncryptedBackup
+
+    /** Portable passphrase-protected backup envelope. */
+    val passphraseBackup: PassphraseBackup = PassphraseBackup()
 
     /** Bitmap import, optimisation and storage for QA photos. */
     val photoStore: PhotoStore

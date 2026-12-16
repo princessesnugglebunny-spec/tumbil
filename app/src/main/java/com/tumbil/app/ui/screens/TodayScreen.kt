@@ -293,12 +293,7 @@ private fun TodayHeader(gamify: GamifyState, level: LevelInfo) {
     Column(Modifier.padding(horizontal = Space.lg, vertical = Space.md)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    greeting().uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text("Today", style = MaterialTheme.typography.displaySmall)
+                Text(greeting(), style = MaterialTheme.typography.headlineMedium)
                 Text(
                     LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("en", "AU"))).uppercase(),
                     style = MaterialTheme.typography.labelSmall,

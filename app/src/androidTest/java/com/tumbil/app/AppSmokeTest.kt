@@ -36,7 +36,8 @@ class AppSmokeTest {
     @Test
     fun jobDetailOpensWithTabs() {
         val name = "Tab fridge ${System.currentTimeMillis()}"
-        compose.onNodeWithText("JOBS").performClick()
+        compose.onNodeWithText("MORE").performClick()
+        compose.onNodeWithText("Jobs").performClick()
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()
@@ -57,7 +58,8 @@ class AppSmokeTest {
     @Test
     fun addingStockOpensAJob() {
         val name = "Test fridge ${System.currentTimeMillis()}"
-        compose.onNodeWithText("JOBS").performClick()
+        compose.onNodeWithText("MORE").performClick()
+        compose.onNodeWithText("Jobs").performClick()
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()

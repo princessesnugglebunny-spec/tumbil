@@ -1,8 +1,10 @@
 package com.tumbil.app.data
 
 import android.content.Context
+import com.tumbil.core.rules.AppLockRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.datetime.Instant
 
 /** Device-local preferences that are not part of the workspace or its backup. */
 class DeviceSettings(context: Context) {
@@ -12,12 +14,17 @@ class DeviceSettings(context: Context) {
 
     private val appLock = MutableStateFlow(prefs.getBoolean(KEY_APP_LOCK, false))
     private val onboarding = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_SEEN, false))
+    private val relock = MutableStateFlow(0)
+    private var lastBackgroundAt: Instant? = null
 
     /** Whether a biometric or device-credential lock is required at launch. */
     val appLockEnabled: StateFlow<Boolean> = appLock
 
     /** Whether the first-run guided tour has been completed or skipped. */
     val onboardingSeen: StateFlow<Boolean> = onboarding
+
+    /** Increments whenever the lock must re-engage. */
+    val relockKey: StateFlow<Int> = relock
 
     /** Enables or disables the lock. */
     fun saveAppLockEnabled(enabled: Boolean) {
@@ -29,6 +36,20 @@ class DeviceSettings(context: Context) {
     fun refresh() {
         appLock.value = prefs.getBoolean(KEY_APP_LOCK, false)
         onboarding.value = prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
+    }
+
+    /** Remembers when the app went to the background. */
+    fun recordBackground(at: Instant) {
+        lastBackgroundAt = at
+    }
+
+    /** Re-locks after a long enough absence and returns true when it did. */
+    fun maybeRelock(now: Instant): Boolean {
+        val last = lastBackgroundAt ?: return false
+        lastBackgroundAt = null
+        if (!appLock.value || !AppLockRules.shouldLock(last, now)) return false
+        relock.value += 1
+        return true
     }
 
     /** Records that the guided tour is done. */

@@ -82,6 +82,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     var staffMinutes by rememberSaveable { mutableStateOf(data.slaPolicy.staffResponseMinutes.toString()) }
     var customerMinutes by rememberSaveable { mutableStateOf(data.slaPolicy.customerSilenceMinutes.toString()) }
     var showImport by rememberSaveable { mutableStateOf(false) }
+    var showPassphraseExport by rememberSaveable { mutableStateOf(false) }
 
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -519,10 +520,11 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         }
                         context.startActivity(Intent.createChooser(intent, "Export encrypted backup"))
                     }) { Text("Export encrypted") }
+                    OutlinedButton(onClick = { showPassphraseExport = true }) { Text("Export with passphrase") }
                     OutlinedButton(onClick = { showImport = true }) { Text("Import") }
                 }
                 Text(
-                    "Encrypted backups use a key in this phone's Keystore, so they restore on this install only. The plain export is portable.",
+                    "Keystore encryption restores on this install only. A passphrase export restores on any phone. The plain export is portable but unencrypted.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -548,24 +550,41 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
 
     if (showImport) {
         var text by rememberSaveable { mutableStateOf("") }
+        var importPassphrase by rememberSaveable { mutableStateOf("") }
+        val needsPassphrase = container.passphraseBackup.isPassphraseProtected(text)
         AlertDialog(
             onDismissRequest = { showImport = false },
             title = { Text("Import backup") },
             text = {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text("Paste backup JSON") },
-                    minLines = 5,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        label = { Text("Paste backup JSON or encrypted backup") },
+                        minLines = 5,
+                    )
+                    if (needsPassphrase) {
+                        OutlinedTextField(
+                            value = importPassphrase,
+                            onValueChange = { importPassphrase = it },
+                            label = { Text("Passphrase") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                        )
+                    }
+                }
             },
             confirmButton = {
-                TextButton(enabled = text.isNotBlank(), onClick = {
+                TextButton(
+                    enabled = text.isNotBlank() && (!needsPassphrase || importPassphrase.isNotEmpty()),
+                    onClick = {
                     try {
-                        val payload = if (container.encryptedBackup.isEncrypted(text)) {
-                            container.encryptedBackup.decrypt(text)
-                        } else {
-                            text
+                        val payload = when {
+                            needsPassphrase ->
+                                container.passphraseBackup.decrypt(text, importPassphrase.toCharArray())
+                            container.encryptedBackup.isEncrypted(text) ->
+                                container.encryptedBackup.decrypt(text)
+                            else -> text
                         }
                         container.backup.importJson(payload)
                         showImport = false
@@ -576,6 +595,51 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 }) { Text("Restore") }
             },
             dismissButton = { TextButton(onClick = { showImport = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (showPassphraseExport) {
+        var passphrase by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showPassphraseExport = false },
+            title = { Text("Export with passphrase") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Text(
+                        "Restores on any phone with this passphrase. If you lose it, the backup cannot be opened.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedTextField(
+                        value = passphrase,
+                        onValueChange = { passphrase = it },
+                        label = { Text("Passphrase (8+ characters)") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = passphrase.length >= 8, onClick = {
+                    val envelope = container.passphraseBackup.encrypt(
+                        container.backup.exportJson(),
+                        passphrase.toCharArray(),
+                    )
+                    val directory = File(context.cacheDir, "shared").apply { mkdirs() }
+                    val file = File(directory, "tumbil-backup.tb2")
+                    file.writeText(envelope)
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Export passphrase backup"))
+                    showPassphraseExport = false
+                }) { Text("Export") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPassphraseExport = false }) { Text("Cancel") }
+            },
         )
     }
 }

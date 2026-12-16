@@ -78,8 +78,7 @@ class AgentService(
             createdAt = time.now(),
         )
         if (agent.autonomy().isAutopilot(toolName)) {
-            val result = tools.execute(toolName, arguments)
-            val executed = base.copy(status = ProposalStatus.EXECUTED, executedAt = time.now(), result = result)
+            val executed = executeSafely(base)
             agent.saveProposal(executed)
             return executed
         }
@@ -91,14 +90,22 @@ class AgentService(
     fun approve(proposalId: String): ActionProposal {
         val proposal = requireProposal(proposalId)
         require(proposal.status == ProposalStatus.PENDING) { "Proposal is ${proposal.status.label}" }
-        val result = tools.execute(proposal.toolName, proposal.arguments)
-        val executed = proposal.copy(
-            status = ProposalStatus.EXECUTED,
-            executedAt = time.now(),
-            result = result,
-        )
+        val executed = executeSafely(proposal)
         agent.saveProposal(executed)
         return executed
+    }
+
+    /** Runs a tool, recording a failure instead of throwing into the UI. */
+    private fun executeSafely(proposal: ActionProposal): ActionProposal {
+        val result = runCatching { tools.execute(proposal.toolName, proposal.arguments) }
+            .getOrElse { error ->
+                return proposal.copy(
+                    status = ProposalStatus.FAILED,
+                    executedAt = time.now(),
+                    result = error.message ?: "Tool failed",
+                )
+            }
+        return proposal.copy(status = ProposalStatus.EXECUTED, executedAt = time.now(), result = result)
     }
 
     /** Rejects a pending proposal. */

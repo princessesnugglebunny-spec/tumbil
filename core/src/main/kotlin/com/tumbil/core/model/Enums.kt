@@ -119,6 +119,7 @@ enum class ProposalStatus(val label: String) {
     APPROVED("approved"),
     REJECTED("rejected"),
     EXECUTED("executed"),
+    FAILED("failed"),
 }
 
 /** Intent recognised in a buyer or owner message. */

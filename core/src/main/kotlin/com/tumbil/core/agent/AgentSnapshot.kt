@@ -89,9 +89,12 @@ object AgentSnapshot {
         }
 
         if (data.invoices.isNotEmpty()) {
-            sections += "INVOICES:\n" + data.invoices.take(5).joinToString("\n") {
-                "- ${it.number} | ${it.buyerName} | ${it.totalIncGst().aud()} | ${it.status.label}"
-            }
+            sections += "INVOICES:\n" + data.invoices
+                .sortedByDescending { it.issuedAt?.toEpochMilliseconds() ?: Long.MIN_VALUE }
+                .take(5)
+                .joinToString("\n") {
+                    "- ${it.number} | ${it.buyerName} | ${it.totalIncGst().aud()} | ${it.status.label}"
+                }
         }
 
         val lowParts = data.catalogParts.filter { it.isLowStock() }

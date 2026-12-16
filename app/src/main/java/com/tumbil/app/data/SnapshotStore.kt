@@ -22,6 +22,7 @@ class SnapshotStore(context: Context) {
         Thread(runnable, "tumbil-snapshot")
     }
     private val pending = AtomicReference<BackupBundle?>(null)
+    private val writeLock = Any()
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -49,19 +50,26 @@ class SnapshotStore(context: Context) {
     fun persist(bundle: BackupBundle) {
         pending.set(bundle)
         executor.execute {
-            val latest = pending.getAndSet(null) ?: return@execute
-            write(latest)
+            synchronized(writeLock) {
+                val latest = pending.getAndSet(null) ?: return@synchronized
+                writeLocked(latest)
+            }
         }
     }
 
-    /** Writes [bundle] synchronously, e.g. when the app goes to the background. */
+    /**
+     * Writes [bundle] synchronously, e.g. when the app goes to the background.
+     *
+     * Takes the same lock as queued writes, so a pending write can never land
+     * after this one.
+     */
     fun flush(bundle: BackupBundle) {
         pending.set(null)
-        write(bundle)
+        synchronized(writeLock) { writeLocked(bundle) }
     }
 
-    /** Serialises and stores one bundle. */
-    private fun write(bundle: BackupBundle) {
+    /** Serialises and stores one bundle; callers hold [writeLock]. */
+    private fun writeLocked(bundle: BackupBundle) {
         val text = json.encodeToString(BackupBundle.serializer(), bundle)
         database.writeSnapshot(text, Clock.System.now().toString())
     }

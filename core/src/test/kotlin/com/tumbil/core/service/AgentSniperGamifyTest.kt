@@ -157,4 +157,12 @@ class AgentSniperGamifyTest {
         assertEquals(1, kpis.openDeals)
         assertEquals(1, kpis.pendingProposals)
     }
+
+    @Test
+    fun `a failing tool marks the proposal failed instead of crashing`() {
+        val proposal = world.agent.propose("followup.create", mapOf("title" to "No date"))
+        val result = world.agent.approve(proposal.id)
+        assertEquals(ProposalStatus.FAILED, result.status)
+        assertTrue(result.result!!.contains("dueAt"))
+    }
 }

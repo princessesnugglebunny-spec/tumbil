@@ -49,7 +49,7 @@ import com.tumbil.core.model.DealStage
 /** Buyer pipeline as a grouped list with quick stage filters. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit, onBack: () -> Unit = {}) {
+fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit) {
     val data by container.repositories.data.collectAsState()
     var filter by rememberSaveable { mutableStateOf<DealStage?>(null) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
@@ -59,11 +59,6 @@ fun DealsScreen(container: AppContainer, onOpenDeal: (String) -> Unit, onBack: (
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FlowTopBar(
-                title = "Deals",
-                subtitle = "${data.deals.count { it.stage != DealStage.SOLD && it.stage != DealStage.LOST }} open",
-                onBack = onBack,
-            )
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(Space.lg, 0.dp, Space.lg, Space.bottomInset),

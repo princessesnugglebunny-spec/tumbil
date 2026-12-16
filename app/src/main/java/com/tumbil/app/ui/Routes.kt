@@ -38,4 +38,29 @@ object Routes {
 
     /** Root destinations that show the bottom bar. */
     val root: Set<String> = setOf(TODAY, MARKETPLACE, MORE)
+
+    /** Human title for [route], used by the global agent bar. */
+    fun title(route: String?): String = when (route) {
+        TODAY -> "Today"
+        MARKETPLACE -> "Marketplace"
+        MORE -> "More"
+        JOBS -> "Jobs"
+        DEALS -> "Deals"
+        INBOX -> "Inbox"
+        INVOICES -> "Invoices"
+        PARTS -> "Parts"
+        STOCKTAKE -> "Stocktake"
+        CUSTOMERS -> "Customers"
+        SNIPER -> "Sniper"
+        KNOWLEDGE -> "Knowledge"
+        GAMIFY -> "Progress"
+        SETTINGS -> "Settings"
+        MCP -> "MCP tools"
+        BOOKINGS -> "Bookings"
+        JOB -> "Job"
+        DEAL -> "Deal"
+        CONVERSATION -> "Conversation"
+        INVOICE -> "Invoice"
+        else -> "Tumbil"
+    }
 }

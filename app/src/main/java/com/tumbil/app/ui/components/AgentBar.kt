@@ -33,6 +33,7 @@ fun AgentBar(
     pendingProposals: Int,
     onSpark: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     onBack: (() -> Unit)? = null,
 ) {
     Column(modifier) {
@@ -56,6 +57,13 @@ fun AgentBar(
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(title, style = MaterialTheme.typography.titleLarge)
+                    if (subtitle != null) {
+                        Text(
+                            subtitle.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             if (pendingProposals > 0) {

@@ -1,6 +1,6 @@
 package com.tumbil.app.ui.screens
 
-import com.tumbil.app.ui.components.LedgerScaffold
+import com.tumbil.app.ui.components.LedgerBody
 
 import androidx.compose.foundation.layout.PaddingValues
 
@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 /** Settings: agent provider, autonomy, Marketplace filters, SLA, permissions and backup. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
+fun SettingsScreen(container: AppContainer) {
     val context = LocalContext.current
     val data by container.repositories.data.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -91,9 +91,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        LedgerScaffold(
-            title = "Settings",
-            onBack = onBack,
+        LedgerBody(
             contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {

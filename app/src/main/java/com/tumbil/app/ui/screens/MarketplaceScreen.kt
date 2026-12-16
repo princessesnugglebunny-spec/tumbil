@@ -92,7 +92,6 @@ import org.json.JSONObject
 @Composable
 fun MarketplaceScreen(
     container: AppContainer,
-    onCopilot: () -> Unit = {},
     onOpenInbox: () -> Unit = {},
     onOpen: (String) -> Unit = {},
 ) {
@@ -103,7 +102,7 @@ fun MarketplaceScreen(
     var webView by remember { mutableStateOf<WebView?>(null) }
     var fileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var showTools by remember { mutableStateOf(false) }
     var showDrafts by remember { mutableStateOf(false) }
     var pendingPublish by remember { mutableStateOf<ListingDraft?>(null) }
     var showLog by remember { mutableStateOf(false) }
@@ -167,109 +166,14 @@ fun MarketplaceScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FlowTopBar(
-                title = "Marketplace",
-                subtitle = "Just the market, nothing else",
-                actions = {
-                    SparkButton(SparkState.IDLE, onClick = onCopilot)
-                    IconButton(onClick = { webView?.loadUrl(MarketplacePolicy.HOME) }) {
-                        Icon(Icons.Outlined.Home, contentDescription = "Marketplace home")
-                    }
-                    IconButton(onClick = { webView?.reload() }) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
-                    }
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Outlined.MoreVert, contentDescription = "More actions")
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Import listing to stock") },
-                                onClick = {
-                                    menuOpen = false
-                                    importListing(webView, scripts, container, scope, snackbar)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Scan with Sniper") },
-                                onClick = {
-                                    menuOpen = false
-                                    scanWithSniper(webView, scripts, container, scope, snackbar)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Sync chats") },
-                                onClick = {
-                                    menuOpen = false
-                                    syncThreads(webView, scripts, container, scope, snackbar)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(if (desktop) "Mobile site" else "Desktop site") },
-                                onClick = {
-                                    menuOpen = false
-                                    desktop = !desktop
-                                    val view = webView ?: return@DropdownMenuItem
-                                    view.settings.userAgentString = if (desktop) DESKTOP_UA else mobileUa
-                                    applyClientHints(view, mobile = !desktop)
-                                    view.reload()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(if (cleanups) "Clean-up: on" else "Clean-up: off (raw page)") },
-                                onClick = {
-                                    menuOpen = false
-                                    cleanups = !cleanups
-                                    webView?.reload()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Marketplace self-test") },
-                                onClick = {
-                                    menuOpen = false
-                                    webView?.let { view -> runSelfTest(view, scope) }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Page log") },
-                                onClick = {
-                                    menuOpen = false
-                                    showLog = true
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Open current page in browser") },
-                                onClick = {
-                                    menuOpen = false
-                                    val url = webView?.url ?: return@DropdownMenuItem
-                                    runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                    }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("List an item") },
-                                onClick = {
-                                    menuOpen = false
-                                    val drafts = container.repositories.data.value.listingDrafts
-                                    if (drafts.isEmpty()) {
-                                        scope.launch {
-                                            snackbar.showSnackbar("Generate a listing from a job first")
-                                        }
-                                    } else {
-                                        showDrafts = true
-                                    }
-                                },
-                            )
-                        }
-                    }
-                },
-            )
             if (pageLoading) {
                 androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             MarketplaceContextRail(
                 path = currentPath,
+                onHome = { webView?.loadUrl(MarketplacePolicy.HOME) },
+                onRefresh = { webView?.reload() },
+                onTools = { showTools = true },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) },
                 onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
                 onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
@@ -475,6 +379,49 @@ fun MarketplaceScreen(
         )
     }
 
+    if (showTools) {
+        ModalBottomSheet(onDismissRequest = { showTools = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm)) {
+                Text("Marketplace tools", style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = {
+                    showTools = false
+                    desktop = !desktop
+                    val view = webView ?: return@TextButton
+                    view.settings.userAgentString = if (desktop) DESKTOP_UA else mobileUa
+                    applyClientHints(view, mobile = !desktop)
+                    view.reload()
+                }) { Text(if (desktop) "Switch to mobile site" else "Switch to desktop site") }
+                TextButton(onClick = {
+                    showTools = false
+                    cleanups = !cleanups
+                    webView?.reload()
+                }) { Text(if (cleanups) "Turn clean-up off (raw page)" else "Turn clean-up on") }
+                TextButton(onClick = {
+                    showTools = false
+                    webView?.let { view -> runSelfTest(view, scope) }
+                }) { Text("Marketplace self-test") }
+                TextButton(onClick = {
+                    showTools = false
+                    showLog = true
+                }) { Text("Page log") }
+                TextButton(onClick = {
+                    showTools = false
+                    val url = webView?.url ?: return@TextButton
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }) { Text("Open page in browser") }
+                TextButton(onClick = {
+                    showTools = false
+                    if (container.repositories.data.value.listingDrafts.isEmpty()) {
+                        scope.launch { snackbar.showSnackbar("Generate a listing from a job first") }
+                    } else {
+                        showDrafts = true
+                    }
+                }) { Text("List an item") }
+                Spacer(Modifier.height(Space.lg))
+            }
+        }
+    }
+
     if (benchOpen) {
         ModalBottomSheet(onDismissRequest = { benchOpen = false }) {
             BenchSheet(container) { route ->
@@ -501,6 +448,9 @@ private const val VIEWER_CHECK_JS =
 @Composable
 private fun MarketplaceContextRail(
     path: String,
+    onHome: () -> Unit,
+    onRefresh: () -> Unit,
+    onTools: () -> Unit,
     onImport: () -> Unit,
     onScan: () -> Unit,
     onSync: () -> Unit,
@@ -516,6 +466,9 @@ private fun MarketplaceContextRail(
             .padding(horizontal = Space.lg, vertical = Space.sm),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
+        AssistChip(onClick = onHome, label = { Text("Home") })
+        AssistChip(onClick = onRefresh, label = { Text("Refresh") })
+        AssistChip(onClick = onTools, label = { Text("Tools") })
         when {
             path.startsWith("/marketplace/create") -> {
                 AssistChip(onClick = onFillDraft, label = { Text("Fill from draft") })

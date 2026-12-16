@@ -1,6 +1,6 @@
 package com.tumbil.app.ui.screens
 
-import com.tumbil.app.ui.components.LedgerScaffold
+import com.tumbil.app.ui.components.LedgerBody
 
 import com.tumbil.app.ui.theme.tumbilColors
 
@@ -20,6 +20,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,11 +47,10 @@ import com.tumbil.core.rules.MoneyRules
 
 /** Invoice list with the BAS position. */
 @Composable
-fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit, onBack: () -> Unit) {
+fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit) {
     val data by container.repositories.data.collectAsState()
     val bas = MoneyRules.basSummary(data.invoices)
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar("Invoices", subtitle = "GST and BAS", onBack = onBack)
         LazyColumn(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.md),
@@ -116,26 +117,24 @@ fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit, onB
 fun InvoiceDetailScreen(
     container: AppContainer,
     invoiceId: String,
-    onBack: () -> Unit,
 ) {
     val data by container.repositories.data.collectAsState()
     val invoice = data.invoices.firstOrNull { it.id == invoiceId }
     if (invoice == null) {
-        Column {
-            FlowTopBar("Invoice", onBack = onBack)
-            EmptyState("Invoice not found", "It may have been removed.", actionLabel = "Back", onAction = onBack)
-        }
+        EmptyState("Invoice not found", "It may have been removed.")
         return
     }
     val context = LocalContext.current
+    val barTitle = container.agentBarTitle
+    LaunchedEffect(invoice.id) { barTitle.set(invoice.number, invoice.status.label) }
+    DisposableEffect(invoice.id) {
+        onDispose { barTitle.clearIf(invoice.number) }
+    }
     val stockName = data.stock.firstOrNull { it.id == invoice.stockId }?.name ?: "Stock item"
     var abn by rememberSaveable { mutableStateOf(invoice.abn) }
     val split = MoneyRules.gstSplit(invoice.totalIncGst())
 
-    LedgerScaffold(
-        title = invoice.number,
-        subtitle = invoice.status.label,
-        onBack = onBack,
+    LedgerBody(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {

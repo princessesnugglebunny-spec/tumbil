@@ -82,18 +82,18 @@ fun TumbilApp(container: AppContainer) {
         BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
         BottomDestination(Routes.MORE, "More", Icons.Outlined.Menu),
     )
-    val showAgentBar = route == Routes.TODAY || route == Routes.MORE
+    val barTitle = container.agentBarTitle
 
     Scaffold(
         snackbarHost = { SnackbarHost(xpSnackbar) },
         topBar = {
-            if (showAgentBar) {
-                AgentBar(
-                    title = if (route == Routes.TODAY) "Today" else "More",
-                    pendingProposals = data.proposals.count { it.status == ProposalStatus.PENDING },
-                    onSpark = { copilotOpen = true },
-                )
-            }
+            AgentBar(
+                title = barTitle.title ?: Routes.title(route),
+                subtitle = barTitle.subtitle,
+                pendingProposals = data.proposals.count { it.status == ProposalStatus.PENDING },
+                onSpark = { copilotOpen = true },
+                onBack = if (route in Routes.root) null else ({ nav.popBackStack() }),
+            )
         },
         bottomBar = {
             if (route in Routes.root) {
@@ -126,16 +126,15 @@ fun TumbilApp(container: AppContainer) {
             composable(Routes.MARKETPLACE) {
                 MarketplaceScreen(
                     container = container,
-                    onCopilot = { copilotOpen = true },
                     onOpenInbox = { nav.navigate(Routes.INBOX) },
                     onOpen = { nav.navigate(it) },
                 )
             }
             composable(Routes.JOBS) {
-                JobsScreen(container, onOpenJob = { nav.navigate(Routes.job(it)) }, onBack = { nav.popBackStack() })
+                JobsScreen(container, onOpenJob = { nav.navigate(Routes.job(it)) })
             }
             composable(Routes.DEALS) {
-                DealsScreen(container, onOpenDeal = { nav.navigate(Routes.deal(it)) }, onBack = { nav.popBackStack() })
+                DealsScreen(container, onOpenDeal = { nav.navigate(Routes.deal(it)) })
             }
             composable(Routes.MORE) {
                 MoreScreen(
@@ -151,8 +150,6 @@ fun TumbilApp(container: AppContainer) {
                 JobDetailScreen(
                     container = container,
                     jobId = entry.arguments?.getString("jobId").orEmpty(),
-                    onBack = { nav.popBackStack() },
-                    onCopilot = { copilotOpen = true },
                 )
             }
             composable(
@@ -162,7 +159,6 @@ fun TumbilApp(container: AppContainer) {
                 DealDetailScreen(
                     container = container,
                     dealId = entry.arguments?.getString("dealId").orEmpty(),
-                    onBack = { nav.popBackStack() },
                     onOpenJob = { nav.navigate(Routes.job(it)) },
                 )
             }
@@ -170,7 +166,6 @@ fun TumbilApp(container: AppContainer) {
                 InboxScreen(
                     container = container,
                     onOpenConversation = { nav.navigate(Routes.conversation(it)) },
-                    onBack = { nav.popBackStack() },
                 )
             }
             composable(
@@ -180,14 +175,12 @@ fun TumbilApp(container: AppContainer) {
                 ConversationScreen(
                     container = container,
                     conversationId = entry.arguments?.getString("conversationId").orEmpty(),
-                    onBack = { nav.popBackStack() },
                 )
             }
             composable(Routes.INVOICES) {
                 InvoicesScreen(
                     container = container,
                     onOpenInvoice = { nav.navigate(Routes.invoice(it)) },
-                    onBack = { nav.popBackStack() },
                 )
             }
             composable(
@@ -197,24 +190,19 @@ fun TumbilApp(container: AppContainer) {
                 InvoiceDetailScreen(
                     container = container,
                     invoiceId = entry.arguments?.getString("invoiceId").orEmpty(),
-                    onBack = { nav.popBackStack() },
                 )
             }
-            composable(Routes.PARTS) { PartsScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.STOCKTAKE) { StocktakeScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.CUSTOMERS) { CustomersScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.KNOWLEDGE) { KnowledgeScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.PARTS) { PartsScreen(container) }
+            composable(Routes.STOCKTAKE) { StocktakeScreen(container) }
+            composable(Routes.CUSTOMERS) { CustomersScreen(container) }
+            composable(Routes.KNOWLEDGE) { KnowledgeScreen(container) }
             composable(Routes.SNIPER) {
-                SniperScreen(
-                    container = container,
-                    onBack = { nav.popBackStack() },
-                    onScan = { nav.navigate(Routes.MARKETPLACE) },
-                )
+                SniperScreen(container = container, onScan = { nav.navigate(Routes.MARKETPLACE) })
             }
-            composable(Routes.GAMIFY) { GamifyScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.SETTINGS) { SettingsScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.MCP) { McpScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.BOOKINGS) { BookingsScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.GAMIFY) { GamifyScreen(container) }
+            composable(Routes.SETTINGS) { SettingsScreen(container) }
+            composable(Routes.MCP) { McpScreen(container) }
+            composable(Routes.BOOKINGS) { BookingsScreen(container) }
         }
     }
 

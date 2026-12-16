@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import androidx.compose.foundation.layout.PaddingValues
-import com.tumbil.app.ui.components.LedgerScaffold
+import com.tumbil.app.ui.components.LedgerBody
 import com.tumbil.app.ui.components.ProgressRing
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
@@ -47,7 +47,7 @@ import kotlinx.datetime.toLocalDateTime
 /** Progress: level, streak, weekly recap, quests and badges. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GamifyScreen(container: AppContainer, onBack: () -> Unit) {
+fun GamifyScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     val state = container.gamify.state()
     val level = container.gamify.level()
@@ -56,10 +56,7 @@ fun GamifyScreen(container: AppContainer, onBack: () -> Unit) {
     val recap = remember(data) { GamifyRules.recap(data.xpEvents, today, zone) }
     var seenLevel by rememberSaveable { mutableStateOf(level.level) }
 
-    LedgerScaffold(
-        title = "Progress",
-        subtitle = "Small wins, visible",
-        onBack = onBack,
+    LedgerBody(
         contentPadding = PaddingValues(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {

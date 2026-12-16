@@ -29,6 +29,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,42 +66,27 @@ private val tabs = listOf("Overview", "Checklist", "Parts", "Labour", "Photos", 
 fun JobDetailScreen(
     container: AppContainer,
     jobId: String,
-    onBack: () -> Unit,
-    onCopilot: () -> Unit,
 ) {
     val data by container.repositories.data.collectAsState()
     val job = data.jobs.firstOrNull { it.id == jobId }
     val item = job?.let { current -> data.stock.firstOrNull { it.id == current.stockItemId } }
 
     if (job == null || item == null) {
-        Column {
-            FlowTopBar(title = "Job", onBack = onBack)
-            EmptyState(
-                title = "Job not found",
-                body = "It may have been removed from this workspace.",
-                actionLabel = "Back",
-                onAction = onBack,
-            )
-        }
+        EmptyState("Job not found", "It may have been removed from this workspace.")
         return
     }
 
     var tab by rememberSaveable { mutableStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val barTitle = container.agentBarTitle
+    LaunchedEffect(job.id) { barTitle.set(item.name, job.stage.label) }
+    DisposableEffect(job.id) {
+        onDispose { barTitle.clearIf(item.name) }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FlowTopBar(
-                title = item.name,
-                subtitle = job.stage.label,
-                onBack = onBack,
-                actions = {
-                    IconButton(onClick = onCopilot) {
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = "Ask Copilot")
-                    }
-                },
-            )
             ScrollableTabRow(
                 selectedTabIndex = tab,
                 edgePadding = Space.lg,

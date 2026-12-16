@@ -1,7 +1,7 @@
 package com.tumbil.app.ui.screens
 
 import com.tumbil.app.ui.format.TumbilDates
-import com.tumbil.app.ui.components.LedgerScaffold
+import com.tumbil.app.ui.components.LedgerBody
 
 import androidx.compose.foundation.layout.PaddingValues
 
@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,17 +65,18 @@ import kotlinx.coroutines.launch
 fun DealDetailScreen(
     container: AppContainer,
     dealId: String,
-    onBack: () -> Unit,
     onOpenJob: (String) -> Unit,
 ) {
     val data by container.repositories.data.collectAsState()
     val deal = data.deals.firstOrNull { it.id == dealId }
     if (deal == null) {
-        Column {
-            FlowTopBar("Deal", onBack = onBack)
-            EmptyState("Deal not found", "It may have been removed.", actionLabel = "Back", onAction = onBack)
-        }
+        EmptyState("Deal not found", "It may have been removed.")
         return
+    }
+    val barTitle = container.agentBarTitle
+    LaunchedEffect(deal.id) { barTitle.set(deal.buyerName, deal.stage.label) }
+    DisposableEffect(deal.id) {
+        onDispose { barTitle.clearIf(deal.buyerName) }
     }
     val stock = deal.stockItemId?.let { id -> data.stock.firstOrNull { it.id == id } }
     val job = stock?.let { item -> data.jobs.firstOrNull { it.stockItemId == item.id } }
@@ -87,10 +90,7 @@ fun DealDetailScreen(
     var showLost by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        LedgerScaffold(
-            title = deal.buyerName,
-            subtitle = deal.stage.label,
-            onBack = onBack,
+        LedgerBody(
             contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {

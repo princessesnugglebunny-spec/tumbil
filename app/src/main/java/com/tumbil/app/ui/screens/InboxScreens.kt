@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,14 +74,13 @@ private fun threadColour(status: ConversationStatus): Color = when (status) {
 
 /** Local inbox list, styled as a stack of thread cards. */
 @Composable
-fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, onBack: () -> Unit) {
+fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit) {
     val data by container.repositories.data.collectAsState()
     var showNew by rememberSaveable { mutableStateOf(false) }
     val conversations = data.conversations.sortedByDescending { it.lastMessageAt }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FlowTopBar("Inbox", subtitle = "${conversations.sumOf { it.unread }} unread", onBack = onBack)
             if (conversations.isEmpty()) {
                 EmptyState(
                     title = "Inbox zero",
@@ -162,14 +165,12 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit, o
 
 /** One conversation thread with templates, composer and reply handoff. */
 @Composable
-fun ConversationScreen(container: AppContainer, conversationId: String, onBack: () -> Unit) {
+@OptIn(ExperimentalLayoutApi::class)
+fun ConversationScreen(container: AppContainer, conversationId: String) {
     val data by container.repositories.data.collectAsState()
     val conversation = data.conversations.firstOrNull { it.id == conversationId }
     if (conversation == null) {
-        Column {
-            FlowTopBar("Conversation", onBack = onBack)
-            EmptyState("Conversation not found", "It may have been removed.", actionLabel = "Back", onAction = onBack)
-        }
+        EmptyState("Conversation not found", "It may have been removed.")
         return
     }
     val messages = data.messages.filter { it.conversationId == conversationId }.sortedBy { it.at }
@@ -203,18 +204,15 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
         }
     }
 
+    val barTitle = container.agentBarTitle
+    LaunchedEffect(conversation.id) {
+        barTitle.set(conversation.customerName, conversation.status.label)
+    }
+    DisposableEffect(conversation.id) {
+        onDispose { barTitle.clearIf(conversation.customerName) }
+    }
+
     Column(Modifier.fillMaxSize().imePadding()) {
-        FlowTopBar(
-            title = conversation.customerName,
-            subtitle = conversation.status.label,
-            onBack = onBack,
-            actions = {
-                TextButton(onClick = { container.inbox.pause(conversation.id, !conversation.paused) }) {
-                    Text(if (conversation.paused) "Resume" else "Pause")
-                }
-                TextButton(onClick = { container.inbox.captureLead(conversation.id) }) { Text("Lead") }
-            },
-        )
         when {
             sla.needsStaffReply -> StatusBanner("Buyer is waiting \u2014 reply now", MaterialTheme.tumbilColors().warning)
             sla.needsCustomerNudge -> StatusBanner("Buyer has gone quiet \u2014 nudge due", MaterialTheme.tumbilColors().info)
@@ -257,10 +255,10 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
                 },
             ) { Icon(Icons.Outlined.Send, contentDescription = "Send") }
         }
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Space.md),
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.Center,
         ) {
             TextButton(onClick = { showInbound = true }) { Text("Log message") }
             if (container.llm.isConfigured()) {
@@ -276,6 +274,10 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onBack: 
                 enabled = composer.isNotBlank(),
                 onClick = { ReplyShare.send(context, composer, ReplyShare.Target.WHATSAPP) },
             ) { Text("WhatsApp") }
+            TextButton(onClick = { container.inbox.pause(conversation.id, !conversation.paused) }) {
+                Text(if (conversation.paused) "Resume" else "Pause")
+            }
+            TextButton(onClick = { container.inbox.captureLead(conversation.id) }) { Text("Lead") }
         }
         hint?.let {
             Text(

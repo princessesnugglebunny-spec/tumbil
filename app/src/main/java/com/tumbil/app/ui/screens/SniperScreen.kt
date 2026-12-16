@@ -35,18 +35,12 @@ import com.tumbil.core.model.Money
 
 /** Sniper searches and matches; scanning happens in the Marketplace tab. */
 @Composable
-fun SniperScreen(container: AppContainer, onBack: () -> Unit, onScan: () -> Unit) {
+fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
     val data by container.repositories.data.collectAsState()
     var showAdd by rememberSaveable { mutableStateOf(false) }
     val matches = data.sniperMatches.filter { !it.dismissed }
 
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar(
-            "Sniper",
-            subtitle = "${matches.size} matches \u00b7 ${data.sniperSearches.size} searches",
-            onBack = onBack,
-            actions = { TextButton(onClick = { showAdd = true }) { Text("New search") } },
-        )
         LazyColumn(
             contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
@@ -64,7 +58,11 @@ fun SniperScreen(container: AppContainer, onBack: () -> Unit, onScan: () -> Unit
                 }
             }
             item {
-                Text("Searches", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Searches", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { showAdd = true }) { Text("New search") }
+                }
                 if (data.sniperSearches.isEmpty()) {
                     Text(
                         "No saved searches yet.",

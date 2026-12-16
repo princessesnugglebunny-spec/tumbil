@@ -25,7 +25,7 @@ import com.tumbil.core.rules.BookingRules
 
 /** Upcoming handovers and follow-ups for the next fortnight. */
 @Composable
-fun BookingsScreen(container: AppContainer, onBack: () -> Unit) {
+fun BookingsScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     val bookings = BookingRules.upcoming(
         now = container.clock.now(),
@@ -33,7 +33,6 @@ fun BookingsScreen(container: AppContainer, onBack: () -> Unit) {
         followUps = data.followUps,
     )
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar("Bookings", subtitle = "Next 14 days", onBack = onBack)
         if (bookings.isEmpty()) {
             EmptyState(
                 title = "Nothing booked",

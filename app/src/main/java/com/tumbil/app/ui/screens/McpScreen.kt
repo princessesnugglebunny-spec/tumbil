@@ -1,6 +1,6 @@
 package com.tumbil.app.ui.screens
 
-import com.tumbil.app.ui.components.LedgerScaffold
+import com.tumbil.app.ui.components.LedgerBody
 
 import androidx.compose.foundation.layout.PaddingValues
 
@@ -47,7 +47,7 @@ import kotlinx.serialization.json.jsonObject
  * scope here.
  */
 @Composable
-fun McpScreen(container: AppContainer, onBack: () -> Unit) {
+fun McpScreen(container: AppContainer) {
     var endpoint by rememberSaveable { mutableStateOf(container.agentSettings.mcpEndpoint()) }
     var token by rememberSaveable { mutableStateOf(container.agentSettings.mcpToken()) }
     var server by remember { mutableStateOf<String?>(null) }
@@ -90,10 +90,7 @@ fun McpScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
 
-    LedgerScaffold(
-        title = "MCP tools",
-        subtitle = "Agent extensions",
-        onBack = onBack,
+    LedgerBody(
         contentPadding = PaddingValues(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {

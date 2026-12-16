@@ -42,16 +42,10 @@ import com.tumbil.core.model.Customer
 
 /** Parts catalogue with low-stock flags and one-tap restock. */
 @Composable
-fun PartsScreen(container: AppContainer, onBack: () -> Unit) {
+fun PartsScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     var showAdd by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar(
-            "Parts",
-            subtitle = "${data.catalogParts.count { it.isLowStock() }} low",
-            onBack = onBack,
-            actions = { TextButton(onClick = { showAdd = true }) { Text("Add") } },
-        )
         if (data.catalogParts.isEmpty()) {
             EmptyState(
                 title = "No parts yet",
@@ -64,6 +58,17 @@ fun PartsScreen(container: AppContainer, onBack: () -> Unit) {
                 contentPadding = PaddingValues(Space.lg),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${data.catalogParts.count { it.isLowStock() }} low \u00b7 ${data.catalogParts.size} parts",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { showAdd = true }) { Text("Add part") }
+                    }
+                }
                 items(data.catalogParts.sortedBy { it.name }, key = { it.id }) { part ->
                     TicketCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,11 +134,10 @@ fun PartsScreen(container: AppContainer, onBack: () -> Unit) {
 
 /** Physical stocktake over the stock list. */
 @Composable
-fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
+fun StocktakeScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     val summary = container.stocktake.summary()
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar("Stocktake", subtitle = "Count what is on the shelf", onBack = onBack)
         LazyColumn(
             contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
@@ -187,7 +191,7 @@ fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
 
 /** Customer list with lifetime spend and wants. */
 @Composable
-fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
+fun CustomersScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     val segments = remember(data) { container.customerService.segments() }
     var activeSegment by rememberSaveable { mutableStateOf<String?>(null) }
@@ -196,7 +200,6 @@ fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
     val customers = if (segment == null) data.customers else data.customers.filter { it.id in segment.customerIds }
 
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar("Customers", subtitle = "${data.customers.size} leads", onBack = onBack)
         if (data.customers.isEmpty()) {
             EmptyState(
                 title = "No customers yet",
@@ -300,25 +303,25 @@ fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
 
 /** Knowledge base with search and capture. */
 @Composable
-fun KnowledgeScreen(container: AppContainer, onBack: () -> Unit) {
+fun KnowledgeScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showAdd by rememberSaveable { mutableStateOf(false) }
     val hits = if (query.isBlank()) emptyList() else container.knowledge.search(query)
     Column(Modifier.fillMaxSize()) {
-        FlowTopBar(
-            "Knowledge",
-            subtitle = "${data.knowledge.size} documents",
-            onBack = onBack,
-            actions = { TextButton(onClick = { showAdd = true }) { Text("Add") } },
-        )
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text("Search manuals and notes") },
-            singleLine = true,
+        Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Space.lg),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search manuals and notes") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { showAdd = true }) { Text("Add") }
+        }
         LazyColumn(
             contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.sm),

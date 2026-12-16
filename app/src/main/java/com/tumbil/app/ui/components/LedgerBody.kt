@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,25 +13,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * Screen frame for a scrollable page: a fixed top bar, a scrolling body and an
- * optional pinned bottom.
+ * Scrolling body with an optional pinned bottom.
  *
- * Keeps back and title reachable no matter how far the body scrolls.
+ * The global agent bar owns the title and back navigation, so this is only the
+ * page body.
  */
 @Composable
-fun LedgerScaffold(
-    title: String,
+fun LedgerBody(
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     bottom: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
-        FlowTopBar(title = title, subtitle = subtitle, onBack = onBack, actions = actions)
         Column(
             modifier = Modifier
                 .weight(1f)

@@ -1,5 +1,9 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.components.LedgerScaffold
+
+import androidx.compose.foundation.layout.PaddingValues
+
 import com.tumbil.app.ui.theme.tumbilColors
 
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +48,7 @@ import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.Stamp
+import com.tumbil.app.ui.components.runAction
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
@@ -84,11 +89,13 @@ fun DealDetailScreen(
     var showLost by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
+        LedgerScaffold(
+            title = deal.buyerName,
+            subtitle = deal.stage.label,
+            onBack = onBack,
+            contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {
-            FlowTopBar(deal.buyerName, subtitle = deal.stage.label, onBack = onBack)
             TumbilCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(deal.stage.label, stageColour(deal.stage))
@@ -194,10 +201,14 @@ fun DealDetailScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     OutlinedButton(onClick = {
-                        container.deals.scheduleDelivery(deal.id, DeliveryMethod.PICKUP)
+                        scope.runAction(snackbar) {
+                            container.deals.scheduleDelivery(deal.id, DeliveryMethod.PICKUP)
+                        }
                     }) { Text("Schedule pickup") }
                     OutlinedButton(onClick = {
-                        container.deals.scheduleDelivery(deal.id, DeliveryMethod.DELIVERY)
+                        scope.runAction(snackbar) {
+                            container.deals.scheduleDelivery(deal.id, DeliveryMethod.DELIVERY)
+                        }
                     }) { Text("Schedule delivery") }
                 }
             }

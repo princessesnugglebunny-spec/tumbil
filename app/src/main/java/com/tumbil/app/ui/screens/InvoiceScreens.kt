@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.components.LedgerScaffold
+
 import com.tumbil.app.ui.theme.tumbilColors
 
 import android.content.Intent
@@ -133,11 +135,13 @@ fun InvoiceDetailScreen(
     var abn by rememberSaveable { mutableStateOf(invoice.abn) }
     val split = MoneyRules.gstSplit(invoice.totalIncGst())
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
+    LedgerScaffold(
+        title = invoice.number,
+        subtitle = invoice.status.label,
+        onBack = onBack,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        FlowTopBar(invoice.number, subtitle = invoice.status.label, onBack = onBack)
         TicketCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(invoice.buyerName, style = MaterialTheme.typography.titleMedium)

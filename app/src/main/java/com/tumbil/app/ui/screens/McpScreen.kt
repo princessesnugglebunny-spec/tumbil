@@ -1,5 +1,9 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.components.LedgerScaffold
+
+import androidx.compose.foundation.layout.PaddingValues
+
 import com.tumbil.app.ui.theme.tumbilColors
 
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.mcp.McpClient
-import com.tumbil.app.ui.components.FlowTopBar
+import com.tumbil.app.ui.components.BusyButton
 import com.tumbil.app.ui.components.SectionTitle
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TumbilCard
@@ -93,12 +97,13 @@ fun McpScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
+    LedgerScaffold(
+        title = "MCP tools",
+        subtitle = "Agent extensions",
+        onBack = onBack,
+        contentPadding = PaddingValues(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        FlowTopBar("MCP tools", subtitle = "Agent extensions", onBack = onBack)
-
         TumbilCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Server", style = MaterialTheme.typography.titleMedium)
@@ -120,9 +125,11 @@ fun McpScreen(container: AppContainer, onBack: () -> Unit) {
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(enabled = !running, onClick = { connect() }) {
-                Text(if (running) "Connecting\u2026" else "Connect")
-            }
+            BusyButton(
+                text = if (running) "Connecting\u2026" else "Connect",
+                busy = running,
+                onClick = { connect() },
+            )
             server?.let {
                 Text(
                     "Connected to $it",

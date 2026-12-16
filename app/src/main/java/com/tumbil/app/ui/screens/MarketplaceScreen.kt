@@ -129,6 +129,7 @@ fun MarketplaceScreen(
     var fallbackTried by remember { mutableStateOf(false) }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
     var benchOpen by remember { mutableStateOf(false) }
+    var pageLoading by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
     val scripts = remember { loadScripts(context) }
 
@@ -279,6 +280,9 @@ fun MarketplaceScreen(
                     }
                 },
             )
+            if (pageLoading) {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
             MarketplaceContextRail(
                 path = currentPath,
                 onImport = { importListing(webView, scripts, container, scope, snackbar) },
@@ -335,6 +339,7 @@ fun MarketplaceScreen(
                             rootUntil = rootUntil,
                             scripts = scripts,
                             onUrlChanged = { url -> currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath },
+                            onLoading = { loading -> pageLoading = loading },
                             isDesktop = { desktop },
                             onEmptyMarketplace = {
                                 if (!fallbackTried && !desktop) {
@@ -519,6 +524,7 @@ private class MarketplaceClient(
     private val rootUntil: AtomicLong,
     private val scripts: Map<String, String>,
     private val onUrlChanged: (String) -> Unit,
+    private val onLoading: (Boolean) -> Unit,
     private val isDesktop: () -> Boolean,
     private val onEmptyMarketplace: () -> Unit,
     private val onPageReady: (WebView, String) -> Unit,
@@ -535,6 +541,7 @@ private class MarketplaceClient(
         super.onPageStarted(view, url, favicon)
         PageLog.record("START", url)
         onUrlChanged(url)
+        onLoading(true)
         val uri = url.toUriOrNull() ?: return
         if (!policy.isFacebookHost(uri) || policy.loginRedirect(uri) != null) return
         if (!policy.isAllowed(uri)) bounce(view, url)
@@ -602,6 +609,7 @@ private class MarketplaceClient(
     override fun onPageFinished(view: WebView, url: String) {
         super.onPageFinished(view, url)
         PageLog.record("DONE", url)
+        onLoading(false)
         onPageReady(view, url)
         // Some Facebook pages render white until the view is invalidated.
         view.postDelayed({ view.invalidate() }, 400)

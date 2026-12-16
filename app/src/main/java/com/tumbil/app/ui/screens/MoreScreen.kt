@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.components.LedgerScaffold
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,8 +58,7 @@ fun MoreScreen(
         MoreTile("MCP tools", "Agent extensions", Routes.MCP, Icons.Outlined.Extension),
         MoreTile("Settings", "Agent, backup, permissions", Routes.SETTINGS, Icons.Outlined.Settings),
     )
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        FlowTopBar("More", subtitle = "Everything else")
+    LedgerScaffold(title = "More", subtitle = "Everything else") {
         Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 TumbilCard(modifier = Modifier.weight(1f), onClick = onCommand) {

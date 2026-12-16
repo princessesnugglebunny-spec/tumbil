@@ -33,7 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
-import com.tumbil.app.ui.components.FlowTopBar
+import androidx.compose.foundation.layout.PaddingValues
+import com.tumbil.app.ui.components.LedgerScaffold
 import com.tumbil.app.ui.components.ProgressRing
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
@@ -59,12 +60,13 @@ fun GamifyScreen(container: AppContainer, onBack: () -> Unit) {
     val recap = remember(data) { GamifyRules.recap(data.xpEvents, today, zone) }
     var seenLevel by rememberSaveable { mutableStateOf(level.level) }
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
+    LedgerScaffold(
+        title = "Progress",
+        subtitle = "Small wins, visible",
+        onBack = onBack,
+        contentPadding = PaddingValues(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        FlowTopBar("Progress", subtitle = "Small wins, visible", onBack = onBack)
-
         if (level.level > seenLevel) {
             LevelUpCard(level) { seenLevel = level.level }
         }

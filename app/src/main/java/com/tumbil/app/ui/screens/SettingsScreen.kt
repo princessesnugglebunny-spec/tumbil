@@ -1,5 +1,9 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.ui.components.LedgerScaffold
+
+import androidx.compose.foundation.layout.PaddingValues
+
 import com.tumbil.app.ui.theme.tumbilColors
 
 import android.Manifest
@@ -90,12 +94,12 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
+        LedgerScaffold(
+            title = "Settings",
+            onBack = onBack,
+            contentPadding = PaddingValues(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.md),
         ) {
-            FlowTopBar("Settings", onBack = onBack)
-
             SectionLabel("Agent")
             TumbilCard {
                 Text("Provider", style = MaterialTheme.typography.titleMedium)

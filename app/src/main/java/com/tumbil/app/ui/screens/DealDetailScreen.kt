@@ -373,6 +373,76 @@ fun DealDetailScreen(
             },
         )
     }
+
+    if (showTradeIn) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var category by remember { mutableStateOf(ApplianceCategory.WASHER) }
+        AlertDialog(
+            onDismissRequest = { showTradeIn = false },
+            title = { Text("Trade-in received") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Item name") },
+                        singleLine = true,
+                    )
+                    ApplianceCategory.entries.chunked(4).forEach { group ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                            group.forEach { option ->
+                                FilterChip(
+                                    selected = category == option,
+                                    onClick = { category = option },
+                                    label = { Text(option.label) },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    container.handover.captureTradeIn(deal.id, name.trim(), category)
+                    showTradeIn = false
+                }) { Text("Take in") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTradeIn = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showClaim && warranty != null) {
+        var issue by rememberSaveable { mutableStateOf("") }
+        var resolution by rememberSaveable { mutableStateOf("") }
+        var cost by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showClaim = false },
+            title = { Text("Warranty claim") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    OutlinedTextField(issue, { issue = it }, label = { Text("Issue") })
+                    OutlinedTextField(resolution, { resolution = it }, label = { Text("Resolution") })
+                    OutlinedTextField(cost, { cost = it }, label = { Text("Cost (A$)") })
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = issue.isNotBlank(), onClick = {
+                    container.handover.recordClaim(
+                        warranty.id,
+                        issue,
+                        resolution,
+                        Money.parse(cost) ?: Money.ZERO,
+                    )
+                    showClaim = false
+                }) { Text("Record") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClaim = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 /** Next delivery status, or null at the end. */
@@ -457,74 +527,4 @@ private fun SaleDialog(suggested: Money?, onDismiss: () -> Unit, onSell: (Money)
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
-
-    if (showTradeIn) {
-        var name by rememberSaveable { mutableStateOf("") }
-        var category by remember { mutableStateOf(ApplianceCategory.WASHER) }
-        AlertDialog(
-            onDismissRequest = { showTradeIn = false },
-            title = { Text("Trade-in received") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text("Item name") },
-                        singleLine = true,
-                    )
-                    ApplianceCategory.entries.chunked(4).forEach { group ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                            group.forEach { option ->
-                                FilterChip(
-                                    selected = category == option,
-                                    onClick = { category = option },
-                                    label = { Text(option.label) },
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    container.handover.captureTradeIn(deal.id, name.trim(), category)
-                    showTradeIn = false
-                }) { Text("Take in") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTradeIn = false }) { Text("Cancel") }
-            },
-        )
-    }
-
-    if (showClaim && warranty != null) {
-        var issue by rememberSaveable { mutableStateOf("") }
-        var resolution by rememberSaveable { mutableStateOf("") }
-        var cost by rememberSaveable { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showClaim = false },
-            title = { Text("Warranty claim") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    OutlinedTextField(issue, { issue = it }, label = { Text("Issue") })
-                    OutlinedTextField(resolution, { resolution = it }, label = { Text("Resolution") })
-                    OutlinedTextField(cost, { cost = it }, label = { Text("Cost (A$)") })
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = issue.isNotBlank(), onClick = {
-                    container.handover.recordClaim(
-                        warranty.id,
-                        issue,
-                        resolution,
-                        Money.parse(cost) ?: Money.ZERO,
-                    )
-                    showClaim = false
-                }) { Text("Record") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClaim = false }) { Text("Cancel") }
-            },
-        )
-    }
 }

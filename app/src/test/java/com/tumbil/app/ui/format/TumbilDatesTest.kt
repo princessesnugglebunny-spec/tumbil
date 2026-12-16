@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.format
 
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,6 +25,6 @@ class TumbilDatesTest {
         assertEquals("now", TumbilDates.relative(at, at))
         assertEquals("5m ago", TumbilDates.relative(at, at + 5.minutes))
         assertEquals("2h ago", TumbilDates.relative(at, at + 125.minutes))
-        assertEquals(TumbilDates.date(at), TumbilDates.relative(at, at + 60 * 24 * 3.minutes))
+        assertEquals(TumbilDates.date(at), TumbilDates.relative(at, at + 3.days))
     }
 }

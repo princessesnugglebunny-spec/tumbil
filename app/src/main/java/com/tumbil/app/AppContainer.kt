@@ -31,6 +31,7 @@ import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.MemoryGraphService
 import com.tumbil.core.service.PhotoService
 import com.tumbil.core.service.PricingService
+import com.tumbil.core.service.PromptLibrary
 import com.tumbil.core.service.ResearchService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
@@ -97,6 +98,7 @@ class AppContainer(context: Context) {
     val pricing: PricingService
     val research: ResearchService
     val memoryGraph: MemoryGraphService
+    val promptLibrary: PromptLibrary
     val listings: ListingService
     val backup: BackupService
 
@@ -138,6 +140,7 @@ class AppContainer(context: Context) {
         pricing = PricingService(repositories.stock, repositories.sales, repositories.jobs, repositories.sniper)
         research = ResearchService(repositories.jobs, repositories.stock, repositories.knowledge, jobs)
         memoryGraph = MemoryGraphService(repositories.agent)
+        promptLibrary = PromptLibrary(repositories.prompts, ids, clock)
         listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)
         tools = ToolRegistry.standard(
             ToolServices(

@@ -13,6 +13,7 @@ import com.tumbil.core.fakes.MemoryInboxRepository
 import com.tumbil.core.fakes.MemoryJobRepository
 import com.tumbil.core.fakes.MemoryKnowledgeRepository
 import com.tumbil.core.fakes.MemoryMediaRepository
+import com.tumbil.core.fakes.MemoryPromptRepository
 import com.tumbil.core.fakes.MemorySalesRepository
 import com.tumbil.core.fakes.MemorySettingsRepository
 import com.tumbil.core.fakes.MemorySniperRepository
@@ -34,6 +35,8 @@ import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.MemoryGraphService
+import com.tumbil.core.service.PromptLibrary
+import com.tumbil.core.service.PromptRepository
 import com.tumbil.core.service.KnowledgeRepository
 import com.tumbil.core.service.KnowledgeService
 import com.tumbil.core.service.PricingService
@@ -80,6 +83,7 @@ class TestWorld {
     val sniperRepo: SniperRepository = MemorySniperRepository()
     val gamifyRepo: GamifyRepository = MemoryGamifyRepository()
     val settingsRepo: SettingsRepository = MemorySettingsRepository()
+    val promptRepo: PromptRepository = MemoryPromptRepository()
 
     val stock = StockService(stockRepo, jobRepo, ids, clock, activity)
     val catalog = CatalogService(catalogRepo, ids)
@@ -94,6 +98,7 @@ class TestWorld {
     val pricing = PricingService(stockRepo, salesRepo, jobRepo, sniperRepo)
     val research = ResearchService(jobRepo, stockRepo, knowledgeRepo, jobs)
     val memoryGraph = MemoryGraphService(agentRepo)
+    val promptLibrary = PromptLibrary(promptRepo, ids, clock)
     val gamify = GamifyService(gamifyRepo, ids, clock, TimeZone.UTC)
     val dashboard = DashboardService(
         stockRepo, jobRepo, salesRepo, inboxRepo, catalogRepo, agentRepo, deals, clock,

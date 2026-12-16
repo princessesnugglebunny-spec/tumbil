@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,6 +77,7 @@ fun CopilotSheet(
     var input by rememberSaveable { mutableStateOf("") }
     var suggestions by remember { mutableStateOf(listOf<String>()) }
     var busy by remember { mutableStateOf(false) }
+    var showSavePrompt by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val proposals = data.proposals.filter { it.status == ProposalStatus.PENDING }
@@ -215,6 +219,22 @@ fun CopilotSheet(
             }
         }
 
+        val snippets = data.prompts.sortedBy { it.title }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            items(snippets, key = { it.id }) { snippet ->
+                AssistChip(onClick = { input = snippet.body }, label = { Text(snippet.title) })
+            }
+            if (input.isNotBlank()) {
+                item {
+                    AssistChip(
+                        onClick = { showSavePrompt = true },
+                        label = { Text("Save prompt") },
+                        leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                    )
+                }
+            }
+        }
+
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             OutlinedTextField(
                 value = input,
@@ -227,5 +247,33 @@ fun CopilotSheet(
                 Icon(Icons.Outlined.Send, contentDescription = "Send")
             }
         }
+    }
+
+    if (showSavePrompt) {
+        var title by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSavePrompt = false },
+            title = { Text("Save prompt") },
+            text = {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Title") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = title.isNotBlank(),
+                    onClick = {
+                        container.promptLibrary.save(title, input)
+                        showSavePrompt = false
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSavePrompt = false }) { Text("Cancel") }
+            },
+        )
     }
 }

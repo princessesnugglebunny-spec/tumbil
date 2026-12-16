@@ -25,6 +25,7 @@ import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
+import com.tumbil.core.model.PromptSnippet
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
 import com.tumbil.core.model.SniperMatch
@@ -46,6 +47,7 @@ import com.tumbil.core.service.InboxRepository
 import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.KnowledgeRepository
 import com.tumbil.core.service.MediaRepository
+import com.tumbil.core.service.PromptRepository
 import com.tumbil.core.service.SalesRepository
 import com.tumbil.core.service.SettingsRepository
 import com.tumbil.core.service.SniperRepository
@@ -275,6 +277,17 @@ class LocalAutomationRepository(private val workspace: WorkspaceState) : Automat
         workspace.update { it.copy(automationState = state) }
 }
 
+/** In-process [PromptRepository]. */
+class LocalPromptRepository(private val workspace: WorkspaceState) : PromptRepository {
+    override fun all(): List<PromptSnippet> = workspace.data.value.prompts
+    override fun save(snippet: PromptSnippet) =
+        workspace.update { bundle ->
+            bundle.copy(prompts = bundle.prompts.filterNot { it.id == snippet.id } + snippet)
+        }
+    override fun delete(id: String) =
+        workspace.update { bundle -> bundle.copy(prompts = bundle.prompts.filterNot { it.id == id }) }
+}
+
 /** In-process [SettingsRepository]. */
 class LocalSettingsRepository(private val workspace: WorkspaceState) : SettingsRepository {
     override fun slaPolicy(): SlaPolicy = workspace.data.value.slaPolicy
@@ -310,6 +323,7 @@ class LocalRepositories(
     val gamify: GamifyRepository = LocalGamifyRepository(workspace)
     val settings: SettingsRepository = LocalSettingsRepository(workspace)
     val automation: AutomationRepository = LocalAutomationRepository(workspace)
+    val prompts: PromptRepository = LocalPromptRepository(workspace)
 
     /** Replaces the workspace from a restored backup. */
     fun restore(bundle: BackupBundle) = workspace.replace(bundle)

@@ -24,6 +24,7 @@ import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
+import com.tumbil.core.model.PromptSnippet
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
 import com.tumbil.core.model.SniperMatch
@@ -54,6 +55,7 @@ data class BackupBundle(
     val conversations: List<Conversation> = emptyList(),
     val messages: List<Message> = emptyList(),
     val templates: List<ReplyTemplate> = emptyList(),
+    val prompts: List<PromptSnippet> = emptyList(),
     val notifications: List<InboxNotification> = emptyList(),
     val invoices: List<Invoice> = emptyList(),
     val photos: List<PhotoAsset> = emptyList(),

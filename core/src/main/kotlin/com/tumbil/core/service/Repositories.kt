@@ -24,6 +24,7 @@ import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
+import com.tumbil.core.model.PromptSnippet
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
 import com.tumbil.core.model.SniperMatch
@@ -307,6 +308,18 @@ interface MediaRepository {
 
     /** Inserts or replaces [draft]. */
     fun saveListing(draft: ListingDraft)
+}
+
+/** Persistence boundary for the Copilot prompt library. */
+interface PromptRepository {
+    /** Returns every snippet. */
+    fun all(): List<PromptSnippet>
+
+    /** Inserts or replaces [snippet]. */
+    fun save(snippet: PromptSnippet)
+
+    /** Removes the snippet with [id]. */
+    fun delete(id: String)
 }
 
 /** Persistence boundary for automation settings and dedupe state. */

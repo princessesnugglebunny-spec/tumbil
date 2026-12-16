@@ -16,7 +16,7 @@ defer.
 | G8 | agent runtime | Local llama.cpp model downloader | hosted/Ollama providers cover LLM use | decline | closed |
 | G9 | agent runtime | Termux CLI bridge (Unix socket) | not needed on-device; extra attack surface | decline | closed |
 | G10 | agent runtime | App builder mode | out of product scope | decline | closed |
-| G11 | agent runtime | Tutorial/onboarding and prompt library | guided onboarding carried (`ui/onboarding/OnboardingScreen.kt`); prompt library not | adapt | partial |
+| G11 | agent runtime | Tutorial/onboarding and prompt library | guided onboarding (`ui/onboarding/`) + Copilot prompt library with save/reuse (`PromptLibrary`) | adapt | closed |
 | G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | `messaging/MessagingListenerService.kt` + `InboxService.captureInbound`; no server APIs | adapt | partial |
 | G13 | CRM domain | Stripe deposits and payment links | manual deposit recording (`core/service/DealService.kt`) | decline | closed |
 | G14 | CRM domain | Broadcasts, segments, bookings, web forms, NPS, win-loss, portals, multi-account, FB agent queue | not present | defer | open |

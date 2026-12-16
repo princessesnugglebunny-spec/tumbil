@@ -22,6 +22,7 @@ import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
+import com.tumbil.core.model.PromptSnippet
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
 import com.tumbil.core.model.SniperMatch
@@ -42,6 +43,7 @@ import com.tumbil.core.service.InboxRepository
 import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.KnowledgeRepository
 import com.tumbil.core.service.MediaRepository
+import com.tumbil.core.service.PromptRepository
 import com.tumbil.core.service.SalesRepository
 import com.tumbil.core.service.SettingsRepository
 import com.tumbil.core.service.SniperRepository
@@ -244,6 +246,16 @@ class MemoryGamifyRepository : GamifyRepository {
     override fun events(): List<XpEvent> = events.toList()
     override fun saveEvent(event: XpEvent) {
         events += event
+    }
+}
+
+/** In-memory [PromptRepository]. */
+class MemoryPromptRepository : PromptRepository {
+    private val table = MemoryTable<PromptSnippet, String> { it.id }
+    override fun all(): List<PromptSnippet> = table.values()
+    override fun save(snippet: PromptSnippet) = table.put(snippet)
+    override fun delete(id: String) {
+        table.remove(id)
     }
 }
 

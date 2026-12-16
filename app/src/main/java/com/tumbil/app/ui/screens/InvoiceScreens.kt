@@ -34,7 +34,6 @@ import androidx.core.content.FileProvider
 import com.tumbil.app.AppContainer
 import com.tumbil.app.pdf.InvoicePdf
 import com.tumbil.app.ui.components.EmptyState
-import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.PerforatedDivider
 import com.tumbil.app.ui.components.Stamp

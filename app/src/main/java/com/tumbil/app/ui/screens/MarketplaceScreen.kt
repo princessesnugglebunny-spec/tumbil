@@ -27,17 +27,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -67,9 +61,6 @@ import com.tumbil.app.AppContainer
 import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.app.marketplace.TumbilBridge
 import com.tumbil.app.marketplace.PageLog
-import com.tumbil.app.ui.components.FlowTopBar
-import com.tumbil.app.ui.components.SparkButton
-import com.tumbil.app.ui.components.SparkState
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.ListingDraft
 import java.net.URI

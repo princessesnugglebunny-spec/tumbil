@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
-import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TicketCard

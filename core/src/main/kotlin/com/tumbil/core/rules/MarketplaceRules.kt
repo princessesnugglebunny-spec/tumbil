@@ -1,5 +1,6 @@
 package com.tumbil.core.rules
 
+import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.MarketplaceCard
 import com.tumbil.core.model.Money
 import kotlin.math.asin
@@ -168,6 +169,25 @@ object MarketplaceRules {
         if (cityStatus == CityStatus.UNKNOWN && settings.hideUnknown) return HideReason.UNKNOWN_CITY
         if (itemId != null && itemId in seenIds && settings.seenMode == SeenMode.HIDE) return HideReason.SEEN
         return null
+    }
+
+    /**
+     * Guesses the appliance category from a listing title.
+     *
+     * Dishwasher is checked before washer because the word contains it.
+     */
+    fun categoryFromTitle(title: String): ApplianceCategory {
+        val text = title.lowercase()
+        return when {
+            "dishwasher" in text || "dish washer" in text -> ApplianceCategory.DISHWASHER
+            "freezer" in text && "fridge" !in text && "refrigerator" !in text -> ApplianceCategory.FREEZER
+            listOf("fridge", "refrigerator").any { it in text } -> ApplianceCategory.FRIDGE
+            listOf("washer", "washing machine", "front loader", "top loader").any { it in text } ->
+                ApplianceCategory.WASHER
+            listOf("dryer", "tumble dryer").any { it in text } -> ApplianceCategory.DRYER
+            listOf("oven", "stove", "cooktop").any { it in text } -> ApplianceCategory.OVEN
+            else -> ApplianceCategory.GENERIC
+        }
     }
 
     /** Extracts `/marketplace/item/<id>` from text, or null. */

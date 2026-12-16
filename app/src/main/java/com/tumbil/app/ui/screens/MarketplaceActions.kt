@@ -56,6 +56,7 @@ internal fun importListing(
         container.stock.add(
             name = title.take(80),
             purchaseCost = Money.ZERO,
+            category = MarketplaceRules.categoryFromTitle(title),
             salePrice = price,
             sourceListingUrl = url,
         )

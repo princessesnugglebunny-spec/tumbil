@@ -1,5 +1,6 @@
 package com.tumbil.core.rules
 
+import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.Money
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -126,5 +127,16 @@ class MarketplaceRulesTest {
         assertEquals("Westinghouse 350L fridge", card.title)
         assertEquals(Money.of(250), card.price)
         assertEquals("Sydney, NSW", card.city)
+    }
+
+    @Test
+    fun `category is inferred from the title`() {
+        assertEquals(ApplianceCategory.DISHWASHER, MarketplaceRules.categoryFromTitle("Bosch dishwasher, quiet"))
+        assertEquals(ApplianceCategory.WASHER, MarketplaceRules.categoryFromTitle("Fisher and Paykel 8kg washing machine"))
+        assertEquals(ApplianceCategory.FREEZER, MarketplaceRules.categoryFromTitle("Chest freezer 200L"))
+        assertEquals(ApplianceCategory.FRIDGE, MarketplaceRules.categoryFromTitle("Westinghouse fridge freezer"))
+        assertEquals(ApplianceCategory.DRYER, MarketplaceRules.categoryFromTitle("Heat pump dryer"))
+        assertEquals(ApplianceCategory.OVEN, MarketplaceRules.categoryFromTitle("Electric wall oven"))
+        assertEquals(ApplianceCategory.GENERIC, MarketplaceRules.categoryFromTitle("Assorted bits"))
     }
 }

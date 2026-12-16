@@ -150,6 +150,18 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
                     )
                     "Opened deal ${deal.id} for ${deal.buyerName}."
                 },
+                Tool("stock.add", "Take in a new stock item", mutating = true) { args ->
+                    val name = args["name"].orEmpty()
+                    if (name.isBlank()) return@Tool "A name is required."
+                    val item = s.stock.add(
+                        name = name,
+                        purchaseCost = Money.parse(args["cost"].orEmpty()) ?: Money.ZERO,
+                        category = ApplianceCategory.fromLabel(args["category"].orEmpty()),
+                        salePrice = Money.parse(args["price"].orEmpty()),
+                        serial = args["serial"].orEmpty(),
+                    )
+                    "Added ${item.name} (${item.id})."
+                },
                 Tool("stock.setPrice", "Set the asking price of a stock item", mutating = true) { args ->
                     val id = args["id"].orEmpty()
                     val price = Money.parse(args["price"].orEmpty()) ?: return@Tool "Invalid price."

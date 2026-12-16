@@ -51,4 +51,16 @@ class ToolRegistryTest {
             world.tools.execute("nope", emptyMap())
         }
     }
+
+    @Test
+    fun `stock add creates stock and a job`() {
+        val out = world.tools.execute(
+            "stock.add",
+            mapOf("name" to "Westinghouse fridge", "cost" to "120", "price" to "450", "category" to "fridge"),
+        )
+        assertTrue(out.contains("Added Westinghouse fridge"))
+        assertEquals(1, world.stock.all().size)
+        assertEquals(1, world.jobRepo.all().size)
+        assertTrue(world.tools.execute("stock.add", emptyMap()).contains("name is required"))
+    }
 }

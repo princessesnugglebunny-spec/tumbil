@@ -18,7 +18,9 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
+import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryFact
+import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
@@ -63,6 +65,8 @@ data class BackupBundle(
     val agentRuns: List<AgentRun> = emptyList(),
     val proposals: List<ActionProposal> = emptyList(),
     val memory: List<MemoryFact> = emptyList(),
+    val memoryNodes: List<MemoryNode> = emptyList(),
+    val memoryEdges: List<MemoryEdge> = emptyList(),
     val sniperSearches: List<SniperSearch> = emptyList(),
     val sniperMatches: List<SniperMatch> = emptyList(),
     val pricePoints: List<PricePoint> = emptyList(),

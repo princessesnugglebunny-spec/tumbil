@@ -19,7 +19,9 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.ListingDraft
+import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryFact
+import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
@@ -216,6 +218,20 @@ class LocalMediaRepository(private val workspace: WorkspaceState) : MediaReposit
         workspace.update { it.copy(memory = it.memory.filterNot { row -> row.key == fact.key } + fact) }
     override fun deleteMemory(key: String) =
         workspace.update { it.copy(memory = it.memory.filterNot { row -> row.key == key }) }
+    override fun memoryNodes(): List<MemoryNode> = workspace.data.value.memoryNodes
+    override fun saveMemoryNode(node: MemoryNode) =
+        workspace.update { bundle ->
+            bundle.copy(memoryNodes = bundle.memoryNodes.filterNot { it.id == node.id } + node)
+        }
+    override fun memoryEdges(): List<MemoryEdge> = workspace.data.value.memoryEdges
+    override fun saveMemoryEdge(edge: MemoryEdge) =
+        workspace.update { bundle ->
+            bundle.copy(memoryEdges = bundle.memoryEdges.filterNot { it.id == edge.id } + edge)
+        }
+    override fun deleteMemoryEdge(id: String) =
+        workspace.update { bundle ->
+            bundle.copy(memoryEdges = bundle.memoryEdges.filterNot { it.id == id })
+        }
     override fun autonomy(): AutonomySettings = workspace.data.value.autonomy
     override fun saveAutonomy(settings: AutonomySettings) =
         workspace.update { it.copy(autonomy = settings) }

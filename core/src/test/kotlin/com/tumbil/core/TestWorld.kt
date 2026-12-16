@@ -33,6 +33,7 @@ import com.tumbil.core.service.InboxService
 import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.JobService
+import com.tumbil.core.service.MemoryGraphService
 import com.tumbil.core.service.KnowledgeRepository
 import com.tumbil.core.service.KnowledgeService
 import com.tumbil.core.service.PricingService
@@ -92,6 +93,7 @@ class TestWorld {
     val sniper = SniperService(sniperRepo, stock, ids, clock, activity)
     val pricing = PricingService(stockRepo, salesRepo, jobRepo, sniperRepo)
     val research = ResearchService(jobRepo, stockRepo, knowledgeRepo, jobs)
+    val memoryGraph = MemoryGraphService(agentRepo)
     val gamify = GamifyService(gamifyRepo, ids, clock, TimeZone.UTC)
     val dashboard = DashboardService(
         stockRepo, jobRepo, salesRepo, inboxRepo, catalogRepo, agentRepo, deals, clock,

@@ -12,13 +12,13 @@ defer.
 | G4 | agent runtime | Skills engine and MCP client | `core/skills/` + 6 bundled skills + in-page panel; MCP client not carried | adapt | partial |
 | G5 | agent runtime | Automation scheduler (WorkManager jobs) | `notify/AutomationWorker.kt` runs six templated daily rules with dedupe; no user-authored rule builder | adapt | partial |
 | G6 | agent runtime | Screen-watch mode and notification listener | not present | defer | open |
-| G7 | agent runtime | OCR (ML Kit); screen text comes from the accessibility tree | `agent/accessibility/ScreenReader.kt` | adapt | open |
-| G8 | agent runtime | Local llama.cpp model downloader | not present | defer | open |
-| G9 | agent runtime | Termux CLI bridge (Unix socket) | not present | defer | open |
-| G10 | agent runtime | App builder mode | not present | defer | open |
+| G7 | agent runtime | OCR (ML Kit) | screen text comes from the accessibility tree (`agent/accessibility/ScreenReader.kt`) | decline | closed |
+| G8 | agent runtime | Local llama.cpp model downloader | hosted/Ollama providers cover LLM use | decline | closed |
+| G9 | agent runtime | Termux CLI bridge (Unix socket) | not needed on-device; extra attack surface | decline | closed |
+| G10 | agent runtime | App builder mode | out of product scope | decline | closed |
 | G11 | agent runtime | Tutorial/onboarding and prompt library | not present | defer | open |
 | G12 | CRM domain | Live WhatsApp/Facebook/Telegram/IMAP/Google integrations | `messaging/MessagingListenerService.kt` + `InboxService.captureInbound`; no server APIs | adapt | partial |
-| G13 | CRM domain | Stripe deposits and payment links | manual deposit recording (`core/service/DealService.kt`) | defer | open |
+| G13 | CRM domain | Stripe deposits and payment links | manual deposit recording (`core/service/DealService.kt`) | decline | closed |
 | G14 | CRM domain | Broadcasts, segments, bookings, web forms, NPS, win-loss, portals, multi-account, FB agent queue | not present | defer | open |
 | G15 | CRM domain | Embeddings/vector store | token-overlap search (`core/service/KnowledgeService.kt`) | defer | open |
 | G16 | CRM domain | Postgres/Docker/PWA/Tailscale/multi-user auth | on-device snapshot store (`app/data/`) | decline | closed |

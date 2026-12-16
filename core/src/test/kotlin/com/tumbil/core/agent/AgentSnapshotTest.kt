@@ -90,6 +90,17 @@ class AgentSnapshotTest {
     }
 
     @Test
+    fun `memory links are included`() {
+        val text = AgentSnapshot.build(
+            bundle(),
+            kpis(),
+            links = listOf("Westinghouse fridge --takes part--> door seal"),
+        )
+        assertTrue(text.contains("LINKS:"))
+        assertTrue(text.contains("door seal"))
+    }
+
+    @Test
     fun `snapshot is capped`() {
         val long = Fixtures.stock(name = "Fridge ".repeat(900))
         val text = AgentSnapshot.build(bundle().copy(stock = listOf(long)), kpis())

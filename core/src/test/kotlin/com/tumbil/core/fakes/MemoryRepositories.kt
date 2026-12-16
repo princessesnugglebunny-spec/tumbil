@@ -16,7 +16,9 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.ListingDraft
+import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryFact
+import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
@@ -183,6 +185,8 @@ class MemoryAgentRepository : AgentRepository {
     private val runs = MemoryTable<AgentRun, String> { it.id }
     private val proposals = MemoryTable<ActionProposal, String> { it.id }
     private val memory = MemoryTable<MemoryFact, String> { it.key }
+    private val nodes = MemoryTable<MemoryNode, String> { it.id }
+    private val edges = MemoryTable<MemoryEdge, String> { it.id }
     private var autonomy = AutonomySettings()
     override fun runs(): List<AgentRun> = runs.values()
     override fun saveRun(run: AgentRun) = runs.put(run)
@@ -193,6 +197,13 @@ class MemoryAgentRepository : AgentRepository {
     override fun saveMemory(fact: MemoryFact) = memory.put(fact)
     override fun deleteMemory(key: String) {
         memory.remove(key)
+    }
+    override fun memoryNodes(): List<MemoryNode> = nodes.values()
+    override fun saveMemoryNode(node: MemoryNode) = nodes.put(node)
+    override fun memoryEdges(): List<MemoryEdge> = edges.values()
+    override fun saveMemoryEdge(edge: MemoryEdge) = edges.put(edge)
+    override fun deleteMemoryEdge(id: String) {
+        edges.remove(id)
     }
     override fun autonomy(): AutonomySettings = autonomy
     override fun saveAutonomy(settings: AutonomySettings) {

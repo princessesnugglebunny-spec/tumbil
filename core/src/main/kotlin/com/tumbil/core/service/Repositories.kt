@@ -18,7 +18,9 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.ListingDraft
+import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryFact
+import com.tumbil.core.model.MemoryNode
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.PhotoAsset
 import com.tumbil.core.model.PricePoint
@@ -215,6 +217,21 @@ interface AgentRepository {
 
     /** Removes the fact with [key]. */
     fun deleteMemory(key: String)
+
+    /** Returns every memory-graph node. */
+    fun memoryNodes(): List<MemoryNode>
+
+    /** Inserts or replaces [node]. */
+    fun saveMemoryNode(node: MemoryNode)
+
+    /** Returns every memory-graph edge. */
+    fun memoryEdges(): List<MemoryEdge>
+
+    /** Inserts or replaces [edge]. */
+    fun saveMemoryEdge(edge: MemoryEdge)
+
+    /** Removes the edge with [id]. */
+    fun deleteMemoryEdge(id: String)
 
     /** Returns the autonomy switches. */
     fun autonomy(): AutonomySettings

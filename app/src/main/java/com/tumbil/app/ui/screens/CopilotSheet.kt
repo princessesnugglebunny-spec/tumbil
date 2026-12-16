@@ -91,6 +91,7 @@ fun CopilotSheet(
                     kpis = container.dashboard.kpis(),
                     knowledge = container.knowledge.search(trimmed, limit = 2),
                     memory = container.agent.memory(),
+                    links = container.memoryGraph.contextFor(trimmed),
                     marketplaceUrl = container.pageContext.url(),
                     marketplaceText = container.pageContext.text(),
                 )

@@ -41,6 +41,8 @@ import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.Stamp
+import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
@@ -133,9 +135,10 @@ fun DealDetailScreen(
                 }
             }
 
-            TumbilCard {
+            TicketCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Deposit", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Stamp("deposit", rotate = -3f)
+                    Spacer(Modifier.weight(1f))
                     TextButton(onClick = { showDeposit = true }) { Text("Record") }
                 }
                 val deposit = deal.deposit
@@ -188,8 +191,12 @@ fun DealDetailScreen(
                 }
             }
 
-            TumbilCard {
-                Text("Money", style = MaterialTheme.typography.titleMedium)
+            TicketCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Money", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    Stamp("ledger", rotate = 3f)
+                }
                 ProfitRow("Sale", profit.saleAmount)
                 ProfitRow("Purchase", profit.purchaseCost)
                 ProfitRow("Parts", profit.partsCost)

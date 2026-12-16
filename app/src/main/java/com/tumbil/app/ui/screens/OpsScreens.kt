@@ -25,6 +25,8 @@ import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.FlowTopBar
 import com.tumbil.app.ui.components.MoneyText
+import com.tumbil.app.ui.components.Stamp
+import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
@@ -55,21 +57,38 @@ fun PartsScreen(container: AppContainer, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 items(data.catalogParts.sortedBy { it.name }, key = { it.id }) { part ->
-                    TumbilCard {
+                    TicketCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(part.name, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(part.name, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                                    if (part.isLowStock()) {
+                                        Spacer(Modifier.padding(horizontal = Space.xs))
+                                        Stamp("low", colour = BrandColors.Warning, rotate = -3f)
+                                    }
+                                }
                                 Text(
                                     listOfNotNull(
                                         part.supplier.ifBlank { null },
                                         part.cost.aud(),
-                                        "${part.stockQty} in stock",
-                                    ).joinToString(" \u00b7 "),
+                                        part.partNumber.ifBlank { null },
+                                    ).joinToString(" \u00b7 ").ifEmpty { "No supplier" },
                                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            if (part.isLowStock()) StatusPill("Low", BrandColors.Warning)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    "${part.stockQty}",
+                                    style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+                                    color = if (part.isLowStock()) BrandColors.Warning else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    "in stock",
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             TextButton(onClick = { container.catalog.restock(part.id, 1) }) { Text("+1") }
                         }
                     }

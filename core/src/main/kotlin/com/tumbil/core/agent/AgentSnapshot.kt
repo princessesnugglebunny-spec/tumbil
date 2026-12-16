@@ -32,6 +32,7 @@ object AgentSnapshot {
         kpis: DashboardKpis,
         knowledge: List<KnowledgeHit> = emptyList(),
         memory: List<MemoryFact> = emptyList(),
+        links: List<String> = emptyList(),
         marketplaceUrl: String? = null,
         marketplaceText: String? = null,
         limit: Int = 8,
@@ -109,6 +110,10 @@ object AgentSnapshot {
             sections += "KNOWLEDGE:\n" + knowledge.joinToString("\n") {
                 "- ${it.documentTitle}: ${it.text.take(160)}"
             }
+        }
+
+        if (links.isNotEmpty()) {
+            sections += "LINKS:\n" + links.take(8).joinToString("\n") { "- $it" }
         }
 
         if (memory.isNotEmpty()) {

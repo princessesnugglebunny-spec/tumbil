@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.core.rules.MarketplaceRules
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context

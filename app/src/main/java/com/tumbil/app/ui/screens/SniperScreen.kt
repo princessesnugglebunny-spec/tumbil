@@ -27,7 +27,9 @@ import androidx.compose.ui.Modifier
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.FlowTopBar
+import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.ui.theme.Space
@@ -94,17 +96,17 @@ fun SniperScreen(container: AppContainer, onBack: () -> Unit, onScan: () -> Unit
                 }
             }
             items(matches, key = { it.id }) { match ->
-                TumbilCard {
+                TicketCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(match.title, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "${match.price?.aud() ?: "No price"} \u00b7 ${match.city ?: "unknown city"} \u00b7 score ${match.score}",
+                                "${match.price?.aud() ?: "No price"} \u00b7 ${match.city ?: "unknown city"}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        StatusPill("${match.score}", BrandColors.Petrol)
+                        Stamp("${match.score}", rotate = -4f)
                     }
                     Row {
                         TextButton(onClick = {

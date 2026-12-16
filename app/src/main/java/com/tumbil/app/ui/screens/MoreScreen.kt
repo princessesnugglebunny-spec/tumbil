@@ -55,30 +55,24 @@ fun MoreScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         FlowTopBar("More", subtitle = "Everything else")
         Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            TumbilCard(onClick = onCommand) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                TumbilCard(modifier = Modifier.weight(1f), onClick = onCommand) {
                     Icon(Icons.Outlined.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Column {
-                        Text("Command", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Find a record or run an action",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text("Command", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Find or run",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-            TumbilCard(onClick = onCopilot) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
+                TumbilCard(modifier = Modifier.weight(1f), onClick = onCopilot) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Column {
-                        Text("Copilot", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Ask about stock, deals, margin or the next action",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text("Copilot", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Ask the agent",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             tiles.chunked(2).forEach { pair ->

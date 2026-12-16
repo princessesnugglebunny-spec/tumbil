@@ -132,19 +132,21 @@ fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             item {
-                TumbilCard {
-                    Row {
-                        Column(Modifier.weight(1f)) {
-                            Text("This pass", style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
-                            Text(
-                                "${summary.counted} counted \u00b7 ${summary.uncounted} to go",
-                                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                        MoneyText(summary.totalValue)
+                TicketCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${summary.counted} counted \u00b7 ${summary.uncounted} to go",
+                            style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Stamp("pass", rotate = 3f)
                     }
-                    if (summary.missing > 0) {
-                        StatusPill("${summary.missing} missing", BrandColors.Danger)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MoneyText(summary.totalValue, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
+                        Spacer(Modifier.weight(1f))
+                        if (summary.missing > 0) {
+                            StatusPill("${summary.missing} missing", BrandColors.Danger)
+                        }
                     }
                 }
             }
@@ -158,6 +160,10 @@ fun StocktakeScreen(container: AppContainer, onBack: () -> Unit) {
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        if (item.lastCountedAt != null) {
+                            Stamp("counted", colour = BrandColors.Success, rotate = -3f)
+                            Spacer(Modifier.padding(horizontal = Space.xs))
                         }
                         TextButton(onClick = { container.stocktake.count(item.id) }) { Text("Count") }
                     }
@@ -187,7 +193,11 @@ fun CustomersScreen(container: AppContainer, onBack: () -> Unit) {
                     TumbilCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(customer.name, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(customer.name, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                                    Spacer(Modifier.padding(horizontal = Space.xs))
+                                    Stamp(customer.status, rotate = 0f)
+                                }
                                 Text(
                                     listOfNotNull(
                                         customer.channel,
@@ -251,9 +261,16 @@ fun KnowledgeScreen(container: AppContainer, onBack: () -> Unit) {
             } else {
                 items(data.knowledge, key = { it.id }) { document ->
                     TumbilCard {
-                        Text(document.title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                document.title,
+                                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Stamp(document.kind, rotate = 2f)
+                        }
                         Text(
-                            "${document.kind} \u00b7 ${document.category.label} \u00b7 ${document.chunks.size} chunks",
+                            "${document.category.label} \u00b7 ${document.chunks.size} chunks",
                             style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                             color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         )

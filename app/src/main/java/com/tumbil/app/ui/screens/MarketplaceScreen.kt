@@ -58,6 +58,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.tumbil.app.AppContainer
+import com.tumbil.app.marketplace.MarketplaceMode
 import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.app.marketplace.TumbilBridge
 import com.tumbil.app.marketplace.PageLog
@@ -171,12 +172,12 @@ fun MarketplaceScreen(
                 onTools = { showTools = true },
                 onChats = {
                     webView?.let { view ->
-                        if (!desktop) {
+                        if (MarketplaceMode.needsDesktopForChats(desktop)) {
                             desktop = true
                             view.settings.userAgentString = DESKTOP_UA
                             applyClientHints(view, mobile = false)
                         }
-                        view.loadUrl("https://www.facebook.com/messages/")
+                        view.loadUrl(MarketplaceMode.messagesUrl())
                     }
                 },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) },
@@ -270,8 +271,11 @@ fun MarketplaceScreen(
                         )
                         webChromeClient = object : WebChromeClient() {
                             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                                    PageLog.record("JS", "${message.message()} @${message.lineNumber()}")
+                                val text = message.message()
+                                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR &&
+                                    CONSOLE_NOISE.none { it in text }
+                                ) {
+                                    PageLog.record("JS", "$text @${message.lineNumber()}")
                                 }
                                 return false
                             }
@@ -298,7 +302,7 @@ fun MarketplaceScreen(
                             TumbilBridge { name -> browser.post { bridgeRequest = name } },
                             "TumbilBridge",
                         )
-                        loadUrl(if (desktop) DESKTOP_HOME else MarketplacePolicy.HOME)
+                        loadUrl(MarketplaceMode.homeUrl(desktop))
                         webView = this
                     }
                 },
@@ -453,9 +457,6 @@ fun MarketplaceScreen(
 /** Marketplace's create-listing entry point. */
 private const val CREATE_URL = "https://m.facebook.com/marketplace/create/"
 
-/** Marketplace home on the desktop site. */
-private const val DESKTOP_HOME = "https://www.facebook.com/marketplace/"
-
 /** Desktop Chrome UA used for the default desktop experience. */
 private const val DESKTOP_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -555,3 +556,9 @@ private fun injectPageScripts(
     }
 }
 
+/** Console messages that are Facebook's own deprecation noise, not failures. */
+private val CONSOLE_NOISE = listOf(
+    "Permissions policy violation",
+    "Deprecated feature used",
+    "The deviceorientation",
+)

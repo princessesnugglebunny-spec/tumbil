@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -26,6 +27,14 @@ class AppSmokeTest {
 
     @get:Rule
     val chain: TestRule = RuleChain.outerRule(OnboardingSeenRule()).around(compose)
+
+    @Test
+    fun marketplaceShowsTheHarnessRail() {
+        compose.onNodeWithText("MARKET").performClick()
+        compose.onNodeWithText("Home").assertIsDisplayed()
+        compose.onNodeWithText("Tools").assertIsDisplayed()
+        compose.onNodeWithText("Chats").performScrollTo().assertIsDisplayed()
+    }
 
     @Test
     fun todayIsTheStartScreen() {

@@ -37,8 +37,6 @@ internal class MarketplaceClient(
     private val scripts: Map<String, String>,
     private val onUrlChanged: (String) -> Unit,
     private val onLoading: (Boolean) -> Unit,
-    private val isDesktop: () -> Boolean,
-    private val onEmptyMarketplace: () -> Unit,
     private val onPageReady: (WebView, String) -> Unit,
     private val onError: (String) -> Unit,
 ) : WebViewClient() {
@@ -46,7 +44,6 @@ internal class MarketplaceClient(
     private var lastBounce = ""
     private var lastBounceAt = 0L
     private var lastAutoTestUrl = ""
-    private var lastItemCheckUrl = ""
     private val recentBounces = ArrayDeque<Long>()
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
@@ -125,19 +122,6 @@ internal class MarketplaceClient(
         onPageReady(view, url)
         // Some Facebook pages render white until the view is invalidated.
         view.postDelayed({ view.invalidate() }, 400)
-        // If the mobile Marketplace page renders no listings, fall back to the desktop site once.
-        if (url.contains("/marketplace") && url != lastItemCheckUrl && !isDesktop()) {
-            lastItemCheckUrl = url
-            view.postDelayed({
-                view.evaluateJavascript(
-                    "document.querySelectorAll('a[href*=\"/marketplace/item/\"]').length",
-                ) { value ->
-                    val count = value?.trim('"')?.toIntOrNull() ?: -1
-                    PageLog.record("AUTO", "item links: $count")
-                    if (count == 0) onEmptyMarketplace()
-                }
-            }, 7000)
-        }
         // Record what Marketplace actually rendered once per URL.
         if (url.contains("/marketplace") && url != lastAutoTestUrl) {
             lastAutoTestUrl = url

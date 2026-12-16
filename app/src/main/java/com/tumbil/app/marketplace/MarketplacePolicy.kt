@@ -83,7 +83,11 @@ class MarketplacePolicy(
         const val LOGIN = "https://m.facebook.com/login/?next=$HOME"
 
         /** Hosts that count as Facebook navigation. */
-        val FACEBOOK_HOSTS = listOf("facebook.com", "fb.com", "fb.me", "fb.watch", "fbcdn.net", "fbsbx.com")
+        val FACEBOOK_HOSTS = listOf(
+            "facebook.com", "fb.com", "fb.me", "fb.watch", "fbcdn.net", "fbsbx.com",
+            // Messenger web is where listing chats live; keep it in the app.
+            "messenger.com",
+        )
 
         /** Path prefixes that may load. */
         val ALLOWED_PREFIXES = listOf(

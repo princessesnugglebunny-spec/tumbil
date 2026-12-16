@@ -76,6 +76,8 @@ class MarketplacePolicyTest {
         val policy = policy()
         assertTrue(policy.isFacebookHost(URI("https://www.facebook.com/marketplace")))
         assertTrue(policy.isFacebookHost(URI("https://fb.me/abc")))
+        assertTrue(policy.isFacebookHost(URI("https://www.messenger.com/t/1")))
+        assertTrue(policy.isAllowed(URI("https://www.messenger.com/t/1")))
         assertFalse(policy.isFacebookHost(URI("https://example.com/")))
         assertTrue(policy.isAllowed(URI("https://cdn.example.com/app.js")))
     }

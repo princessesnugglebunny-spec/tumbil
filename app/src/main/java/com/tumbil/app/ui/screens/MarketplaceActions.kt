@@ -51,6 +51,10 @@ internal fun importListing(
         val json = runCatching { JSONObject(raw) }.getOrNull() ?: return@evaluateJavascript
         val title = json.optString("title").trim().ifBlank { "Marketplace item" }
         val text = json.optString("text")
+        if (UNSUPPORTED_PAGE.containsMatchIn(title) || UNSUPPORTED_PAGE.containsMatchIn(text.take(400))) {
+            scope.launch { snackbar.showSnackbar("This page did not load \u2014 open a listing first") }
+            return@evaluateJavascript
+        }
         val url = json.optString("url")
         val price = MarketplaceRules.parsePrice(text)
         container.stock.add(
@@ -244,3 +248,7 @@ internal fun String.stringResult(): String? {
 
 /** Parses a URL into a URI without throwing. */
 internal fun String.toUriOrNull(): URI? = runCatching { URI(this) }.getOrNull()
+
+/** Facebook's unsupported-browser page, which should never become stock. */
+internal val UNSUPPORTED_PAGE =
+    Regex("""browser (is )?not supported|unsupported browser|update your browser""", RegexOption.IGNORE_CASE)

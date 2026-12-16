@@ -102,11 +102,10 @@ fun MarketplaceScreen(
     var pendingPhotoUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var photoRequestAt by remember { mutableStateOf(0L) }
     var showLog by remember { mutableStateOf(false) }
-    var cleanups by remember { mutableStateOf(true) }
+    var cleanups by remember { mutableStateOf(false) }
     var currentPath by remember { mutableStateOf("") }
     var desktop by remember { mutableStateOf(false) }
     var mobileUa by remember { mutableStateOf("") }
-    var fallbackTried by remember { mutableStateOf(false) }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
     var benchOpen by remember { mutableStateOf(false) }
     var pageLoading by remember { mutableStateOf(false) }
@@ -170,7 +169,16 @@ fun MarketplaceScreen(
                 onHome = { webView?.loadUrl(MarketplacePolicy.HOME) },
                 onRefresh = { webView?.reload() },
                 onTools = { showTools = true },
-                onChats = { webView?.loadUrl("https://m.facebook.com/messages/") },
+                onChats = {
+                    webView?.let { view ->
+                        if (!desktop) {
+                            desktop = true
+                            view.settings.userAgentString = DESKTOP_UA
+                            applyClientHints(view, mobile = false)
+                        }
+                        view.loadUrl("https://www.messenger.com/")
+                    }
+                },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) },
                 onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
                 onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
@@ -226,25 +234,24 @@ fun MarketplaceScreen(
                             scripts = scripts,
                             onUrlChanged = { url -> currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath },
                             onLoading = { loading -> pageLoading = loading },
-                            isDesktop = { desktop },
-                            onEmptyMarketplace = {
-                                if (!fallbackTried && !desktop) {
-                                    fallbackTried = true
-                                    webView?.let { view ->
-                                        desktop = true
-                                        view.settings.userAgentString = DESKTOP_UA
-                                        applyClientHints(view, mobile = false)
-                                        PageLog.record("AUTO", "no listings on the mobile page; trying the desktop site")
-                                        view.loadUrl("https://www.facebook.com/marketplace/")
-                                    }
-                                }
-                            },
                             onPageReady = { view, url ->
                                 currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath
                                 injectPageScripts(view, url, scripts, container, cleanups)
                                 view.evaluateJavascript(
                                     "(document.body ? document.body.innerText : '').slice(0, 2000)",
-                                ) { text -> container.pageContext.update(url, text.stringResult()) }
+                                ) { text ->
+                                    val pageText = text.stringResult()
+                                    container.pageContext.update(url, pageText)
+                                    if (!desktop && pageText != null &&
+                                        UNSUPPORTED_PAGE.containsMatchIn(pageText.take(400))
+                                    ) {
+                                        desktop = true
+                                        view.settings.userAgentString = DESKTOP_UA
+                                        applyClientHints(view, mobile = false)
+                                        PageLog.record("AUTO", "unsupported browser page; switching to the desktop site")
+                                        view.reload()
+                                    }
+                                }
                                 val draft = pendingPublish
                                 if (draft != null && url.contains("/marketplace/create")) {
                                     pendingPublish = null
@@ -401,7 +408,7 @@ fun MarketplaceScreen(
                     showTools = false
                     cleanups = !cleanups
                     webView?.reload()
-                }) { Text(if (cleanups) "Turn clean-up off (raw page)" else "Turn clean-up on") }
+                }) { Text(if (cleanups) "Turn page clean-up off" else "Turn page clean-up on (experimental)") }
                 TextButton(onClick = {
                     showTools = false
                     webView?.let { view -> runSelfTest(view, scope) }

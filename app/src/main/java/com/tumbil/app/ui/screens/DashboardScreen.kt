@@ -32,8 +32,10 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import kotlin.time.Duration.Companion.days
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.Routes
 import com.tumbil.app.ui.components.ActionRow
@@ -61,6 +64,7 @@ import com.tumbil.core.model.ActionProposal
 import com.tumbil.core.model.CatalogPart
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.Money
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.JobStage
@@ -137,6 +141,12 @@ fun DashboardScreen(
         )
     }
     val recent = data.stock.sortedByDescending { it.createdAt }.take(3)
+    val weekStart = container.clock.now() - 7.days
+    val weekSold = data.deals.filter {
+        it.stage == DealStage.SOLD && it.soldAt != null && it.soldAt >= weekStart
+    }
+    val weekProfit = weekSold.fold(Money.ZERO) { sum, deal -> sum + container.deals.profit(deal.id).profit }
+    val activeJobs = data.jobs.count { it.stage != JobStage.SOLD }
     val next = remember(data, followUps) {
         nextAction(data, proposals, followUps, deposits, deliveries, lowParts)
     }
@@ -164,24 +174,42 @@ fun DashboardScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     AssistChip(onClick = { showAddStock = true }, label = { Text("Add stock") }, leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) })
                     AssistChip(onClick = onCopilot, label = { Text("Copilot") }, leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) })
-                    DASHBOARD_ACTIONS.forEach { action ->
-                        AssistChip(
-                            onClick = { onOpen(action.route) },
-                            label = { Text(action.label) },
-                            leadingIcon = { Icon(action.icon, contentDescription = null) },
-                        )
+                }
+                DASHBOARD_GROUPS.forEach { group ->
+                    Text(
+                        group.label.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = Space.sm),
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        group.actions.forEach { action ->
+                            AssistChip(
+                                onClick = { onOpen(action.route) },
+                                label = { Text(action.label) },
+                                leadingIcon = { Icon(action.icon, contentDescription = null) },
+                            )
+                        }
                     }
                 }
             }
         }
         item {
             TumbilCard(Modifier.padding(horizontal = Space.lg)) {
-                SectionTitle("Brief")
-                brief.forEach { line ->
-                    Row(Modifier.padding(vertical = Space.xxs)) {
-                        Text("\u2013 ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(line, style = MaterialTheme.typography.bodyMedium)
-                    }
+                Text(
+                    "Last 7 days",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(Modifier.padding(top = Space.xs)) {
+                    WeekStat("Sold", "${weekSold.size}", Modifier.weight(1f))
+                    WeekStat(
+                        "Profit",
+                        weekProfit.aud(),
+                        Modifier.weight(1f),
+                        MaterialTheme.tumbilColors().success,
+                    )
+                    WeekStat("Active jobs", "$activeJobs", Modifier.weight(1f))
                 }
             }
         }
@@ -228,10 +256,17 @@ fun DashboardScreen(
             }
         }
 
-        if (proposals.isNotEmpty()) {
-            item {
-                TumbilCard(Modifier.padding(horizontal = Space.lg)) {
-                    SectionTitle("Needs you")
+        item {
+            val attention = proposals.size + nudges.size
+            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("What needs you", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    if (attention > 0) {
+                        StatusPill("$attention", MaterialTheme.tumbilColors().accent)
+                    }
+                }
+                if (proposals.isNotEmpty()) {
                     ActionRow(
                         "Agent actions waiting",
                         "${proposals.size} proposal${if (proposals.size == 1) "" else "s"} to review",
@@ -239,16 +274,27 @@ fun DashboardScreen(
                         onAction = onCopilot,
                     )
                 }
-            }
-        }
-
-        if (nudges.isNotEmpty()) {
-            item {
-                TumbilCard(Modifier.padding(horizontal = Space.lg)) {
-                    SectionTitle("Nudges")
-                    nudges.take(3).forEach { nudge ->
-                        ActionRow(nudge.title, nudge.detail, "Open") { onOpen(nudgeRoute(nudge.kind)) }
-                    }
+                nudges.take(3).forEach { nudge ->
+                    ActionRow(nudge.title, nudge.detail, "Open") { onOpen(nudgeRoute(nudge.kind)) }
+                }
+                HorizontalDivider(
+                    Modifier.padding(vertical = Space.xs),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                )
+                brief.forEach { line ->
+                    Text(
+                        line,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = Space.xxs),
+                    )
+                }
+                if (attention == 0 && brief.isEmpty()) {
+                    Text(
+                        "Nothing needs you right now.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -465,18 +511,60 @@ private data class DashboardAction(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
 )
 
-/** Every section that used to live in the More hub. */
-private val DASHBOARD_ACTIONS = listOf(
-    DashboardAction("Jobs", Routes.JOBS, Icons.Outlined.Build),
-    DashboardAction("Deals", Routes.DEALS, Icons.Outlined.Handshake),
-    DashboardAction("Inbox", Routes.INBOX, Icons.Outlined.Inbox),
-    DashboardAction("Bookings", Routes.BOOKINGS, Icons.Outlined.Event),
-    DashboardAction("Invoices", Routes.INVOICES, Icons.Outlined.Receipt),
-    DashboardAction("Parts", Routes.PARTS, Icons.Outlined.Inventory2),
-    DashboardAction("Stocktake", Routes.STOCKTAKE, Icons.Outlined.QrCodeScanner),
-    DashboardAction("Customers", Routes.CUSTOMERS, Icons.Outlined.People),
-    DashboardAction("Sniper", Routes.SNIPER, Icons.Outlined.Storefront),
-    DashboardAction("Knowledge", Routes.KNOWLEDGE, Icons.Outlined.Book),
-    DashboardAction("MCP", Routes.MCP, Icons.Outlined.Extension),
-    DashboardAction("Settings", Routes.SETTINGS, Icons.Outlined.Settings),
+/** A titled group of destinations. */
+private data class DashboardGroup(
+    val label: String,
+    val actions: List<DashboardAction>,
 )
+
+/** Every section that used to live in the More hub, grouped by what it is for. */
+private val DASHBOARD_GROUPS = listOf(
+    DashboardGroup(
+        "Workshop",
+        listOf(
+            DashboardAction("Jobs", Routes.JOBS, Icons.Outlined.Build),
+            DashboardAction("Parts", Routes.PARTS, Icons.Outlined.Inventory2),
+            DashboardAction("Stocktake", Routes.STOCKTAKE, Icons.Outlined.QrCodeScanner),
+        ),
+    ),
+    DashboardGroup(
+        "Buyers",
+        listOf(
+            DashboardAction("Deals", Routes.DEALS, Icons.Outlined.Handshake),
+            DashboardAction("Inbox", Routes.INBOX, Icons.Outlined.Inbox),
+            DashboardAction("Customers", Routes.CUSTOMERS, Icons.Outlined.People),
+            DashboardAction("Bookings", Routes.BOOKINGS, Icons.Outlined.Event),
+        ),
+    ),
+    DashboardGroup(
+        "Money",
+        listOf(DashboardAction("Invoices", Routes.INVOICES, Icons.Outlined.Receipt)),
+    ),
+    DashboardGroup(
+        "Market and setup",
+        listOf(
+            DashboardAction("Sniper", Routes.SNIPER, Icons.Outlined.Storefront),
+            DashboardAction("Knowledge", Routes.KNOWLEDGE, Icons.Outlined.Book),
+            DashboardAction("MCP", Routes.MCP, Icons.Outlined.Extension),
+            DashboardAction("Settings", Routes.SETTINGS, Icons.Outlined.Settings),
+        ),
+    ),
+)
+
+/** Three compact numbers for the week. */
+@Composable
+private fun WeekStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    colour: Color = Color.Unspecified,
+) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.titleLarge, color = colour, maxLines = 1)
+        Text(
+            label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

@@ -143,7 +143,8 @@ fun DashboardScreen(
     val recent = data.stock.sortedByDescending { it.createdAt }.take(3)
     val weekStart = container.clock.now() - 7.days
     val weekSold = data.deals.filter {
-        it.stage == DealStage.SOLD && it.soldAt != null && it.soldAt >= weekStart
+        val soldAt = it.soldAt
+        it.stage == DealStage.SOLD && soldAt != null && soldAt >= weekStart
     }
     val weekProfit = weekSold.fold(Money.ZERO) { sum, deal -> sum + container.deals.profit(deal.id).profit }
     val activeJobs = data.jobs.count { it.stage != JobStage.SOLD }

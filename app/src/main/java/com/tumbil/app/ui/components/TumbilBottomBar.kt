@@ -1,7 +1,7 @@
 package com.tumbil.app.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,11 +61,12 @@ fun TumbilBottomBar(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clickable { onNavigate(destination.route) }
-                            .semantics {
-                                role = Role.Tab
-                                selected = active
-                            },
+                            .heightIn(min = 56.dp)
+                            .selectable(
+                                selected = active,
+                                role = Role.Tab,
+                                onClick = { onNavigate(destination.route) },
+                            ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {

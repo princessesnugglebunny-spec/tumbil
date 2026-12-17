@@ -2,6 +2,7 @@ package com.tumbil.app
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -49,6 +50,7 @@ class AppSmokeTest {
     fun commandPaletteOpens() {
         compose.onNodeWithText("MORE").performClick()
         compose.onNodeWithText("Command").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("copilot")
         compose.onNodeWithText("Ask Copilot").assertIsDisplayed()
     }
 

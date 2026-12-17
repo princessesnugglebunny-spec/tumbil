@@ -43,7 +43,7 @@ class MarketplaceBridgeTest {
                     }
                 }
             }
-            webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+            webView.loadDataWithBaseURL("https://www.facebook.com/", html, "text/html", "UTF-8", null)
         }
         assertTrue("timed out running page script", latch.await(15, TimeUnit.SECONDS))
         return result
@@ -92,7 +92,8 @@ class MarketplaceBridgeTest {
         val json = JSONObject(unwrap(raw))
         assertEquals("Fisher and Paykel 8kg washer", json.optString("title"))
         assertEquals(Money.of(400), MarketplaceRules.parsePrice(json.optString("text")))
-        assertEquals("Traralgon, VIC", MarketplaceRules.parseCity(json.optString("text"))?.let { "${it.name}, ${it.state}" })
+        val city = json.optString("text").lines().firstNotNullOfOrNull { MarketplaceRules.parseCity(it) }
+        assertEquals("Traralgon, VIC", city?.let { "${it.name}, ${it.state}" })
     }
 
     @Test

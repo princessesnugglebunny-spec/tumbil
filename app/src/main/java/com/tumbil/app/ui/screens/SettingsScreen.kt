@@ -536,6 +536,22 @@ fun SettingsScreen(container: AppContainer) {
                 )
             }
 
+            SectionLabel("Appearance")
+            TumbilCard {
+                val live by container.deviceSettings.liveBackgroundEnabled.collectAsState()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Live background")
+                        Text(
+                            "Animated sky on the Dashboard from Open-Meteo (no key), using your centre city.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = live, onCheckedChange = { container.deviceSettings.saveLiveBackground(it) })
+                }
+            }
+
             SectionLabel("Updates")
             TumbilCard {
                 var checking by remember { mutableStateOf(false) }

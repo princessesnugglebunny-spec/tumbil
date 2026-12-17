@@ -1,5 +1,7 @@
 package com.tumbil.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SpaceDashboard
@@ -9,6 +11,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.tumbil.core.model.ProposalStatus
+import com.tumbil.core.weather.WeatherMood
+import com.tumbil.core.weather.WeatherRules
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.AgentBar
+import com.tumbil.app.ui.components.LiveBackground
 import com.tumbil.app.ui.components.BottomDestination
 import com.tumbil.app.ui.components.TumbilBottomBar
 import com.tumbil.app.ui.screens.ConversationScreen
@@ -59,6 +65,16 @@ fun TumbilApp(container: AppContainer) {
     var paletteOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val data by container.repositories.data.collectAsState()
+    val liveBackground by container.deviceSettings.liveBackgroundEnabled.collectAsState()
+    val weather by container.weather.reading.collectAsState()
+    LaunchedEffect(route, liveBackground, data.centerCity) {
+        if (route == Routes.DASHBOARD && liveBackground) {
+            container.weather.refresh(data.centerCity)
+        }
+    }
+    val mood = weather?.let {
+        WeatherRules.moodFor(it.condition, WeatherRules.phaseAt(java.time.LocalTime.now().hour, it.isDay))
+    } ?: WeatherMood.CLEAR_DAY
     val destinations = listOf(
         BottomDestination(Routes.DASHBOARD, "Dashboard", Icons.Outlined.SpaceDashboard),
         BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
@@ -92,11 +108,15 @@ fun TumbilApp(container: AppContainer) {
             }
         },
     ) { padding ->
-        NavHost(
-            navController = nav,
-            startDestination = Routes.DASHBOARD,
-            modifier = Modifier.padding(padding),
-        ) {
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            if (route == Routes.DASHBOARD && liveBackground) {
+                LiveBackground(mood = mood, modifier = Modifier.matchParentSize())
+            }
+            NavHost(
+                navController = nav,
+                startDestination = Routes.DASHBOARD,
+                modifier = Modifier.fillMaxSize(),
+            ) {
             composable(Routes.DASHBOARD) {
                 DashboardScreen(
                     container = container,
@@ -180,6 +200,7 @@ fun TumbilApp(container: AppContainer) {
             composable(Routes.SETTINGS) { SettingsScreen(container) }
             composable(Routes.MCP) { McpScreen(container) }
             composable(Routes.BOOKINGS) { BookingsScreen(container) }
+            }
         }
     }
 

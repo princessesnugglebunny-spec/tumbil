@@ -1,5 +1,7 @@
 package com.tumbil.app
 
+import com.tumbil.app.weather.WeatherStore
+
 import com.tumbil.app.update.UpdateChecker
 
 import com.tumbil.core.backup.PassphraseBackup
@@ -76,6 +78,9 @@ class AppContainer(context: Context) {
 
     /** Checks the rolling release for a newer build. */
     val updateChecker = UpdateChecker()
+
+    /** Cached Open-Meteo weather for the live background. */
+    val weather = WeatherStore(appContext, deviceSettings)
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

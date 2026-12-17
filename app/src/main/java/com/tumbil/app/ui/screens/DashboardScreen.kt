@@ -42,6 +42,7 @@ import kotlin.time.Duration.Companion.days
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -146,6 +147,14 @@ fun DashboardScreen(
         )
     }
     val recent = data.stock.sortedByDescending { it.createdAt }.take(3)
+    val liveBackground by container.deviceSettings.liveBackgroundEnabled.collectAsState()
+    val weather by container.weather.reading.collectAsState()
+    val reading = weather
+    val weatherLine = if (liveBackground && reading != null) {
+        reading.summary() + (data.centerCity?.let { " \u00b7 ${it.name}" } ?: "")
+    } else {
+        null
+    }
     val weekStart = container.clock.now() - 7.days
     val weekSold = data.deals.filter {
         val soldAt = it.soldAt
@@ -171,7 +180,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(bottom = Space.bottomInset),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        item { TodayHeader() }
+        item { TodayHeader(weatherLine) }
 
         item {
             NextActionTicket(
@@ -424,11 +433,12 @@ fun DashboardScreen(
 
 /** Greeting, date, level ring and streak. */
 @Composable
-private fun TodayHeader() {
+private fun TodayHeader(weatherLine: String? = null) {
     Column(Modifier.padding(horizontal = Space.lg, vertical = Space.md)) {
         Text(greeting(), style = MaterialTheme.typography.headlineMedium)
         Text(
-            LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("en", "AU"))).uppercase(),
+            LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("en", "AU"))).uppercase() +
+                (weatherLine?.let { " \u00b7 $it" } ?: ""),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

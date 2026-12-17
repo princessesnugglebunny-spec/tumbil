@@ -16,6 +16,7 @@ class DeviceSettings(context: Context) {
     private val onboarding = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_SEEN, false))
     private val relock = MutableStateFlow(0)
     private val seeded = MutableStateFlow(prefs.getBoolean(KEY_SEEDED, false))
+    private val liveBackground = MutableStateFlow(prefs.getBoolean(KEY_LIVE_BACKGROUND, false))
     private var lastBackgroundAt: Instant? = null
 
     /** Whether a biometric or device-credential lock is required at launch. */
@@ -37,6 +38,28 @@ class DeviceSettings(context: Context) {
     fun refresh() {
         appLock.value = prefs.getBoolean(KEY_APP_LOCK, false)
         onboarding.value = prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
+    }
+
+    /** Whether the animated weather background is on. */
+    val liveBackgroundEnabled: StateFlow<Boolean> = liveBackground
+
+    /** Enables or disables the animated background. */
+    fun saveLiveBackground(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_LIVE_BACKGROUND, enabled).apply()
+        liveBackground.value = enabled
+    }
+
+    /** Returns the cached weather payload, or null. */
+    fun cachedWeather(): String? = prefs.getString(KEY_WEATHER, null)
+
+    /** Returns when the weather was last fetched, or null. */
+    fun weatherFetchedAt(): Instant? = prefs.getString(KEY_WEATHER_AT, null)?.let {
+        runCatching { Instant.parse(it) }.getOrNull()
+    }
+
+    /** Stores the latest weather payload and its time. */
+    fun saveWeather(raw: String, at: Instant) {
+        prefs.edit().putString(KEY_WEATHER, raw).putString(KEY_WEATHER_AT, at.toString()).apply()
     }
 
     /** Whether the starter templates were installed. */
@@ -72,5 +95,8 @@ class DeviceSettings(context: Context) {
         const val KEY_APP_LOCK = "app_lock"
         const val KEY_ONBOARDING_SEEN = "onboarding_seen"
         const val KEY_SEEDED = "seeded"
+        const val KEY_LIVE_BACKGROUND = "live_background"
+        const val KEY_WEATHER = "weather"
+        const val KEY_WEATHER_AT = "weather_at"
     }
 }

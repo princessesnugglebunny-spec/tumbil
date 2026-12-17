@@ -41,7 +41,7 @@ class AppSmokeTest {
     fun marketplaceToolsShowTheSiteToggleAndLog() {
         compose.onNodeWithText("MARKET").performClick()
         compose.onNodeWithText("Tools").performClick()
-        compose.onNodeWithText("Switch to mobile site").assertIsDisplayed()
+        compose.onNodeWithText("Switch to desktop site").assertIsDisplayed()
         compose.onNodeWithText("Page log").performClick()
         compose.onNodeWithText("Copy").assertIsDisplayed()
     }

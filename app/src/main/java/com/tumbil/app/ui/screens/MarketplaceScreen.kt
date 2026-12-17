@@ -170,7 +170,7 @@ fun MarketplaceScreen(
                 viewerOpen = open
                 view.evaluateJavascript("window.__tbZoom && window.__tbZoom($open)", null)
             }
-            delay(500)
+            delay(1500)
         }
     }
 

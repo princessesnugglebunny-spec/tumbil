@@ -46,28 +46,6 @@ fun Stamp(
     }
 }
 
-/** Renders [count] as groups of five: four marks then a diagonal. */
-fun tally(count: Int): String = buildString {
-    repeat(count) { index ->
-        append(if ((index + 1) % 5 == 0) "/" else "|")
-    }
-}
-
-/** XP as tally marks instead of a popup. */
-@Composable
-fun TallyStrip(
-    count: Int,
-    modifier: Modifier = Modifier,
-    colour: Color = MaterialTheme.colorScheme.primary,
-) {
-    Text(
-        text = tally(count),
-        modifier = modifier,
-        style = MaterialTheme.typography.labelMedium,
-        color = colour,
-    )
-}
-
 /** Presence state of the agent. */
 enum class SparkState { IDLE, THINKING, PROPOSAL }
 

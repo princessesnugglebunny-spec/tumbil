@@ -291,18 +291,6 @@ fun FlowTopBar(
     }
 }
 
-/** Small dot separator used in metadata rows. */
-@Composable
-fun Dot() {
-    Text(" \u00b7 ", color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** Horizontal spacer with brand spacing. */
-@Composable
-fun Gap(width: Dp = Space.sm) {
-    Spacer(Modifier.width(width))
-}
-
 /** Tappable row with a title, subtitle and trailing action. */
 @Composable
 fun ActionRow(

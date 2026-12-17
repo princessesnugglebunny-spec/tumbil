@@ -157,6 +157,22 @@ class OverlayService : Service() {
         val speak = Button(this).apply {
             text = "Speak"
             setOnClickListener {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(
+                        this@OverlayService,
+                        android.Manifest.permission.RECORD_AUDIO,
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    status.text = "Allow the microphone in Tumbil's settings first"
+                    runCatching {
+                        startActivity(
+                            android.content.Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:$packageName"),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                    return@setOnClickListener
+                }
                 voice.listen(
                     onResult = {
                         input.setText(it)

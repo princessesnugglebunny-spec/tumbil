@@ -5,7 +5,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.webkit.WebViewCompat
 import com.tumbil.app.AppContainer
 import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.MarketplacePolicy
@@ -18,7 +17,6 @@ import com.tumbil.core.rules.PublishRules
 import com.tumbil.core.rules.ThreadPreviewParser
 import java.net.URI
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -103,25 +101,6 @@ internal fun scanWithSniper(
         )
         scope.launch {
             snackbar.showSnackbar("Scanned ${cards.size} cards \u00b7 ${matches.size} new matches")
-        }
-    }
-}
-
-/**
- * Loads Marketplace and records what the WebView actually got.
- *
- * The result lands in the Page log: URL, title, text length, listing links and
- * how many elements the clean-up hid.
- */
-internal fun runSelfTest(view: WebView, scope: CoroutineScope) {
-    val packageInfo = WebViewCompat.getCurrentWebViewPackage(view.context)
-    PageLog.record("SELF", "webview ${packageInfo?.versionName ?: "?"}")
-    PageLog.record("SELF", "ua ${view.settings.userAgentString.take(140)}")
-    view.loadUrl(MarketplacePolicy.HOME)
-    scope.launch {
-        delay(8000)
-        view.evaluateJavascript(SELF_TEST_JS) { value ->
-            PageLog.record("SELF", value.stringResult() ?: value)
         }
     }
 }

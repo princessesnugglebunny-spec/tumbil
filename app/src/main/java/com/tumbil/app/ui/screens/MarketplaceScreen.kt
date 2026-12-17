@@ -110,6 +110,7 @@ fun MarketplaceScreen(
     var desktop by remember { mutableStateOf(true) }
     var mobileUa by remember { mutableStateOf("") }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
+    var selfTestPending by remember { mutableStateOf(false) }
     var benchOpen by remember { mutableStateOf(false) }
     var pageLoading by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
@@ -129,6 +130,16 @@ fun MarketplaceScreen(
             },
             allowRootUntil = { rootUntil.get() },
         )
+    }
+
+    fun captureSelfTest(view: WebView) {
+        PageLog.record(
+            "SELF",
+            "webview ${WebViewCompat.getCurrentWebViewPackage(context)?.versionName ?: "?"}",
+        )
+        view.evaluateJavascript(SELF_TEST_JS) { value ->
+            PageLog.record("SELF", value.stringResult() ?: value)
+        }
     }
 
     BackHandler {
@@ -247,6 +258,10 @@ fun MarketplaceScreen(
                                 view.evaluateJavascript(
                                     "(document.body ? document.body.innerText : '').slice(0, 2000)",
                                 ) { text ->
+                                    if (selfTestPending) {
+                                        selfTestPending = false
+                                        view.postDelayed({ captureSelfTest(view) }, 1500)
+                                    }
                                     val pageText = text.stringResult()
                                     container.pageContext.update(url, pageText)
                                     if (!desktop && pageText != null &&
@@ -421,7 +436,9 @@ fun MarketplaceScreen(
                 }) { Text(if (cleanups) "Turn page clean-up off" else "Turn page clean-up on (experimental)") }
                 TextButton(onClick = {
                     showTools = false
-                    webView?.let { view -> runSelfTest(view, scope) }
+                    webView?.let { view ->
+                        if (pageLoading) selfTestPending = true else captureSelfTest(view)
+                    }
                 }) { Text("Marketplace self-test") }
                 TextButton(onClick = {
                     showTools = false
@@ -562,4 +579,6 @@ private val CONSOLE_NOISE = listOf(
     "Permissions policy violation",
     "Deprecated feature used",
     "The deviceorientation",
+    "still waiting on run dependencies",
+    "Unknown sync trigger",
 )

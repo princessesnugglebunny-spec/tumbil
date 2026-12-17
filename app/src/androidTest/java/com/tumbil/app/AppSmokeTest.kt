@@ -55,6 +55,17 @@ class AppSmokeTest {
     }
 
     @Test
+    fun sniperSearchCanBeSaved() {
+        compose.onNodeWithText("MORE").performClick()
+        compose.onNodeWithText("Sniper").performClick()
+        compose.onNodeWithText("New search").performClick()
+        compose.onNodeWithText("Name").performTextInput("Fridges")
+        compose.onNodeWithText("Query").performTextInput("fridge")
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Fridges").assertIsDisplayed()
+    }
+
+    @Test
     fun todayIsTheStartScreen() {
         compose.onNodeWithText("Today").assertIsDisplayed()
         compose.onNodeWithText("MARKET").assertIsDisplayed()

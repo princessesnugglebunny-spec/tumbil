@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.tumbil.app.AppContainer
 import com.tumbil.app.marketplace.CityTables
+import com.tumbil.app.marketplace.PageLog
 import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.app.marketplace.PageLog
 import com.tumbil.core.model.ListingDraft
@@ -50,11 +51,16 @@ internal fun importListing(
         val title = json.optString("title").trim().ifBlank { "Marketplace item" }
         val text = json.optString("text")
         if (MarketplaceRules.isUnsupportedPage(title) || MarketplaceRules.isUnsupportedPage(text.take(400))) {
+            PageLog.record("IMPORT", "refused: unsupported browser page")
             scope.launch { snackbar.showSnackbar("This page did not load \u2014 open a listing first") }
             return@evaluateJavascript
         }
         val url = json.optString("url")
         val price = MarketplaceRules.parsePrice(text)
+        PageLog.record(
+            "IMPORT",
+            "title=${title.take(40)} price=${price?.aud() ?: "-"} url=${url.take(70)}",
+        )
         container.stock.add(
             name = title.take(80),
             purchaseCost = Money.ZERO,
@@ -99,6 +105,7 @@ internal fun scanWithSniper(
             center = container.repositories.settings.centerCity(),
             index = CityTables.load(webView.context),
         )
+        PageLog.record("SCAN", "cards=${cards.size} matches=${matches.size}")
         scope.launch {
             snackbar.showSnackbar("Scanned ${cards.size} cards \u00b7 ${matches.size} new matches")
         }

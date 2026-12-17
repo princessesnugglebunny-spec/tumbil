@@ -190,6 +190,7 @@ fun MarketplaceScreen(
                             desktop = true
                             view.settings.userAgentString = DESKTOP_UA
                             applyClientHints(view, mobile = false)
+                            PageLog.record("MODE", "desktop for chats")
                         }
                         view.loadUrl(MarketplaceMode.messagesUrl())
                     }
@@ -428,6 +429,7 @@ fun MarketplaceScreen(
                     val view = webView ?: return@TextButton
                     view.settings.userAgentString = if (desktop) DESKTOP_UA else mobileUa
                     applyClientHints(view, mobile = !desktop)
+                    PageLog.record("MODE", if (desktop) "desktop" else "mobile")
                     view.reload()
                 }) { Text(if (desktop) "Switch to mobile site" else "Switch to desktop site") }
                 TextButton(onClick = {

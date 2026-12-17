@@ -79,8 +79,8 @@ class AppContainer(context: Context) {
     /** Checks the rolling release for a newer build. */
     val updateChecker = UpdateChecker()
 
-    /** Cached Open-Meteo weather for the live background. */
-    val weather = WeatherStore(appContext, deviceSettings)
+    /** Cached Open-Meteo weather for the live background (built on first use). */
+    val weather: WeatherStore by lazy { WeatherStore(appContext, deviceSettings) }
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

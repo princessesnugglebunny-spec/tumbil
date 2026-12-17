@@ -17,7 +17,7 @@
 
   function shouldHide(text) {
     var lower = (text || '').toLowerCase();
-    if (FILTER.hideSponsored && (lower.indexOf('sponsored') >= 0 || lower.indexOf('boosted') >= 0)) return true;
+    if (FILTER.hideSponsored && /sponsored|boosted|paid partnership|promoted/.test(lower)) return true;
     if (FILTER.hideShipping && lower.indexOf('ships to you') >= 0) return true;
     if (FILTER.hideAds && lower.indexOf('ad from seller') >= 0) return true;
     for (var i = 0; i < BLOCK.length; i++) {

@@ -143,6 +143,13 @@ fun MarketplaceScreen(
         }
     }
 
+    val pendingUrl = container.marketplaceIntent.pendingUrl
+    LaunchedEffect(pendingUrl, webView) {
+        val view = webView ?: return@LaunchedEffect
+        val url = container.marketplaceIntent.consume() ?: return@LaunchedEffect
+        view.loadUrl(url)
+    }
+
     BackHandler {
         val view = webView
         if (view != null && view.canGoBack()) view.goBack() else activity?.finish()
@@ -555,20 +562,26 @@ private fun injectPageScripts(
         path.startsWith("/photo") ||
         path.startsWith("/media")
     val isCreate = path.startsWith("/marketplace/create")
-    if (isMarketplace && !isCreate && cleanups) {
-        view.evaluateJavascript(scripts.getValue("chrome"), null)
-        view.evaluateJavascript(scripts.getValue("panel"), null)
-        view.evaluateJavascript(scripts.getValue("photo"), null)
-        view.evaluateJavascript(scripts.getValue("zoom"), null)
-        val filters = container.repositories.settings.filterSettings()
-        val filterJson = JSONObject().apply {
-            put("blockedWords", JSONArray(filters.blockedWords))
-            put("hideSponsored", filters.hideSponsored)
-            put("hideShipping", filters.hideShipping)
-            put("hideAds", filters.hideAds)
+    if (isMarketplace && !isCreate) {
+        if (cleanups) {
+            view.evaluateJavascript(scripts.getValue("chrome"), null)
+            view.evaluateJavascript(scripts.getValue("photo"), null)
+            view.evaluateJavascript(scripts.getValue("zoom"), null)
         }
-        view.evaluateJavascript("window.__tbFilter = $filterJson;", null)
-        view.evaluateJavascript(scripts.getValue("declutter"), null)
+        view.evaluateJavascript(scripts.getValue("panel"), null)
+        val filters = container.repositories.settings.filterSettings()
+        val wantsFilter = filters.hideAds || filters.hideSponsored || filters.hideShipping ||
+            filters.blockedWords.isNotEmpty()
+        if (wantsFilter) {
+            val filterJson = JSONObject().apply {
+                put("blockedWords", JSONArray(filters.blockedWords))
+                put("hideSponsored", filters.hideSponsored)
+                put("hideShipping", filters.hideShipping)
+                put("hideAds", filters.hideAds)
+            }
+            view.evaluateJavascript("window.__tbFilter = $filterJson;", null)
+            view.evaluateJavascript(scripts.getValue("declutter"), null)
+        }
     } else if (isFacebook) {
         val unclip = { view.evaluateJavascript(scripts.getValue("unclip"), null) }
         unclip()

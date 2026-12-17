@@ -165,4 +165,20 @@ class MarketplaceRulesTest {
         assertTrue(MarketplaceRules.isUnsupportedPage("Please update your browser to continue"))
         assertEquals(false, MarketplaceRules.isUnsupportedPage("Westinghouse fridge A\$250 Sydney, NSW"))
     }
+
+    @Test
+    fun `listing detection needs a title and an item url or price`() {
+        assertTrue(MarketplaceRules.looksLikeListing("https://www.facebook.com/marketplace/item/1", null, "Westinghouse fridge"))
+        assertTrue(MarketplaceRules.looksLikeListing(null, Money.of(250), "Fridge"))
+        assertEquals(false, MarketplaceRules.looksLikeListing(null, null, "Fridge"))
+        assertEquals(false, MarketplaceRules.looksLikeListing("https://www.facebook.com/marketplace/", null, "Facebook Marketplace"))
+        assertEquals(false, MarketplaceRules.looksLikeListing("https://www.facebook.com/login/", null, "Log in to Facebook"))
+        assertEquals(false, MarketplaceRules.looksLikeListing("https://www.facebook.com/marketplace/item/1", Money.of(10), "This browser is not supported"))
+    }
+
+    @Test
+    fun `titles lose the facebook suffix`() {
+        assertEquals("Westinghouse fridge", MarketplaceRules.cleanTitle("Westinghouse fridge | Facebook"))
+        assertEquals("Fridge", MarketplaceRules.cleanTitle("  Fridge - Facebook "))
+    }
 }

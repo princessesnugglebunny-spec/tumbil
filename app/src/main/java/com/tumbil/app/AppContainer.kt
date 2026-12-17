@@ -16,6 +16,7 @@ import com.tumbil.app.data.LocalRepositories
 import com.tumbil.app.data.SnapshotStore
 import com.tumbil.app.marketplace.MarketplacePageContext
 import com.tumbil.app.ui.AgentBarTitle
+import com.tumbil.app.ui.MarketplaceIntent
 import com.tumbil.app.media.PhotoStore
 import com.tumbil.core.agent.AgentService
 import com.tumbil.core.agent.RuleProvider
@@ -75,6 +76,9 @@ class AppContainer(context: Context) {
 
     /** Title the current screen wants in the global agent bar. */
     val agentBarTitle: AgentBarTitle = AgentBarTitle()
+
+    /** A URL the Marketplace WebView should open next. */
+    val marketplaceIntent = MarketplaceIntent()
 
     /** Checks the rolling release for a newer build. */
     val updateChecker = UpdateChecker()

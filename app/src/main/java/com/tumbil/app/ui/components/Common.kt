@@ -334,4 +334,4 @@ fun PerforatedDivider(
 }
 
 /** Cards stay translucent so the live background shows through. */
-private const val CARD_ALPHA = 0.78f
+private const val CARD_ALPHA = 0.62f

@@ -195,7 +195,15 @@ fun TumbilApp(container: AppContainer) {
             composable(Routes.CUSTOMERS) { CustomersScreen(container) }
             composable(Routes.KNOWLEDGE) { KnowledgeScreen(container) }
             composable(Routes.SNIPER) {
-                SniperScreen(container = container, onScan = { nav.navigate(Routes.MARKETPLACE) })
+                SniperScreen(
+                    container = container,
+                    onScan = {
+                        nav.navigate(Routes.MARKETPLACE) {
+                            popUpTo(Routes.DASHBOARD)
+                            launchSingleTop = true
+                        }
+                    },
+                )
             }
             composable(Routes.SETTINGS) { SettingsScreen(container) }
             composable(Routes.MCP) { McpScreen(container) }

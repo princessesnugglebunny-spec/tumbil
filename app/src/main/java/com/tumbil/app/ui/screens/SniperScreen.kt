@@ -105,6 +105,10 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                     }
                     Row {
                         TextButton(onClick = {
+                            container.marketplaceIntent.open(match.url)
+                            onScan()
+                        }) { Text("Show listing") }
+                        TextButton(onClick = {
                             container.sniper.recordBuy(match.id, match.price ?: Money.ZERO)
                             container.sniper.dismiss(match.id)
                         }) { Text("Bought it") }

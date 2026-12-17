@@ -140,7 +140,7 @@ object MarketplaceRules {
     /** Returns true when a card is a sponsored/boosted listing. */
     fun isSponsored(cardText: String): Boolean {
         val text = cardText.lowercase()
-        return "sponsored" in text || "boosted" in text
+        return listOf("sponsored", "boosted", "paid partnership", "promoted").any { it in text }
     }
 
     /** Returns true when a card offers shipping. */
@@ -235,6 +235,30 @@ object MarketplaceRules {
      * Such a page must never be imported as stock or trusted as loaded.
      */
     fun isUnsupportedPage(text: String): Boolean = unsupported.containsMatchIn(text)
+
+    private val genericTitles = setOf(
+        "facebook", "facebook marketplace", "marketplace", "messenger",
+        "log in to facebook", "log into facebook", "facebook - log in or sign up",
+    )
+
+    /**
+     * True when the extracted page is a real listing worth importing.
+     *
+     * A generic Facebook page (login, marketplace home, unsupported browser)
+     * is never a listing, even if it carries a stray price.
+     */
+    fun looksLikeListing(url: String?, price: Money?, title: String): Boolean {
+        if (isUnsupportedPage(title)) return false
+        if (title.trim().lowercase() in genericTitles) return false
+        val hasItemUrl = url?.contains("/marketplace/item/") == true
+        return hasItemUrl || price != null
+    }
+
+    /** Trims Facebook's page-title suffixes from a listing title. */
+    fun cleanTitle(raw: String): String = raw
+        .substringBefore(" | Facebook")
+        .substringBefore(" - Facebook")
+        .trim()
 
     /** Extracts `/marketplace/item/<id>` from text, or null. */
     fun itemIdFrom(text: String): String? = itemPattern.find(text)?.groupValues?.get(1)

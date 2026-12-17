@@ -61,7 +61,7 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
     val twinkle = if (animated) twinkleState else 0.7f
     val background = MaterialTheme.colorScheme.background
     val scrim = Brush.verticalGradient(
-        listOf(background.copy(alpha = 0.55f), background.copy(alpha = 0.22f)),
+        listOf(background.copy(alpha = 0.50f), background.copy(alpha = 0.08f)),
     )
     val palette = mood.palette()
     val night = mood.isNight()
@@ -143,16 +143,16 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
 
 /** Soft tint per mood; the scrim keeps it subtle. */
 private fun WeatherMood.palette(): List<Color> = when (this) {
-    WeatherMood.CLEAR_DAY -> listOf(Color(0xFFFFF3E2), Color(0xFFFFE7C6))
-    WeatherMood.CLEAR_NIGHT -> listOf(Color(0xFF1B2437), Color(0xFF2A3550))
-    WeatherMood.CLOUDY_DAY -> listOf(Color(0xFFE9EDF1), Color(0xFFD7DEE6))
-    WeatherMood.CLOUDY_NIGHT -> listOf(Color(0xFF20242E), Color(0xFF303644))
-    WeatherMood.RAIN -> listOf(Color(0xFF9FB0C3), Color(0xFF7B8FA6))
-    WeatherMood.STORM -> listOf(Color(0xFF5B6475), Color(0xFF3E4554))
-    WeatherMood.FOG -> listOf(Color(0xFFE4E2DC), Color(0xFFD2CFC7))
-    WeatherMood.SNOW -> listOf(Color(0xFFEAF2FA), Color(0xFFD6E4F2))
-    WeatherMood.DAWN -> listOf(Color(0xFFFFE0C9), Color(0xFFF6C9D8))
-    WeatherMood.DUSK -> listOf(Color(0xFFF6C79A), Color(0xFFC9A7C9))
+    WeatherMood.CLEAR_DAY -> listOf(Color(0xFFFFE9C7), Color(0xFFFFD59A))
+    WeatherMood.CLEAR_NIGHT -> listOf(Color(0xFF101A2E), Color(0xFF24324F))
+    WeatherMood.CLOUDY_DAY -> listOf(Color(0xFFDCE3EA), Color(0xFFBFCAD6))
+    WeatherMood.CLOUDY_NIGHT -> listOf(Color(0xFF1A1F29), Color(0xFF2A3140))
+    WeatherMood.RAIN -> listOf(Color(0xFF8FA3B8), Color(0xFF5E7186))
+    WeatherMood.STORM -> listOf(Color(0xFF4C5464), Color(0xFF2E3440))
+    WeatherMood.FOG -> listOf(Color(0xFFDFDCD4), Color(0xFFC6C2B8))
+    WeatherMood.SNOW -> listOf(Color(0xFFE3EEF9), Color(0xFFC9DCEF))
+    WeatherMood.DAWN -> listOf(Color(0xFFFFD3B0), Color(0xFFF0B7C8))
+    WeatherMood.DUSK -> listOf(Color(0xFFF2B77E), Color(0xFFB58FB8))
 }
 
 /** True for moods that read as night. */

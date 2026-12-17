@@ -46,24 +46,26 @@ internal fun importListing(
             return@evaluateJavascript
         }
         val json = runCatching { JSONObject(raw) }.getOrNull() ?: return@evaluateJavascript
-        val title = json.optString("title").trim().ifBlank { "Marketplace item" }
+        val title = MarketplaceRules.cleanTitle(json.optString("title")).ifBlank { "Marketplace item" }
         val text = json.optString("text")
-        if (MarketplaceRules.isUnsupportedPage(title) || MarketplaceRules.isUnsupportedPage(text.take(400))) {
-            PageLog.record("IMPORT", "refused: unsupported browser page")
-            scope.launch { snackbar.showSnackbar("This page did not load \u2014 open a listing first") }
-            return@evaluateJavascript
-        }
         val url = json.optString("url")
         val price = MarketplaceRules.parsePrice(text)
+        if (MarketplaceRules.isUnsupportedPage(text.take(400)) || !MarketplaceRules.looksLikeListing(url, price, title)) {
+            PageLog.record("IMPORT", "refused: not a listing (title=${title.take(30)})")
+            scope.launch { snackbar.showSnackbar("Open a Marketplace listing first") }
+            return@evaluateJavascript
+        }
+        val city = text.lines().firstNotNullOfOrNull { MarketplaceRules.parseCity(it) }
         PageLog.record(
             "IMPORT",
-            "title=${title.take(40)} price=${price?.aud() ?: "-"} url=${url.take(70)}",
+            "title=${title.take(40)} price=${price?.aud() ?: "-"} city=${city?.name ?: "-"}",
         )
         container.stock.add(
             name = title.take(80),
             purchaseCost = Money.ZERO,
             category = MarketplaceRules.categoryFromTitle(title),
             salePrice = price,
+            location = city?.let { "${it.name}, ${it.state}" } ?: "",
             sourceListingUrl = url,
         )
         scope.launch {

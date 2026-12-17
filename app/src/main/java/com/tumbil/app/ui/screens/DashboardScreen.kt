@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,18 +43,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.Routes
 import com.tumbil.app.ui.components.ActionRow
 import com.tumbil.app.ui.components.AddStockDialog
 import com.tumbil.app.ui.components.KpiTile
 import com.tumbil.app.ui.components.MoneyText
-import com.tumbil.app.ui.components.ProgressRing
 import com.tumbil.app.ui.components.SectionTitle
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
-import com.tumbil.app.ui.components.TallyStrip
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space

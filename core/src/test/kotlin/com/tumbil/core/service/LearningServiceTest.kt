@@ -4,7 +4,6 @@ import com.tumbil.core.TestWorld
 import com.tumbil.core.model.ChecklistStatus
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.Money
-import com.tumbil.core.model.PartNeed
 import com.tumbil.core.model.PartStatus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

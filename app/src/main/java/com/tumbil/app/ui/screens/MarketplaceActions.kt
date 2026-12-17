@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import com.tumbil.app.AppContainer
 import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.PageLog
-import com.tumbil.app.marketplace.MarketplacePolicy
 import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.MessageSource
 import com.tumbil.core.model.Money

@@ -1,6 +1,5 @@
 package com.tumbil.core.service
 
-import com.tumbil.core.model.IdGenerator
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.support.TimeSource
 

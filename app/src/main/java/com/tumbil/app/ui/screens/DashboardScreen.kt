@@ -68,9 +68,7 @@ import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.JobStage
-import com.tumbil.core.model.LevelInfo
 import com.tumbil.core.model.ProposalStatus
-import com.tumbil.core.model.Quest
 import com.tumbil.core.model.Reminder
 import com.tumbil.core.model.ReminderKind
 import com.tumbil.core.model.StockItem
@@ -384,9 +382,6 @@ private fun RecentRow(item: StockItem) {
         MoneyText(item.salePrice ?: item.purchaseCost)
     }
 }
-
-/** One quest with a tally and a bar. */
-@Composable
 
 /** Chooses the most useful next action from the current state. */
 private fun nextAction(

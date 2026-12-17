@@ -108,7 +108,7 @@ fun MarketplaceScreen(
     var showLog by remember { mutableStateOf(false) }
     var cleanups by remember { mutableStateOf(false) }
     var currentPath by remember { mutableStateOf("") }
-    var desktop by remember { mutableStateOf(true) }
+    var desktop by remember { mutableStateOf(false) }
     var mobileUa by remember { mutableStateOf("") }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
     var selfTestPending by remember { mutableStateOf(false) }

@@ -1,5 +1,13 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.core.update.UpdateRules
+
+import com.tumbil.app.update.Distribution
+
+import com.tumbil.app.ui.components.BusyButton
+
+import com.tumbil.app.BuildConfig
+
 import com.tumbil.app.ui.components.LedgerBody
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -523,6 +531,57 @@ fun SettingsScreen(container: AppContainer) {
                 }
                 Text(
                     "Keystore encryption restores on this install only. A passphrase export restores on any phone. The plain export is portable but unencrypted.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            SectionLabel("Updates")
+            TumbilCard {
+                var checking by remember { mutableStateOf(false) }
+                var updateMessage by remember { mutableStateOf<String?>(null) }
+                var updateUrl by remember { mutableStateOf<String?>(null) }
+                Text(
+                    "Tumbil ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    BusyButton(text = "Check for updates", busy = checking, onClick = {
+                        checking = true
+                        updateMessage = null
+                        updateUrl = null
+                        scope.launch {
+                            val result = container.updateChecker.check()
+                            checking = false
+                            result.onSuccess { release ->
+                                val remote = UpdateRules.buildNumber(release.name)
+                                if (UpdateRules.isNewer(BuildConfig.VERSION_CODE, remote)) {
+                                    updateMessage = "Update available: build $remote"
+                                    updateUrl = release.apkUrl ?: Distribution.RELEASE_PAGE
+                                } else {
+                                    updateMessage = "You are on the latest build."
+                                }
+                            }.onFailure { updateMessage = it.message }
+                        }
+                    })
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Distribution.RELEASE_PAGE)))
+                    }) { Text("Releases") }
+                }
+                updateMessage?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                updateUrl?.let { url ->
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }) { Text("Download") }
+                }
+                Text(
+                    "Updates come from the GitHub releases, not a store.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

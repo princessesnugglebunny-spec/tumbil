@@ -60,8 +60,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Latest build
-          body: Debug APK from the latest main build.
+          name: Latest build · ${{ github.run_number }}
+          body: Debug and release APKs from main build ${{ github.run_number }}.
           prerelease: true
           files: |
             app/build/outputs/apk/debug/app-debug.apk

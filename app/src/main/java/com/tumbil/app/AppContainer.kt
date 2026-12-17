@@ -1,5 +1,7 @@
 package com.tumbil.app
 
+import com.tumbil.app.update.UpdateChecker
+
 import com.tumbil.core.backup.PassphraseBackup
 
 import android.content.Context
@@ -71,6 +73,9 @@ class AppContainer(context: Context) {
 
     /** Title the current screen wants in the global agent bar. */
     val agentBarTitle: AgentBarTitle = AgentBarTitle()
+
+    /** Checks the rolling release for a newer build. */
+    val updateChecker = UpdateChecker()
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

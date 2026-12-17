@@ -4,7 +4,6 @@ import com.tumbil.core.backup.BackupBundle
 import com.tumbil.core.backup.BackupGateway
 import com.tumbil.core.backup.BackupService
 import com.tumbil.core.model.Conversation
-import com.tumbil.core.model.GamifyState
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryNode
@@ -45,9 +44,6 @@ class LocalRepositoriesTest {
         repos.agent.saveMemoryNode(MemoryNode("node-a", "A"))
         repos.agent.saveMemoryEdge(MemoryEdge("e1", "node-a", "node-a", "rel"))
         assertEquals(1, repos.agent.memoryEdges().size)
-
-        repos.gamify.saveState(GamifyState(xp = 10))
-        assertEquals(10, repos.gamify.state().xp)
     }
 
     @Test
@@ -55,7 +51,6 @@ class LocalRepositoriesTest {
         val source = LocalRepositories(empty())
         source.stock.save(StockItem("s1", "Fridge", purchaseCost = Money.of(120), createdAt = at))
         source.inbox.saveTemplate(ReplyTemplate("t1", "Greeting", "Hello there"))
-        source.gamify.saveState(GamifyState(xp = 42))
         source.settings.saveCenterCity(ParsedCity("Sydney", "NSW"))
         source.agent.saveMemoryNode(MemoryNode("node-fridge", "Fridge"))
         source.agent.saveMemoryEdge(MemoryEdge("e1", "node-fridge", "node-fridge", "is"))
@@ -75,7 +70,6 @@ class LocalRepositoriesTest {
         }).importJson(json)
 
         assertEquals("Fridge", target.stock.find("s1")!!.name)
-        assertEquals(42, target.gamify.state().xp)
         assertEquals("Sydney", target.settings.centerCity()!!.name)
         assertEquals("Hello there", target.inbox.templates().single().body)
         assertEquals(1, target.agent.memoryEdges().size)

@@ -17,7 +17,16 @@
       seen[match[1]] = true;
       var card = anchor;
       for (var k = 0; k < 8 && card.parentElement; k++) {
-        card = card.parentElement;
+        var parent = card.parentElement;
+        // Never swallow a sibling listing: stop when the parent holds another item.
+        var siblingLinks = parent.querySelectorAll('a[href*="/marketplace/item/"]');
+        var otherIds = {};
+        for (var j = 0; j < siblingLinks.length; j++) {
+          var other = (siblingLinks[j].getAttribute('href') || '').match(/\/marketplace\/item\/(\d+)/);
+          if (other && other[1] !== match[1]) otherIds[other[1]] = true;
+        }
+        if (Object.keys(otherIds).length > 0) break;
+        card = parent;
         if ((card.innerText || '').length > 40) break;
       }
       out.push({

@@ -610,7 +610,7 @@ fun SettingsScreen(container: AppContainer) {
 
 /** Small uppercase section label. */
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     Text(
         text.uppercase(),
         style = MaterialTheme.typography.labelSmall,

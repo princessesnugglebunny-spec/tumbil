@@ -59,7 +59,10 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
     val drift = if (animated) driftState else 0.3f
     val fall = if (animated) fallState else 0.2f
     val twinkle = if (animated) twinkleState else 0.7f
-    val scrim = MaterialTheme.colorScheme.background.copy(alpha = 0.86f)
+    val background = MaterialTheme.colorScheme.background
+    val scrim = Brush.verticalGradient(
+        listOf(background.copy(alpha = 0.55f), background.copy(alpha = 0.22f)),
+    )
     val palette = mood.palette()
     val night = mood.isNight()
 

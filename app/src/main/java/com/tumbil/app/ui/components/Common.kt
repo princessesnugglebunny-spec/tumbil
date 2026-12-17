@@ -61,7 +61,7 @@ fun TumbilCard(
             modifier = modifier,
             shape = shape,
             border = border,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = CARD_ALPHA),
         ) {
             Column(Modifier.padding(Space.lg), content = content)
         }
@@ -70,7 +70,7 @@ fun TumbilCard(
             modifier = modifier,
             shape = shape,
             border = border,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = CARD_ALPHA),
         ) {
             Column(Modifier.padding(Space.lg), content = content)
         }
@@ -92,7 +92,7 @@ fun TicketCard(
             modifier = modifier,
             shape = shape,
             border = border,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = CARD_ALPHA),
         ) {
             Column(Modifier.padding(Space.lg), content = content)
         }
@@ -101,7 +101,7 @@ fun TicketCard(
             modifier = modifier,
             shape = shape,
             border = border,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = CARD_ALPHA),
         ) {
             Column(Modifier.padding(Space.lg), content = content)
         }
@@ -332,3 +332,6 @@ fun PerforatedDivider(
         )
     }
 }
+
+/** Cards stay translucent so the live background shows through. */
+private const val CARD_ALPHA = 0.78f

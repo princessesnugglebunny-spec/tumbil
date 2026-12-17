@@ -2,7 +2,9 @@ package com.tumbil.app.ui.screens
 
 import com.tumbil.app.ui.theme.tumbilColors
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -64,6 +67,7 @@ import com.tumbil.core.model.ActionProposal
 import com.tumbil.core.model.CatalogPart
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.InvoiceStatus
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryStatus
@@ -148,6 +152,14 @@ fun DashboardScreen(
     }
     val weekProfit = weekSold.fold(Money.ZERO) { sum, deal -> sum + container.deals.profit(deal.id).profit }
     val activeJobs = data.jobs.count { it.stage != JobStage.SOLD }
+    val balanceOnDeals = data.deals
+        .filter { it.stage != DealStage.SOLD && it.stage != DealStage.LOST }
+        .fold(Money.ZERO) { sum, deal ->
+            sum + ((deal.saleAmount ?: Money.ZERO) - (deal.deposit ?: Money.ZERO)).atLeast(Money.ZERO)
+        }
+    val unpaidInvoices = data.invoices
+        .filter { it.status == InvoiceStatus.ISSUED }
+        .fold(Money.ZERO) { sum, invoice -> sum + invoice.totalIncGst() }
     val next = remember(data, followUps) {
         nextAction(data, proposals, followUps, deposits, deliveries, lowParts)
     }
@@ -216,6 +228,57 @@ fun DashboardScreen(
         }
 
         item {
+            val total = kpis.funnel.values.sum()
+            TumbilCard(Modifier.padding(horizontal = Space.lg), onClick = { onOpen(Routes.JOBS) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Pipeline", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "$total jobs",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val busiest = (kpis.funnel.values.maxOrNull() ?: 0).coerceAtLeast(1)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = Space.sm).height(64.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(Space.xxs),
+                ) {
+                    JobStage.entries.forEach { stage ->
+                        val count = kpis.funnel[stage] ?: 0
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "$count",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height((4 + 28 * count / busiest).dp)
+                                    .background(
+                                        if (count > 0) {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                        } else {
+                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                        },
+                                        RoundedCornerShape(2.dp),
+                                    ),
+                            )
+                            Text(
+                                stage.label.take(3).uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                     KpiTile("Stock value", kpis.stockValue.aud(), hint = "${kpis.activeStock} items", modifier = Modifier.weight(1f))
@@ -247,6 +310,20 @@ fun DashboardScreen(
             }
         }
 
+        item {
+            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                Text("Money in play", style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.padding(top = Space.xs)) {
+                    WeekStat("Balance on deals", balanceOnDeals.aud(), Modifier.weight(1f))
+                    WeekStat(
+                        "Unpaid invoices",
+                        unpaidInvoices.aud(),
+                        Modifier.weight(1f),
+                        MaterialTheme.tumbilColors().warning,
+                    )
+                }
+            }
+        }
 
         if (reminders.isNotEmpty()) {
             item {

@@ -64,6 +64,14 @@ class AppSmokeTest {
     }
 
     @Test
+    fun canReturnToDashboardFromMarketplace() {
+        compose.onNodeWithText("MARKET").performClick()
+        compose.onNodeWithText("Marketplace").assertIsDisplayed()
+        compose.onNodeWithText("DASHBOARD").performClick()
+        compose.onNodeWithText("Dashboard").assertIsDisplayed()
+    }
+
+    @Test
     fun dashboardIsTheStartScreen() {
         compose.onNodeWithText("Dashboard").assertIsDisplayed()
         compose.onNodeWithText("MARKET").assertIsDisplayed()

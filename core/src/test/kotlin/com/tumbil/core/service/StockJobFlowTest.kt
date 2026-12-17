@@ -6,7 +6,6 @@ import com.tumbil.core.model.ChecklistStatus
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockStatus
-import com.tumbil.core.model.XpEventType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -24,7 +23,6 @@ class StockJobFlowTest {
         val job = world.jobRepo.findByStock(item.id)
         assertEquals(5, job!!.checklist.size)
         assertEquals(JobStage.RECEIVED, job.stage)
-        assertTrue(world.activity.events.any { it.first == XpEventType.STOCK_ADDED })
     }
 
     @Test
@@ -49,7 +47,6 @@ class StockJobFlowTest {
         val entry = job.checklist.first()
         world.jobs.setChecklistStatus(job.id, entry.id, ChecklistStatus.PASS)
         world.jobs.setChecklistStatus(job.id, entry.id, ChecklistStatus.PASS)
-        assertEquals(1, world.activity.events.count { it.first == XpEventType.CHECKLIST_ITEM })
     }
 
     @Test

@@ -7,10 +7,7 @@ import com.tumbil.core.model.Job
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockItem
 import com.tumbil.core.model.StockStatus
-import com.tumbil.core.model.XpEventType
 import com.tumbil.core.rules.ChecklistTemplates
-import com.tumbil.core.support.ActivitySink
-import com.tumbil.core.support.NoopActivitySink
 import com.tumbil.core.support.TimeSource
 
 /** Creates and maintains stock items together with their one-to-one refurb job. */
@@ -19,7 +16,6 @@ class StockService(
     private val jobs: JobRepository,
     private val ids: IdGenerator,
     private val time: TimeSource,
-    private val activity: ActivitySink = NoopActivitySink,
 ) {
 
     /**
@@ -67,7 +63,6 @@ class StockService(
                 updatedAt = now,
             ),
         )
-        activity.record(XpEventType.STOCK_ADDED, item.name)
         return item
     }
 

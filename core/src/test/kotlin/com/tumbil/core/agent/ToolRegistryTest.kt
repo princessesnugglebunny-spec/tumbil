@@ -18,7 +18,6 @@ class ToolRegistryTest {
         world.stock.add("Fridge", Money.of(120), salePrice = Money.of(450))
         assertTrue(world.tools.execute("stock.list", emptyMap()).contains("Fridge"))
         assertTrue(world.tools.execute("dashboard.kpis", emptyMap()).contains("active jobs"))
-        assertTrue(world.tools.execute("gamify.state", emptyMap()).startsWith("Level"))
         assertTrue(world.tools.execute("job.list", emptyMap()).contains("Fridge"))
     }
 

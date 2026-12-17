@@ -12,7 +12,6 @@ import com.tumbil.core.model.Customer
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.FollowUpTask
-import com.tumbil.core.model.GamifyState
 import com.tumbil.core.model.InboxNotification
 import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.ListingDraft
@@ -33,7 +32,6 @@ import com.tumbil.core.model.StockItem
 import com.tumbil.core.model.StocktakeEntry
 import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyClaim
-import com.tumbil.core.model.XpEvent
 import com.tumbil.core.rules.FilterSettings
 import com.tumbil.core.rules.ParsedCity
 import kotlinx.datetime.Instant
@@ -73,8 +71,6 @@ data class BackupBundle(
     val sniperMatches: List<SniperMatch> = emptyList(),
     val pricePoints: List<PricePoint> = emptyList(),
     val buyLog: List<BuyLogEntry> = emptyList(),
-    val gamify: GamifyState = GamifyState(),
-    val xpEvents: List<XpEvent> = emptyList(),
     val autonomy: AutonomySettings = AutonomySettings(),
     val automation: AutomationSettings = AutomationSettings(),
     val automationState: AutomationState = AutomationState(),

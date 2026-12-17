@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.ui.theme.Motion
@@ -103,5 +105,8 @@ fun SparkDot(state: SparkState, modifier: Modifier = Modifier) {
 /** Tappable spark that opens the Copilot. */
 @Composable
 fun SparkButton(state: SparkState, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier) { SparkDot(state) }
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.semantics { contentDescription = "Copilot" },
+    ) { SparkDot(state) }
 }

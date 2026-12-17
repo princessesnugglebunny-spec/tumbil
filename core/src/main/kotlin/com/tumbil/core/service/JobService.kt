@@ -9,12 +9,9 @@ import com.tumbil.core.model.Money
 import com.tumbil.core.model.PartNeed
 import com.tumbil.core.model.PartStatus
 import com.tumbil.core.model.StockStatus
-import com.tumbil.core.model.XpEventType
 import com.tumbil.core.rules.MoneyRules
 import com.tumbil.core.rules.PartRules
 import com.tumbil.core.rules.StageRules
-import com.tumbil.core.support.ActivitySink
-import com.tumbil.core.support.NoopActivitySink
 import com.tumbil.core.support.TimeSource
 
 /** Drives refurbishment jobs: stages, checklists, parts, labour and margin. */
@@ -24,7 +21,6 @@ class JobService(
     private val catalog: CatalogRepository,
     private val ids: IdGenerator,
     private val time: TimeSource,
-    private val activity: ActivitySink = NoopActivitySink,
 ) {
 
     /** Returns every job. */
@@ -47,7 +43,6 @@ class JobService(
         if (target == JobStage.SOLD) {
             stock.find(job.stockItemId)?.let { stock.save(it.copy(status = StockStatus.SOLD)) }
         }
-        activity.record(XpEventType.JOB_STAGE, "${job.stage.label} to ${target.label}")
         return updated
     }
 
@@ -59,7 +54,6 @@ class JobService(
         val updated = job.withChecklistEntry(entry.copy(status = status)).copy(updatedAt = time.now())
         jobs.save(updated)
         if (status == ChecklistStatus.PASS && entry.status != ChecklistStatus.PASS) {
-            activity.record(XpEventType.CHECKLIST_ITEM, entry.label)
         }
         return updated
     }

@@ -10,7 +10,6 @@ import com.tumbil.core.model.Customer
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.FollowUpTask
-import com.tumbil.core.model.GamifyState
 import com.tumbil.core.model.InboxNotification
 import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
@@ -31,14 +30,12 @@ import com.tumbil.core.model.StockItem
 import com.tumbil.core.model.StocktakeEntry
 import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyClaim
-import com.tumbil.core.model.XpEvent
 import com.tumbil.core.rules.FilterSettings
 import com.tumbil.core.rules.ParsedCity
 import com.tumbil.core.service.AgentRepository
 import com.tumbil.core.service.BillingRepository
 import com.tumbil.core.service.CatalogRepository
 import com.tumbil.core.service.CustomerRepository
-import com.tumbil.core.service.GamifyRepository
 import com.tumbil.core.service.InboxRepository
 import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.KnowledgeRepository
@@ -248,20 +245,6 @@ class MemorySniperRepository : SniperRepository {
     override fun buyLog(): List<BuyLogEntry> = buys.toList()
     override fun saveBuy(entry: BuyLogEntry) {
         buys += entry
-    }
-}
-
-/** In-memory [GamifyRepository]. */
-class MemoryGamifyRepository : GamifyRepository {
-    private var state = GamifyState()
-    private val events = mutableListOf<XpEvent>()
-    override fun state(): GamifyState = state
-    override fun saveState(state: GamifyState) {
-        this.state = state
-    }
-    override fun events(): List<XpEvent> = events.toList()
-    override fun saveEvent(event: XpEvent) {
-        events += event
     }
 }
 

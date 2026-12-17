@@ -9,13 +9,10 @@ import com.tumbil.core.model.PricePoint
 import com.tumbil.core.model.SniperMatch
 import com.tumbil.core.model.SniperSearch
 import com.tumbil.core.model.StockItem
-import com.tumbil.core.model.XpEventType
 import com.tumbil.core.rules.CityIndex
 import com.tumbil.core.rules.MarketplaceRules
 import com.tumbil.core.rules.ParsedCity
 import com.tumbil.core.rules.SniperRules
-import com.tumbil.core.support.ActivitySink
-import com.tumbil.core.support.NoopActivitySink
 import com.tumbil.core.support.TimeSource
 
 /** Saved searches, scanned Marketplace cards, matches, price history and buys. */
@@ -24,7 +21,6 @@ class SniperService(
     private val stockService: StockService,
     private val ids: IdGenerator,
     private val time: TimeSource,
-    private val activity: ActivitySink = NoopActivitySink,
 ) {
 
     /** Returns every saved search. */
@@ -110,7 +106,6 @@ class SniperService(
                 )
                 sniper.saveMatch(match)
                 card.price?.let { sniper.savePrice(PricePoint(card.itemId, it, match.foundAt)) }
-                activity.record(XpEventType.SNIPER_MATCH, card.title)
                 created += match
             }
         }

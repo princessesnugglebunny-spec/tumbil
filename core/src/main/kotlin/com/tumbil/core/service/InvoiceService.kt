@@ -6,10 +6,7 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.InvoiceLine
 import com.tumbil.core.model.InvoiceStatus
 import com.tumbil.core.model.Money
-import com.tumbil.core.model.XpEventType
 import com.tumbil.core.rules.MoneyRules
-import com.tumbil.core.support.ActivitySink
-import com.tumbil.core.support.NoopActivitySink
 import com.tumbil.core.support.TimeSource
 import java.util.Locale
 import kotlinx.datetime.Instant
@@ -21,7 +18,6 @@ class InvoiceService(
     private val stock: StockRepository,
     private val ids: IdGenerator,
     private val time: TimeSource,
-    private val activity: ActivitySink = NoopActivitySink,
 ) {
 
     /** Returns every invoice. */
@@ -68,7 +64,6 @@ class InvoiceService(
             abn = abn.ifBlank { invoice.abn },
         )
         billing.saveInvoice(updated)
-        activity.record(XpEventType.INVOICE_ISSUED, updated.number)
         return updated
     }
 

@@ -39,7 +39,6 @@ import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.ProgressRing
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.theme.Space
-import com.tumbil.core.model.XpEventType
 
 /** One guided page. */
 private data class Step(
@@ -113,8 +112,7 @@ fun OnboardingScreen(container: AppContainer) {
     val step = steps[index]
     val last = index == steps.lastIndex
 
-    fun finish(completed: Boolean) {
-        if (completed) container.gamify.record(XpEventType.ONBOARDING_COMPLETED, "First run")
+    fun finish() {
         container.deviceSettings.saveOnboardingSeen(true)
     }
 
@@ -169,27 +167,19 @@ fun OnboardingScreen(container: AppContainer) {
                 }
             }
             if (last) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Stamp("rookie", colour = MaterialTheme.tumbilColors().success)
-                    Spacer(Modifier.padding(horizontal = Space.sm))
-                    Text(
-                        "+${XpEventType.ONBOARDING_COMPLETED.xp} XP",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.tumbilColors().success,
-                    )
-                }
+                Stamp("rookie", colour = MaterialTheme.tumbilColors().success)
             }
         }
 
         Column {
             Button(
                 onClick = {
-                    if (last) finish(true) else index += 1
+                    if (last) finish() else index += 1
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (last) "Start on the bench" else "Next") }
             TextButton(
-                onClick = { finish(false) },
+                onClick = { finish() },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Skip for now") }
             Spacer(Modifier.height(Space.sm))

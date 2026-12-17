@@ -9,7 +9,6 @@ import com.tumbil.core.model.MarketplaceCard
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.ProposalStatus
 import com.tumbil.core.model.StockStatus
-import com.tumbil.core.model.XpEventType
 import com.tumbil.core.rules.CityIndex
 import com.tumbil.core.rules.GeoPoint
 import com.tumbil.core.rules.ParsedCity
@@ -19,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Agent tools/approvals, Sniper matching and gamification. */
-class AgentSniperGamifyTest {
+class AgentSniperTest {
 
     private val world = TestWorld()
 
@@ -129,19 +128,6 @@ class AgentSniperGamifyTest {
         world.sniper.addSearch("Fridges", "fridge", maxPrice = Money.of(100))
         val card = MarketplaceCard("2", "fridge", Money.of(250), null, "https://x/2")
         assertTrue(world.sniper.recordCards(listOf(card)).isEmpty())
-    }
-
-    @Test
-    fun `gamification awards xp, badges and respects the toggle`() {
-        world.gamify.record(XpEventType.SALE_COMPLETED, "sale")
-        val state = world.gamify.state()
-        assertEquals(25, state.xp)
-        assertEquals(1, state.streakDays)
-        assertTrue(state.badges.any { it.id == "first-sale" })
-        assertTrue(state.quests.isNotEmpty())
-        world.gamify.toggle(false)
-        world.gamify.record(XpEventType.SALE_COMPLETED, "sale")
-        assertEquals(25, world.gamify.state().xp)
     }
 
     @Test

@@ -48,15 +48,13 @@ class AppSmokeTest {
 
     @Test
     fun commandPaletteOpens() {
-        compose.onNodeWithText("MORE").performClick()
-        compose.onNodeWithText("Command").performClick()
+        compose.onNodeWithText("Search or command").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("copilot")
         compose.onNodeWithText("Ask Copilot").assertIsDisplayed()
     }
 
     @Test
     fun sniperSearchCanBeSaved() {
-        compose.onNodeWithText("MORE").performClick()
         compose.onNodeWithText("Sniper").performClick()
         compose.onNodeWithText("New search").performClick()
         compose.onNodeWithText("Name").performTextInput("Fridges")
@@ -66,15 +64,14 @@ class AppSmokeTest {
     }
 
     @Test
-    fun todayIsTheStartScreen() {
-        compose.onNodeWithText("Today").assertIsDisplayed()
+    fun dashboardIsTheStartScreen() {
+        compose.onNodeWithText("Dashboard").assertIsDisplayed()
         compose.onNodeWithText("MARKET").assertIsDisplayed()
     }
 
     @Test
     fun jobDetailOpensWithTabs() {
         val name = "Tab fridge ${System.currentTimeMillis()}"
-        compose.onNodeWithText("MORE").performClick()
         compose.onNodeWithText("Jobs").performClick()
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)
@@ -86,8 +83,7 @@ class AppSmokeTest {
 
     @Test
     fun copilotAnswersInRuleMode() {
-        compose.onNodeWithText("MORE").performClick()
-        compose.onNodeWithText("Copilot").performClick()
+        compose.onNodeWithContentDescription("Copilot").performClick()
         compose.onNodeWithTag("copilot-input").performTextInput("hello")
         compose.onNodeWithContentDescription("Send").performClick()
         compose.onNodeWithText("I can help with", substring = true).assertIsDisplayed()
@@ -96,7 +92,6 @@ class AppSmokeTest {
     @Test
     fun addingStockOpensAJob() {
         val name = "Test fridge ${System.currentTimeMillis()}"
-        compose.onNodeWithText("MORE").performClick()
         compose.onNodeWithText("Jobs").performClick()
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)

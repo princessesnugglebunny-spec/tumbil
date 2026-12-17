@@ -134,22 +134,3 @@ enum class AgentIntent(val label: String) {
 
 /** Role of an agent conversation message. */
 enum class AgentRole { USER, ASSISTANT, TOOL, SYSTEM }
-
-/** Gamification sources and their XP value. */
-enum class XpEventType(val xp: Int, val label: String) {
-    STOCK_ADDED(10, "Stock added"),
-    JOB_STAGE(5, "Job advanced"),
-    CHECKLIST_ITEM(2, "Checklist item cleared"),
-    PHOTO_QA_PASSED(15, "Photo QA passed"),
-    LISTING_CREATED(10, "Listing drafted"),
-    DEAL_CREATED(5, "Deal opened"),
-    DEPOSIT_RECORDED(10, "Deposit taken"),
-    SALE_COMPLETED(25, "Sale completed"),
-    INVOICE_ISSUED(10, "Invoice issued"),
-    SNIPER_MATCH(3, "Sniper match"),
-    AGENT_APPROVAL(2, "Agent action approved"),
-    ONBOARDING_COMPLETED(20, "First run completed"),
-}
-
-/** Cadence of a gamification quest. */
-enum class QuestPeriod { DAILY, WEEKLY }

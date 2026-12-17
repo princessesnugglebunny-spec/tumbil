@@ -13,7 +13,6 @@ import com.tumbil.core.model.Customer
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.FollowUpTask
-import com.tumbil.core.model.GamifyState
 import com.tumbil.core.model.InboxNotification
 import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
@@ -34,7 +33,6 @@ import com.tumbil.core.model.StockItem
 import com.tumbil.core.model.StocktakeEntry
 import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyClaim
-import com.tumbil.core.model.XpEvent
 import com.tumbil.core.rules.FilterSettings
 import com.tumbil.core.rules.ParsedCity
 import com.tumbil.core.service.AgentRepository
@@ -42,7 +40,6 @@ import com.tumbil.core.service.AutomationRepository
 import com.tumbil.core.service.BillingRepository
 import com.tumbil.core.service.CatalogRepository
 import com.tumbil.core.service.CustomerRepository
-import com.tumbil.core.service.GamifyRepository
 import com.tumbil.core.service.InboxRepository
 import com.tumbil.core.service.JobRepository
 import com.tumbil.core.service.KnowledgeRepository
@@ -273,15 +270,6 @@ class LocalSniperRepository(private val workspace: WorkspaceState) : SniperRepos
         workspace.update { it.copy(buyLog = it.buyLog + entry) }
 }
 
-/** In-process [GamifyRepository]. */
-class LocalGamifyRepository(private val workspace: WorkspaceState) : GamifyRepository {
-    override fun state(): GamifyState = workspace.data.value.gamify
-    override fun saveState(state: GamifyState) = workspace.update { it.copy(gamify = state) }
-    override fun events(): List<XpEvent> = workspace.data.value.xpEvents
-    override fun saveEvent(event: XpEvent) =
-        workspace.update { it.copy(xpEvents = it.xpEvents + event) }
-}
-
 /** In-process [AutomationRepository]. */
 class LocalAutomationRepository(private val workspace: WorkspaceState) : AutomationRepository {
     override fun settings(): AutomationSettings = workspace.data.value.automation
@@ -335,7 +323,6 @@ class LocalRepositories(
     val media: MediaRepository = LocalMediaRepository(workspace)
     val agent: AgentRepository = LocalAgentRepository(workspace)
     val sniper: SniperRepository = LocalSniperRepository(workspace)
-    val gamify: GamifyRepository = LocalGamifyRepository(workspace)
     val settings: SettingsRepository = LocalSettingsRepository(workspace)
     val automation: AutomationRepository = LocalAutomationRepository(workspace)
     val prompts: PromptRepository = LocalPromptRepository(workspace)

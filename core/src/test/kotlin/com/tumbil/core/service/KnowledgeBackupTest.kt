@@ -5,7 +5,6 @@ import com.tumbil.core.TestWorld
 import com.tumbil.core.backup.BackupBundle
 import com.tumbil.core.backup.BackupGateway
 import com.tumbil.core.backup.BackupService
-import com.tumbil.core.model.GamifyState
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockStatus
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -46,7 +45,6 @@ class KnowledgeBackupTest {
         val bundle = BackupBundle(
             exportedAt = Fixtures.at,
             stock = listOf(Fixtures.stock()),
-            gamify = GamifyState(xp = 42),
         )
         var restored: BackupBundle? = null
         val exporter = BackupService(object : BackupGateway {
@@ -62,7 +60,6 @@ class KnowledgeBackupTest {
         val json = exporter.exportJson()
         val imported = importer.importJson(json)
         assertEquals(bundle.stock, imported.stock)
-        assertEquals(42, imported.gamify.xp)
         assertEquals(bundle, restored)
     }
 

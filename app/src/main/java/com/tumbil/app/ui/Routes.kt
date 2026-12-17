@@ -2,11 +2,10 @@ package com.tumbil.app.ui
 
 /** Every navigation destination in the app. */
 object Routes {
-    const val TODAY = "today"
+    const val DASHBOARD = "dashboard"
     const val MARKETPLACE = "marketplace"
     const val JOBS = "jobs"
     const val DEALS = "deals"
-    const val MORE = "more"
     const val JOB = "job/{jobId}"
     const val DEAL = "deal/{dealId}"
     const val INBOX = "inbox"
@@ -18,7 +17,6 @@ object Routes {
     const val CUSTOMERS = "customers"
     const val SNIPER = "sniper"
     const val KNOWLEDGE = "knowledge"
-    const val GAMIFY = "gamify"
     const val SETTINGS = "settings"
     const val MCP = "mcp"
     const val BOOKINGS = "bookings"
@@ -37,13 +35,12 @@ object Routes {
     fun invoice(id: String) = "invoice/$id"
 
     /** Root destinations that show the bottom bar. */
-    val root: Set<String> = setOf(TODAY, MARKETPLACE, MORE)
+    val root: Set<String> = setOf(DASHBOARD, MARKETPLACE)
 
     /** Human title for [route], used by the global agent bar. */
     fun title(route: String?): String = when (route) {
-        TODAY -> "Today"
+        DASHBOARD -> "Dashboard"
         MARKETPLACE -> "Marketplace"
-        MORE -> "More"
         JOBS -> "Jobs"
         DEALS -> "Deals"
         INBOX -> "Inbox"
@@ -53,7 +50,6 @@ object Routes {
         CUSTOMERS -> "Customers"
         SNIPER -> "Sniper"
         KNOWLEDGE -> "Knowledge"
-        GAMIFY -> "Progress"
         SETTINGS -> "Settings"
         MCP -> "MCP tools"
         BOOKINGS -> "Bookings"

@@ -3,6 +3,7 @@ package com.tumbil.app.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.SpaceDashboard
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,7 +39,6 @@ import com.tumbil.app.ui.screens.BookingsScreen
 import com.tumbil.app.ui.screens.CustomersScreen
 import com.tumbil.app.ui.screens.DealDetailScreen
 import com.tumbil.app.ui.screens.DealsScreen
-import com.tumbil.app.ui.screens.GamifyScreen
 import com.tumbil.app.ui.screens.InboxScreen
 import com.tumbil.app.ui.screens.InvoiceDetailScreen
 import com.tumbil.app.ui.screens.InvoicesScreen
@@ -47,12 +47,11 @@ import com.tumbil.app.ui.screens.JobsScreen
 import com.tumbil.app.ui.screens.KnowledgeScreen
 import com.tumbil.app.ui.screens.MarketplaceScreen
 import com.tumbil.app.ui.screens.McpScreen
-import com.tumbil.app.ui.screens.MoreScreen
 import com.tumbil.app.ui.screens.PartsScreen
 import com.tumbil.app.ui.screens.SettingsScreen
 import com.tumbil.app.ui.screens.SniperScreen
 import com.tumbil.app.ui.screens.StocktakeScreen
-import com.tumbil.app.ui.screens.TodayScreen
+import com.tumbil.app.ui.screens.DashboardScreen
 
 /** Root composable: navigation, bottom bar and the Copilot sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,26 +65,13 @@ fun TumbilApp(container: AppContainer) {
     var paletteOpen by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val data by container.repositories.data.collectAsState()
-    val xpSnackbar = remember { SnackbarHostState() }
-    var seenEvents by remember { mutableStateOf(data.xpEvents.size) }
-
-    LaunchedEffect(data.xpEvents.size) {
-        val size = data.xpEvents.size
-        if (size > seenEvents) {
-            seenEvents = size
-            val event = data.xpEvents.last()
-            xpSnackbar.showSnackbar("+${event.type.xp} XP \u00b7 ${event.type.label}")
-        }
-    }
     val destinations = listOf(
-        BottomDestination(Routes.TODAY, "Today", Icons.Outlined.WbSunny),
+        BottomDestination(Routes.DASHBOARD, "Dashboard", Icons.Outlined.SpaceDashboard),
         BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
-        BottomDestination(Routes.MORE, "More", Icons.Outlined.Menu),
     )
     val barTitle = container.agentBarTitle
 
     Scaffold(
-        snackbarHost = { SnackbarHost(xpSnackbar) },
         topBar = {
             AgentBar(
                 title = barTitle.title ?: Routes.title(route),
@@ -114,11 +100,11 @@ fun TumbilApp(container: AppContainer) {
     ) { padding ->
         NavHost(
             navController = nav,
-            startDestination = Routes.TODAY,
+            startDestination = Routes.DASHBOARD,
             modifier = Modifier.padding(padding),
         ) {
-            composable(Routes.TODAY) {
-                TodayScreen(
+            composable(Routes.DASHBOARD) {
+                DashboardScreen(
                     container = container,
                     onOpen = { nav.navigate(it) },
                     onCopilot = { copilotOpen = true },
@@ -137,13 +123,6 @@ fun TumbilApp(container: AppContainer) {
             }
             composable(Routes.DEALS) {
                 DealsScreen(container, onOpenDeal = { nav.navigate(Routes.deal(it)) })
-            }
-            composable(Routes.MORE) {
-                MoreScreen(
-                    onOpen = { nav.navigate(it) },
-                    onCopilot = { copilotOpen = true },
-                    onCommand = { paletteOpen = true },
-                )
             }
             composable(
                 Routes.JOB,
@@ -204,7 +183,6 @@ fun TumbilApp(container: AppContainer) {
             composable(Routes.SNIPER) {
                 SniperScreen(container = container, onScan = { nav.navigate(Routes.MARKETPLACE) })
             }
-            composable(Routes.GAMIFY) { GamifyScreen(container) }
             composable(Routes.SETTINGS) { SettingsScreen(container) }
             composable(Routes.MCP) { McpScreen(container) }
             composable(Routes.BOOKINGS) { BookingsScreen(container) }

@@ -12,11 +12,8 @@ import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockStatus
 import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyStatus
-import com.tumbil.core.model.XpEventType
 import com.tumbil.core.rules.MoneyRules
 import com.tumbil.core.rules.WarrantyRules
-import com.tumbil.core.support.ActivitySink
-import com.tumbil.core.support.NoopActivitySink
 import com.tumbil.core.support.TimeSource
 import kotlinx.datetime.Instant
 
@@ -42,7 +39,6 @@ class DealService(
     private val jobs: JobRepository,
     private val ids: IdGenerator,
     private val time: TimeSource,
-    private val activity: ActivitySink = NoopActivitySink,
 ) {
 
     /** Opens a deal for a buyer's wanted item. */
@@ -66,7 +62,6 @@ class DealService(
             createdAt = time.now(),
         )
         sales.saveDeal(deal)
-        activity.record(XpEventType.DEAL_CREATED, deal.buyerName)
         return deal
     }
 
@@ -102,7 +97,6 @@ class DealService(
             stage = DealStage.DEPOSIT,
         )
         sales.saveDeal(updated)
-        activity.record(XpEventType.DEPOSIT_RECORDED, "${deal.buyerName} ${amount.aud()}")
         return updated
     }
 
@@ -172,7 +166,6 @@ class DealService(
         )
         sales.saveWarranty(warranty)
         sales.saveDeal(deal.copy(stage = DealStage.SOLD, saleAmount = saleAmount, soldAt = now))
-        activity.record(XpEventType.SALE_COMPLETED, "${deal.buyerName} ${saleAmount.aud()}")
         return warranty
     }
 

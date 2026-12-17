@@ -27,7 +27,6 @@ import com.tumbil.core.service.CatalogService
 import com.tumbil.core.service.CustomerService
 import com.tumbil.core.service.DashboardService
 import com.tumbil.core.service.DealService
-import com.tumbil.core.service.GamifyService
 import com.tumbil.core.service.HandoverService
 import com.tumbil.core.service.InboxService
 import com.tumbil.core.service.InvoiceService
@@ -94,8 +93,6 @@ class AppContainer(context: Context) {
     /** Every callable agent tool, including autopilot candidates. */
     val tools: ToolRegistry
 
-    /** Gamification sink fed by the domain services. */
-    val gamify: GamifyService
 
     val stock: StockService
     val jobs: JobService
@@ -130,11 +127,10 @@ class AppContainer(context: Context) {
         photoStore = PhotoStore(appContext)
         skills = SkillCatalog(appContext).load()
         encryptedBackup = EncryptedBackup(AndroidBackupKey())
-        gamify = GamifyService(repositories.gamify, ids, clock)
-        stock = StockService(repositories.stock, repositories.jobs, ids, clock, gamify)
+        stock = StockService(repositories.stock, repositories.jobs, ids, clock)
         catalog = CatalogService(repositories.catalog, ids)
-        jobs = JobService(repositories.jobs, repositories.stock, repositories.catalog, ids, clock, gamify)
-        deals = DealService(repositories.sales, repositories.stock, repositories.jobs, ids, clock, gamify)
+        jobs = JobService(repositories.jobs, repositories.stock, repositories.catalog, ids, clock)
+        deals = DealService(repositories.sales, repositories.stock, repositories.jobs, ids, clock)
         handover = HandoverService(repositories.sales, repositories.stock, repositories.customers, stock, ids, clock)
         inbox = InboxService(
             repositories.inbox,
@@ -143,9 +139,9 @@ class AppContainer(context: Context) {
             clock,
             slaPolicy = { repositories.settings.slaPolicy() },
         )
-        invoices = InvoiceService(repositories.billing, repositories.sales, repositories.stock, ids, clock, gamify)
+        invoices = InvoiceService(repositories.billing, repositories.sales, repositories.stock, ids, clock)
         knowledge = KnowledgeService(repositories.knowledge, ids, clock)
-        sniper = SniperService(repositories.sniper, stock, ids, clock, gamify)
+        sniper = SniperService(repositories.sniper, stock, ids, clock)
         dashboard = DashboardService(
             repositories.stock,
             repositories.jobs,
@@ -167,7 +163,7 @@ class AppContainer(context: Context) {
         listings = ListingService(repositories.media, repositories.jobs, repositories.stock, ids, clock)
         tools = ToolRegistry.standard(
             ToolServices(
-                stock, jobs, deals, invoices, knowledge, sniper, catalog, inbox, listings, dashboard, gamify,
+                stock, jobs, deals, invoices, knowledge, sniper, catalog, inbox, listings, dashboard,
                 pricing,
             ),
         )

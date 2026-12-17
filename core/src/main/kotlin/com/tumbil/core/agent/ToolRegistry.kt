@@ -7,7 +7,6 @@ import com.tumbil.core.rules.StageRules
 import com.tumbil.core.service.CatalogService
 import com.tumbil.core.service.DashboardService
 import com.tumbil.core.service.DealService
-import com.tumbil.core.service.GamifyService
 import com.tumbil.core.service.InboxService
 import com.tumbil.core.service.InvoiceService
 import com.tumbil.core.service.JobService
@@ -121,11 +120,6 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
                     "${suggestion.suggested.aud()} (range ${suggestion.low.aud()} to ${suggestion.high.aud()}, " +
                         "${suggestion.confidence.name.lowercase()}) \u2014 ${suggestion.reason}"
                 },
-                Tool("gamify.state", "Show level, XP and streak", mutating = false) {
-                    val level = s.gamify.level()
-                    val state = s.gamify.state()
-                    "Level ${level.level} ${level.title} | ${level.xp} XP | ${state.streakDays}-day streak"
-                },
                 Tool("listing.copy", "Generate Marketplace listing copy", mutating = false) { args ->
                     val job = s.jobs.find(args["jobId"].orEmpty())
                         ?: return@Tool "Unknown job."
@@ -205,6 +199,5 @@ data class ToolServices(
     val inbox: InboxService,
     val listings: ListingService,
     val dashboard: DashboardService,
-    val gamify: GamifyService,
     val pricing: PricingService,
 )

@@ -17,6 +17,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Handshake
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
@@ -56,7 +67,6 @@ import com.tumbil.core.model.Deal
 import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryStatus
-import com.tumbil.core.model.GamifyState
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.LevelInfo
 import com.tumbil.core.model.ProposalStatus
@@ -85,7 +95,7 @@ private data class NextAction(
 /** Home: the next action, the brief, the numbers, and what needs the operator. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TodayScreen(
+fun DashboardScreen(
     container: AppContainer,
     onOpen: (String) -> Unit,
     onCopilot: () -> Unit,
@@ -132,8 +142,6 @@ fun TodayScreen(
             staffResponseMinutes = data.slaPolicy.staffResponseMinutes,
         )
     }
-    val gamify = remember(data) { container.gamify.state() }
-    val level = remember(data) { container.gamify.level() }
     val recent = data.stock.sortedByDescending { it.createdAt }.take(3)
     val next = remember(data, followUps) {
         nextAction(data, proposals, followUps, deposits, deliveries, lowParts)
@@ -145,7 +153,7 @@ fun TodayScreen(
         contentPadding = PaddingValues(bottom = Space.bottomInset),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
-        item { TodayHeader(gamify, level) }
+        item { TodayHeader() }
 
         item {
             NextActionTicket(
@@ -201,13 +209,19 @@ fun TodayScreen(
         }
 
         item {
-            FlowRow(
-                modifier = Modifier.padding(horizontal = Space.lg),
-                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            ) {
-                AssistChip(onClick = { showAddStock = true }, label = { Text("Add stock") }, leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) })
-                AssistChip(onClick = onCopilot, label = { Text("Copilot") }, leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) })
-                AssistChip(onClick = { onOpen(Routes.MARKETPLACE) }, label = { Text("Browse") }, leadingIcon = { Icon(Icons.Outlined.Storefront, contentDescription = null) })
+            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                SectionTitle("Tools")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    AssistChip(onClick = { showAddStock = true }, label = { Text("Add stock") }, leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) })
+                    AssistChip(onClick = onCopilot, label = { Text("Copilot") }, leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) })
+                    DASHBOARD_ACTIONS.forEach { action ->
+                        AssistChip(
+                            onClick = { onOpen(action.route) },
+                            label = { Text(action.label) },
+                            leadingIcon = { Icon(action.icon, contentDescription = null) },
+                        )
+                    }
+                }
             }
         }
 
@@ -270,12 +284,6 @@ fun TodayScreen(
             }
         }
 
-        item {
-            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
-                SectionTitle("Today's quests", action = "Progress", onAction = { onOpen(Routes.GAMIFY) })
-                gamify.quests.forEach { quest -> QuestRow(quest) }
-            }
-        }
     }
 
     if (showAddStock) {
@@ -297,33 +305,14 @@ fun TodayScreen(
 
 /** Greeting, date, level ring and streak. */
 @Composable
-private fun TodayHeader(gamify: GamifyState, level: LevelInfo) {
+private fun TodayHeader() {
     Column(Modifier.padding(horizontal = Space.lg, vertical = Space.md)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(greeting(), style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("en", "AU"))).uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                ProgressRing(level.progress.toFloat(), size = 60.dp, stroke = 6.dp, label = "L${level.level}")
-                Spacer(Modifier.height(Space.xs))
-                Text(
-                    level.title.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(Space.sm))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            StatusPill("${gamify.streakDays}-day streak", MaterialTheme.tumbilColors().warning)
-            StatusPill("${gamify.xp} XP", MaterialTheme.tumbilColors().info)
-            if (gamify.badges.isNotEmpty()) StatusPill("${gamify.badges.size} badges", MaterialTheme.tumbilColors().accent)
-        }
+        Text(greeting(), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale("en", "AU"))).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -398,22 +387,6 @@ private fun RecentRow(item: StockItem) {
 
 /** One quest with a tally and a bar. */
 @Composable
-private fun QuestRow(quest: Quest) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(quest.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        TallyStrip(quest.progress)
-    }
-    LinearProgressIndicator(
-        progress = { (quest.progress.toFloat() / quest.target).coerceIn(0f, 1f) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Text(
-        "${quest.progress}/${quest.target} \u00b7 ${quest.xp} XP",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.height(Space.sm))
-}
 
 /** Chooses the most useful next action from the current state. */
 private fun nextAction(
@@ -493,3 +466,26 @@ private fun nudgeRoute(kind: NudgeKind): String = when (kind) {
     NudgeKind.STALE_LISTING, NudgeKind.AGING_STOCK -> Routes.JOBS
     NudgeKind.LOW_PARTS -> Routes.PARTS
 }
+
+/** One destination on the dashboard. */
+private data class DashboardAction(
+    val label: String,
+    val route: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+)
+
+/** Every section that used to live in the More hub. */
+private val DASHBOARD_ACTIONS = listOf(
+    DashboardAction("Jobs", Routes.JOBS, Icons.Outlined.Build),
+    DashboardAction("Deals", Routes.DEALS, Icons.Outlined.Handshake),
+    DashboardAction("Inbox", Routes.INBOX, Icons.Outlined.Inbox),
+    DashboardAction("Bookings", Routes.BOOKINGS, Icons.Outlined.Event),
+    DashboardAction("Invoices", Routes.INVOICES, Icons.Outlined.Receipt),
+    DashboardAction("Parts", Routes.PARTS, Icons.Outlined.Inventory2),
+    DashboardAction("Stocktake", Routes.STOCKTAKE, Icons.Outlined.QrCodeScanner),
+    DashboardAction("Customers", Routes.CUSTOMERS, Icons.Outlined.People),
+    DashboardAction("Sniper", Routes.SNIPER, Icons.Outlined.Storefront),
+    DashboardAction("Knowledge", Routes.KNOWLEDGE, Icons.Outlined.Book),
+    DashboardAction("MCP", Routes.MCP, Icons.Outlined.Extension),
+    DashboardAction("Settings", Routes.SETTINGS, Icons.Outlined.Settings),
+)

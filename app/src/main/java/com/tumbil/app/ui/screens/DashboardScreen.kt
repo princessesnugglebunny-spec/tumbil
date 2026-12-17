@@ -164,6 +164,22 @@ fun DashboardScreen(
 
         item {
             TumbilCard(Modifier.padding(horizontal = Space.lg)) {
+                SectionTitle("Tools")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    AssistChip(onClick = { showAddStock = true }, label = { Text("Add stock") }, leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) })
+                    AssistChip(onClick = onCopilot, label = { Text("Copilot") }, leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) })
+                    DASHBOARD_ACTIONS.forEach { action ->
+                        AssistChip(
+                            onClick = { onOpen(action.route) },
+                            label = { Text(action.label) },
+                            leadingIcon = { Icon(action.icon, contentDescription = null) },
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
                 SectionTitle("Brief")
                 brief.forEach { line ->
                     Row(Modifier.padding(vertical = Space.xxs)) {
@@ -206,22 +222,6 @@ fun DashboardScreen(
             }
         }
 
-        item {
-            TumbilCard(Modifier.padding(horizontal = Space.lg)) {
-                SectionTitle("Tools")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    AssistChip(onClick = { showAddStock = true }, label = { Text("Add stock") }, leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) })
-                    AssistChip(onClick = onCopilot, label = { Text("Copilot") }, leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) })
-                    DASHBOARD_ACTIONS.forEach { action ->
-                        AssistChip(
-                            onClick = { onOpen(action.route) },
-                            label = { Text(action.label) },
-                            leadingIcon = { Icon(action.icon, contentDescription = null) },
-                        )
-                    }
-                }
-            }
-        }
 
         if (reminders.isNotEmpty()) {
             item {

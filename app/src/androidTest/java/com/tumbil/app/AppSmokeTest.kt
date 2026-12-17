@@ -6,8 +6,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -57,7 +55,7 @@ class AppSmokeTest {
 
     @Test
     fun sniperSearchCanBeSaved() {
-        compose.onNodeWithText("Sniper").performClick()
+        compose.onNodeWithText("Sniper").performScrollTo().performClick()
         compose.onNodeWithText("New search").performClick()
         compose.onNodeWithText("Name").performTextInput("Fridges")
         compose.onNodeWithText("Query").performTextInput("fridge")
@@ -74,7 +72,7 @@ class AppSmokeTest {
     @Test
     fun jobDetailOpensWithTabs() {
         val name = "Tab fridge ${System.currentTimeMillis()}"
-        compose.onNodeWithText("Jobs").performClick()
+        compose.onNodeWithText("Jobs").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()
@@ -94,9 +92,7 @@ class AppSmokeTest {
     @Test
     fun addingStockOpensAJob() {
         val name = "Test fridge ${System.currentTimeMillis()}"
-        println("DASHBOARD-TREE:\n" + compose.onRoot(useUnmergedTree = true).printToString(maxDepth = 10))
-        compose.onNodeWithText("Jobs").performClick()
-        println("AFTER-JOBS-TREE:\n" + compose.onRoot(useUnmergedTree = true).printToString(maxDepth = 10))
+        compose.onNodeWithText("Jobs").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()

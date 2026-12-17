@@ -1,5 +1,7 @@
 package com.tumbil.app.ui.screens
 
+import android.os.Build
+
 import com.tumbil.core.update.UpdateRules
 
 import com.tumbil.app.update.Distribution
@@ -271,25 +273,37 @@ fun SettingsScreen(container: AppContainer) {
             SectionLabel("Permissions")
             TumbilCard {
                 TextButton(onClick = {
-                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                 }) { Text("Accessibility service") }
                 TextButton(onClick = {
-                    context.startActivity(
-                        Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${context.packageName}"),
-                        ),
-                    )
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${context.packageName}"),
+                            ),
+                        )
+                    }
                 }) { Text("Display over other apps") }
                 TextButton(onClick = {
-                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        runCatching {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }.onFailure { openNotificationSettings(context) }
+                    } else {
+                        openNotificationSettings(context)
+                    }
                 }) { Text("Notifications") }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     Button(onClick = {
-                        ContextCompat.startForegroundService(
-                            context,
-                            Intent(context, OverlayService::class.java),
-                        )
+                        runCatching {
+                            ContextCompat.startForegroundService(
+                                context,
+                                Intent(context, OverlayService::class.java),
+                            )
+                        }.onFailure { error ->
+                            scope.launch { snackbar.showSnackbar(error.message ?: "Could not start the assistant") }
+                        }
                     }) { Text("Start assistant") }
                     OutlinedButton(onClick = {
                         context.stopService(Intent(context, OverlayService::class.java))
@@ -624,5 +638,15 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** Opens this app's notification settings, whatever the OS version. */
+private fun openNotificationSettings(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
     }
 }

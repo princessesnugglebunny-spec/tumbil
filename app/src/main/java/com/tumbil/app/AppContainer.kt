@@ -20,6 +20,7 @@ import com.tumbil.app.ui.MarketplaceIntent
 import com.tumbil.app.media.PhotoStore
 import com.tumbil.core.agent.AgentService
 import com.tumbil.core.agent.RuleProvider
+import com.tumbil.core.agent.UndoJournal
 import com.tumbil.core.agent.ToolRegistry
 import com.tumbil.core.agent.ToolServices
 import com.tumbil.core.backup.BackupBundle
@@ -73,6 +74,9 @@ class AppContainer(context: Context) {
 
     /** Page open in the Marketplace WebView, for agent context. */
     val pageContext: MarketplacePageContext = MarketplacePageContext()
+
+    /** Session stack of reversible agent actions. */
+    val undoJournal = UndoJournal()
 
     /** Title the current screen wants in the global agent bar. */
     val agentBarTitle: AgentBarTitle = AgentBarTitle()
@@ -181,7 +185,9 @@ class AppContainer(context: Context) {
                 pricing,
             ),
         )
-        agent = AgentService(repositories.agent, ruleProvider, tools, ids, clock)
+        agent = AgentService(repositories.agent, ruleProvider, tools, ids, clock) { proposal ->
+            undoJournal.record(proposal.summary, repositories.data.value)
+        }
         stocktake = StocktakeService(repositories.stock, repositories.catalog, ids, clock)
         val gateway = object : BackupGateway {
             override fun snapshot(): BackupBundle = repositories.data.value

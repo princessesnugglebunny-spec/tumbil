@@ -37,6 +37,7 @@ class AgentService(
     private val tools: ToolRegistry,
     private val ids: IdGenerator,
     private val time: TimeSource,
+    private val beforeExecute: (ActionProposal) -> Unit = {},
 ) {
 
     /** Answers [message] with the rule provider and records a run. */
@@ -97,6 +98,7 @@ class AgentService(
 
     /** Runs a tool, recording a failure instead of throwing into the UI. */
     private fun executeSafely(proposal: ActionProposal): ActionProposal {
+        beforeExecute(proposal)
         val result = runCatching { tools.execute(proposal.toolName, proposal.arguments) }
             .getOrElse { error ->
                 return proposal.copy(

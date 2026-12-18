@@ -68,6 +68,7 @@ import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.AgentSnapshot
 import com.tumbil.core.agent.PatternLearning
 import com.tumbil.core.agent.StepKind
+import com.tumbil.core.agent.ProposalPreview
 import com.tumbil.core.agent.ToolRouter
 import com.tumbil.core.agent.ToolStep
 import com.tumbil.core.agent.ToolTurnParser
@@ -430,6 +431,11 @@ fun CopilotSheet(
                 }
                 proposals.forEach { proposal ->
                     Text(proposal.summary, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        ProposalPreview.describe(proposal, data),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Button(onClick = {
                             val executed = runCatching { container.agent.approve(proposal.id) }.getOrNull()
@@ -496,6 +502,16 @@ fun CopilotSheet(
                 color = MaterialTheme.colorScheme.error,
             )
         }
+        if (container.undoJournal.canUndo()) {
+            TextButton(onClick = {
+                val entry = container.undoJournal.undo()
+                if (entry != null) {
+                    container.repositories.restore(entry.before)
+                    lines = lines + ChatLine("Undone: ${entry.label}", false)
+                }
+            }) { Text("Undo: ${container.undoJournal.labels().firstOrNull()?.take(36).orEmpty()}") }
+        }
+
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             OutlinedTextField(
                 value = input,

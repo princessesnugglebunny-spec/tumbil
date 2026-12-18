@@ -190,17 +190,6 @@ fun MarketplaceScreen(
                 onHome = { webView?.loadUrl(MarketplacePolicy.HOME) },
                 onRefresh = { webView?.reload() },
                 onTools = { showTools = true },
-                onChats = {
-                    webView?.let { view ->
-                        if (MarketplaceMode.needsDesktopForChats(desktop)) {
-                            desktop = true
-                            view.settings.userAgentString = DESKTOP_UA
-                            applyClientHints(view, mobile = false)
-                            PageLog.record("MODE", "desktop for chats")
-                        }
-                        view.loadUrl(MarketplaceMode.messagesUrl())
-                    }
-                },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) },
                 onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
                 onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
@@ -455,6 +444,17 @@ fun MarketplaceScreen(
                 }) { Text("Page log") }
                 TextButton(onClick = {
                     showTools = false
+                    val view = webView ?: return@TextButton
+                    if (MarketplaceMode.needsDesktopForChats(desktop)) {
+                        desktop = true
+                        view.settings.userAgentString = DESKTOP_UA
+                        applyClientHints(view, mobile = false)
+                        PageLog.record("MODE", "desktop for chats")
+                    }
+                    view.loadUrl(MarketplaceMode.messagesUrl())
+                }) { Text("Open Messenger (desktop)") }
+                TextButton(onClick = {
+                    showTools = false
                     val url = webView?.url ?: return@TextButton
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 }) { Text("Open page in browser") }
@@ -500,7 +500,6 @@ private fun MarketplaceContextRail(
     onHome: () -> Unit,
     onRefresh: () -> Unit,
     onTools: () -> Unit,
-    onChats: () -> Unit,
     onImport: () -> Unit,
     onScan: () -> Unit,
     onSync: () -> Unit,
@@ -519,7 +518,7 @@ private fun MarketplaceContextRail(
         AssistChip(onClick = onHome, label = { Text("Home") })
         AssistChip(onClick = onRefresh, label = { Text("Refresh") })
         AssistChip(onClick = onTools, label = { Text("Tools") })
-        AssistChip(onClick = onChats, label = { Text("Chats") })
+        AssistChip(onClick = onInbox, label = { Text("Buyer chats") })
         when {
             path.startsWith("/marketplace/create") -> {
                 AssistChip(onClick = onFillDraft, label = { Text("Fill from draft") })

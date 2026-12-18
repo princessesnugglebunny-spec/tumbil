@@ -127,6 +127,7 @@ private fun JobOverviewTab(
     onResearch: () -> Unit,
 ) {
     var showDelete by rememberSaveable { mutableStateOf(false) }
+    val workspace by container.repositories.data.collectAsState()
     var showEdit by rememberSaveable { mutableStateOf(false) }
     val margin = container.jobs.margin(job.id)
     Column(
@@ -211,7 +212,7 @@ private fun JobOverviewTab(
         }
 
         val daysListed = (container.clock.now() - item.createdAt).inWholeDays.toInt()
-        val interest = container.repositories.data.value.deals.count { it.stockItemId == item.id }
+        val interest = workspace.deals.count { it.stockItemId == item.id }
         val priceDrop = item.salePrice?.let { price ->
             PriceDropRules.suggest(price, daysListed, chats = interest).takeIf { !it.amount.isZero() }
         }

@@ -117,6 +117,7 @@ fun MarketplaceScreen(
     var inboxFallbackTried by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<ImportDraft?>(null) }
     var chatsOpen by remember { mutableStateOf(false) }
+    val workspace by container.repositories.data.collectAsState()
     var benchOpen by remember { mutableStateOf(false) }
     var pageLoading by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
@@ -427,7 +428,7 @@ fun MarketplaceScreen(
     }
 
     if (showDrafts) {
-        val drafts = container.repositories.data.value.listingDrafts.sortedByDescending { it.createdAt }
+        val drafts = workspace.listingDrafts.sortedByDescending { it.createdAt }
         AlertDialog(
             onDismissRequest = { showDrafts = false },
             title = { Text("List an item") },
@@ -527,7 +528,7 @@ fun MarketplaceScreen(
                 }) { Text("Open page in browser") }
                 TextButton(onClick = {
                     showTools = false
-                    if (container.repositories.data.value.listingDrafts.isEmpty()) {
+                    if (workspace.listingDrafts.isEmpty()) {
                         scope.launch { snackbar.showSnackbar("Generate a listing from a job first") }
                     } else {
                         showDrafts = true

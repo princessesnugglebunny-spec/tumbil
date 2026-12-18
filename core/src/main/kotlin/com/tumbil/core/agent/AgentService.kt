@@ -15,6 +15,8 @@ import com.tumbil.core.service.AgentRepository
 import com.tumbil.core.service.DashboardKpis
 import com.tumbil.core.service.InboxFollowUp
 import com.tumbil.core.rules.MemoryExtractionRules
+import com.tumbil.core.rules.SkillPromotionRules
+import com.tumbil.core.rules.SkillProposal
 import com.tumbil.core.support.TimeSource
 
 /** Inputs the UI collects for the morning brief. */
@@ -41,6 +43,14 @@ class AgentService(
     private val time: TimeSource,
     private val beforeExecute: (ActionProposal) -> Unit = {},
 ) {
+
+    /**
+     * Proposes skills from tool sequences the operator has repeated.
+     *
+     * Read-only: proposals still need acceptance before anything is saved.
+     */
+    fun skillProposals(): List<SkillProposal> =
+        SkillPromotionRules.propose(agent.runs().map { it.toolCalls })
 
     /** Answers [message] with the rule provider and records a run. */
     fun chat(message: String, facts: AgentFacts = AgentFacts()): AgentRun {

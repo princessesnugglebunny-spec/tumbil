@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ fun ResearchScreen(container: AppContainer) {
     var pageText by remember { mutableStateOf("") }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var showSave by remember { mutableStateOf(false) }
+    val workspace by container.repositories.data.collectAsState()
 
     val pending = container.researchIntent.pendingUrl
     LaunchedEffect(pending, webView) {
@@ -149,7 +151,7 @@ fun ResearchScreen(container: AppContainer) {
         KnowledgeImportDialog(
             defaultTitle = pageTitle.ifBlank { "Research note" },
             text = pageText,
-            documents = container.repositories.data.value.knowledge,
+            documents = workspace.knowledge,
             onDismiss = { showSave = false },
             onSave = { title, category, keepBoth ->
                 val result = container.knowledge.importDocument(

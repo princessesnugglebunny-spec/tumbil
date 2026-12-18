@@ -37,6 +37,7 @@ import com.tumbil.core.model.Money
 fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
     val data by container.repositories.data.collectAsState()
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showManage by rememberSaveable { mutableStateOf(false) }
     val matches = data.sniperMatches.filter { !it.dismissed }
 
     Column(Modifier.fillMaxSize()) {
@@ -60,6 +61,7 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Searches", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { showManage = true }) { Text("Manage") }
                     TextButton(onClick = { showAdd = true }) { Text("New search") }
                 }
                 if (data.sniperSearches.isEmpty()) {
@@ -147,6 +149,39 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                 }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (showManage) {
+        AlertDialog(
+            onDismissRequest = { showManage = false },
+            title = { Text("Saved searches") },
+            text = {
+                Column {
+                    if (data.sniperSearches.isEmpty()) {
+                        Text("No saved searches.")
+                    }
+                    data.sniperSearches.forEach { search ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(search.name, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    search.query,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            TextButton(onClick = { container.sniper.deleteSearch(search.id) }) {
+                                Text("Delete")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showManage = false }) { Text("Close") }
+            },
         )
     }
 }

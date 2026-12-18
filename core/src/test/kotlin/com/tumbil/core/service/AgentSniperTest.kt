@@ -124,6 +124,20 @@ class AgentSniperTest {
     }
 
     @Test
+    fun `a saved search can be deleted with its matches`() {
+        world.sniper.addSearch("Fridges", "fridge")
+        world.sniper.recordCards(
+            listOf(MarketplaceCard("1", "fridge", Money.of(200), null, "https://x/1")),
+        )
+        val search = world.sniper.searches().single()
+        assertEquals(1, world.sniper.matches().size)
+        world.sniper.deleteSearch(search.id)
+        assertTrue(world.sniper.searches().isEmpty())
+        assertTrue(world.sniper.matches().isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { world.sniper.deleteSearch(search.id) }
+    }
+
+    @Test
     fun `over-budget cards are not matched`() {
         world.sniper.addSearch("Fridges", "fridge", maxPrice = Money.of(100))
         val card = MarketplaceCard("2", "fridge", Money.of(250), null, "https://x/2")

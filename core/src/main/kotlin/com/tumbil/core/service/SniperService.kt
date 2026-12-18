@@ -59,6 +59,12 @@ class SniperService(
         return search
     }
 
+    /** Deletes a saved search and its matches. */
+    fun deleteSearch(id: String) {
+        require(sniper.findSearch(id) != null) { "Unknown search $id" }
+        sniper.deleteSearch(id)
+    }
+
     /** Enables or disables a saved search. */
     fun toggleSearch(id: String, enabled: Boolean): SniperSearch {
         val search = sniper.findSearch(id) ?: throw IllegalArgumentException("Unknown search $id")

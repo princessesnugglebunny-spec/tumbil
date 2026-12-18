@@ -258,6 +258,13 @@ class LocalSniperRepository(private val workspace: WorkspaceState) : SniperRepos
         workspace.data.value.sniperSearches.firstOrNull { it.id == id }
     override fun saveSearch(search: SniperSearch) =
         workspace.update { it.copy(sniperSearches = upsert(it.sniperSearches, search) { row -> row.id }) }
+    override fun deleteSearch(id: String) =
+        workspace.update { bundle ->
+            bundle.copy(
+                sniperSearches = bundle.sniperSearches.filterNot { it.id == id },
+                sniperMatches = bundle.sniperMatches.filterNot { it.searchId == id },
+            )
+        }
     override fun matches(): List<SniperMatch> = workspace.data.value.sniperMatches
     override fun saveMatch(match: SniperMatch) =
         workspace.update { it.copy(sniperMatches = upsert(it.sniperMatches, match) { row -> row.id }) }

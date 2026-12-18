@@ -262,6 +262,9 @@ interface SniperRepository {
     /** Inserts or replaces [search]. */
     fun saveSearch(search: SniperSearch)
 
+    /** Removes a saved search and its matches. */
+    fun deleteSearch(id: String)
+
     /** Returns every match, newest first. */
     fun matches(): List<SniperMatch>
 

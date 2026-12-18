@@ -235,6 +235,10 @@ class MemorySniperRepository : SniperRepository {
     override fun searches(): List<SniperSearch> = searches.values()
     override fun findSearch(id: String): SniperSearch? = searches.find(id)
     override fun saveSearch(search: SniperSearch) = searches.put(search)
+    override fun deleteSearch(id: String) {
+        searches.remove(id)
+        matches.values().filter { it.searchId == id }.forEach { matches.remove(it.id) }
+    }
     override fun matches(): List<SniperMatch> = matches.values()
     override fun saveMatch(match: SniperMatch) = matches.put(match)
     override fun prices(itemId: String?): List<PricePoint> =

@@ -1,11 +1,15 @@
 package com.tumbil.core.service
 
+import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.ProposalStatus
 import com.tumbil.core.model.StockStatus
+import com.tumbil.core.rules.MoneyReview
+import com.tumbil.core.rules.MoneyReviewRules
+import com.tumbil.core.rules.SoldLine
 import com.tumbil.core.support.TimeSource
 import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.DateTimeUnit
@@ -79,6 +83,31 @@ class DashboardService(
             pendingProposals = agent.proposals().count { it.status == ProposalStatus.PENDING },
             funnel = JobStage.entries.associateWith { stage -> jobs.all().count { it.stage == stage } },
         )
+    }
+
+    /**
+     * Profit, GST to set aside and dead stock for the last [days].
+     *
+     * Sold deals in the window are grouped by the category of the stock they
+     * came from; dead stock is live stock older than 30 days.
+     */
+    fun moneyReview(days: Int = 7): MoneyReview {
+        require(days > 0) { "Days must be positive" }
+        val now = time.now()
+        val from = now - days.days
+        val lines = sales.deals()
+            .filter { it.stage == DealStage.SOLD && it.soldAt != null && it.soldAt >= from && it.soldAt <= now }
+            .map { deal ->
+                SoldLine(
+                    category = deal.stockItemId?.let(stock::find)?.category ?: ApplianceCategory.GENERIC,
+                    revenue = deal.saleAmount ?: Money.ZERO,
+                    profit = deals.profit(deal.id).profit,
+                )
+            }
+        val dead = stock.all()
+            .filter { it.status == StockStatus.IN_STOCK && it.createdAt < now - 30.days }
+            .fold(Money.ZERO) { sum, item -> sum + item.purchaseCost }
+        return MoneyReviewRules.review(lines, dead)
     }
 
     /** Returns the UTC calendar-month window containing [now]. */

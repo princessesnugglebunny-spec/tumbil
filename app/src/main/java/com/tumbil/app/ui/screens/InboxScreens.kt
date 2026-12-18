@@ -55,6 +55,11 @@ import com.tumbil.app.messaging.ReplyShare
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import com.tumbil.core.rules.ChatFacts
+import com.tumbil.core.rules.ReplyDraft
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.AgentSnapshot
 import com.tumbil.core.model.ConversationStatus
@@ -182,6 +187,8 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onDelete
     var suggesting by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf<String?>(null) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
+    var coaching by remember { mutableStateOf<CoachState?>(null) }
+    val clipboard = LocalClipboardManager.current
 
     fun suggestReply() {
         val buyer = messages.lastOrNull { it.direction == MessageDirection.INBOUND }?.body ?: return
@@ -235,6 +242,50 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onDelete
                 }
             }
         }
+        val coach = coaching
+        if (coach != null) {
+            TumbilCard(Modifier.padding(horizontal = Space.md, vertical = Space.xs)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Stamp(coach.facts.intent.name.lowercase(), rotate = -3f)
+                    Spacer(Modifier.weight(1f))
+                    StatusPill(
+                        "${coach.facts.confidence}%",
+                        if (coach.facts.scamSignals.isEmpty()) {
+                            MaterialTheme.tumbilColors().success
+                        } else {
+                            MaterialTheme.tumbilColors().danger
+                        },
+                    )
+                    TextButton(onClick = { coaching = null }) { Text("Close") }
+                }
+                listOfNotNull(
+                    coach.facts.item?.let { "Item: $it" },
+                    coach.facts.offer?.let { "Offer: ${it.aud()}" },
+                    coach.facts.budget?.let { "Budget: ${it.aud()}" },
+                    coach.facts.suburb?.let { "Suburb: $it" },
+                    coach.facts.pickup?.let { "Pickup: $it" },
+                ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                coach.facts.scamSignals.forEach {
+                    Text(
+                        "Caution: $it",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.tumbilColors().danger,
+                    )
+                }
+                HorizontalDivider(Modifier.padding(vertical = Space.xs))
+                SelectionContainer { Text(coach.draft.text, style = MaterialTheme.typography.bodyMedium) }
+                Row {
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(coach.draft.text)) }) {
+                        Text("Copy")
+                    }
+                    TextButton(onClick = {
+                        composer = coach.draft.text
+                        coaching = null
+                    }) { Text("Use") }
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.sm),
             verticalAlignment = Alignment.Bottom,
@@ -261,6 +312,20 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onDelete
             verticalArrangement = Arrangement.Center,
         ) {
             TextButton(onClick = { showInbound = true }) { Text("Log message") }
+            TextButton(onClick = {
+                val stock = data.stock.firstOrNull { item ->
+                    messages.any { it.body.contains(item.name, ignoreCase = true) }
+                }
+                coaching = CoachState(
+                    facts = container.inbox.distill(conversation.id),
+                    draft = container.inbox.draftReply(
+                        conversation.id,
+                        itemName = stock?.name,
+                        askingPrice = stock?.salePrice,
+                        suburb = data.centerCity?.name,
+                    ),
+                )
+            }) { Text("Coach") }
             if (container.llm.isConfigured()) {
                 TextButton(enabled = !suggesting, onClick = { suggestReply() }) {
                     Text(if (suggesting) "Drafting\u2026" else "Draft reply")
@@ -387,3 +452,6 @@ private fun StatusBanner(text: String, colour: Color) {
         )
     }
 }
+
+/** Distilled facts and the drafted reply shown by the coach. */
+private data class CoachState(val facts: ChatFacts, val draft: ReplyDraft)

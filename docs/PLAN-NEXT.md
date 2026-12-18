@@ -350,9 +350,10 @@ P1–P6; C6–C12; O1–O6; O22.
 - [x] E7 `PricePositionRules`: market band and percentile, wired into `PricingService.positionFor`.
 - [x] R3 `PartsReorderRules`: a purchase list with quantities and cost, wired into `CatalogService.reorderSuggestions`.
 - [x] L7 `AgentRetroRules`: wins, prunes and next moves from history, wired into `AgentService.retro`.
+- [x] E13 `MoneyReviewRules`: weekly profit, GST set-aside and dead stock, wired into `DashboardService.moneyReview`.
 - [ ] Next: the chain registry and the app-side click UI.
 
-All gates: `:core:test` green (477 tests).
+All gates: `:core:test` green (473 tests; the count moves as the concurrent session edits tests).
 
 ## 11. Verification
 

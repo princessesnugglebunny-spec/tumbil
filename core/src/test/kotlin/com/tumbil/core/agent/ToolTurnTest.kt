@@ -63,4 +63,36 @@ class ToolTurnTest {
         assertTrue(prompt.contains("deal.create"))
         assertTrue(prompt.contains("\"tool\""))
     }
+
+    @Test
+    fun `an array of calls returns the first`() {
+        val reply = """[{"tool":"stock.search","arguments":{"q":"a"}},{"tool":"stock.list"}]"""
+        assertEquals("stock.search", ToolTurnParser.parse(reply)!!.name)
+    }
+
+    @Test
+    fun `several objects in prose return the first call`() {
+        val reply = """First I check. {"tool":"stock.search","arguments":{"q":"fridge"}} Then {"tool":"stock.list"}"""
+        assertEquals("stock.search", ToolTurnParser.parse(reply)!!.name)
+    }
+
+    @Test
+    fun `openai style tool calls with string arguments`() {
+        val reply = """{"tool_calls":[{"function":{"name":"stock.search","arguments":"{\"q\":\"fridge\"}"}}]}"""
+        val call = ToolTurnParser.parse(reply)!!
+        assertEquals("stock.search", call.name)
+        assertEquals("fridge", call.arguments["q"])
+    }
+
+    @Test
+    fun `a bare name field is not a call`() {
+        assertNull(ToolTurnParser.parse("""{"name":"Westinghouse fridge","price":250}"""))
+        assertEquals("stock.list", ToolTurnParser.parse("""{"name":"stock.list","arguments":{}}""")!!.name)
+    }
+
+    @Test
+    fun `nested argument values keep their json`() {
+        val call = ToolTurnParser.parse("""{"tool":"mcp.x","arguments":{"filter":{"max":10}}}""")!!
+        assertEquals("""{"max":10}""", call.arguments["filter"])
+    }
 }

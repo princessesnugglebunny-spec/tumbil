@@ -1,6 +1,10 @@
 package com.tumbil.core.agent
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -27,8 +31,10 @@ object ToolPrompt {
 /**
  * Reads a model reply as either a tool call or an answer.
  *
- * A call is only accepted when the named tool exists; anything else is shown
- * to the operator as an ordinary answer.
+ * Accepts the shapes models actually emit: a bare object, a fenced block, an
+ * array of calls, several objects in prose, and OpenAI-style
+ * `tool_calls` with stringified arguments. A call is only accepted when the
+ * named tool exists; anything else is shown as an ordinary answer.
  */
 object ToolTurnParser {
 
@@ -38,6 +44,7 @@ object ToolTurnParser {
     }
 
     private val fence = Regex("```(?:json)?\\s*(.*?)\\s*```", RegexOption.DOT_MATCHES_ALL)
+    private val argumentKeys = listOf("arguments", "args", "parameters", "input")
 
     /** Returns the step for [reply] against [registry]. */
     fun step(reply: String, registry: ToolRegistry): ToolStep {
@@ -46,19 +53,70 @@ object ToolTurnParser {
         return ToolStep.Call(call, tool.mutating)
     }
 
-    /** Parses a tool-call object from text (plain, fenced or surrounded by prose). */
+    /** Parses the first tool call in [reply], or null. */
     fun parse(reply: String): ToolCall? {
         val candidate = fence.find(reply)?.groupValues?.get(1) ?: reply
-        val start = candidate.indexOf('{')
-        val end = candidate.lastIndexOf('}')
-        if (start < 0 || end <= start) return null
-        val element = runCatching {
-            json.parseToJsonElement(candidate.substring(start, end + 1)).jsonObject
-        }.getOrNull() ?: return null
-        val name = element["tool"]?.jsonPrimitive?.contentOrNull ?: return null
-        val arguments = element["arguments"]?.jsonObject?.entries?.associate { (key, value) ->
-            key to (value.jsonPrimitive.contentOrNull ?: value.toString())
-        } ?: emptyMap()
-        return ToolCall(name, arguments)
+        val element = runCatching { json.parseToJsonElement(candidate.trim()) }.getOrNull()
+            ?: firstObject(candidate)
+            ?: return null
+        return callFrom(element)
+    }
+
+    /** Finds the first call anywhere in a JSON value. */
+    private fun callFrom(element: JsonElement): ToolCall? = when (element) {
+        is JsonArray -> element.firstNotNullOfOrNull { callFrom(it) }
+        is JsonObject -> directCall(element)
+            ?: (element["tool_calls"] as? JsonArray)?.firstNotNullOfOrNull { callFrom(it) }
+            ?: (element["function"] as? JsonObject)?.let { callFrom(it) }
+        else -> null
+    }
+
+    /** Reads a call from an object that is itself a call. */
+    private fun directCall(element: JsonObject): ToolCall? {
+        val explicit = (element["tool"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        val aliased = (element["name"] as? JsonPrimitive)?.contentOrNull
+            ?.takeIf { it.isNotBlank() && argumentKeys.any(element::containsKey) }
+        val name = explicit ?: aliased ?: return null
+        return ToolCall(name, arguments(element))
+    }
+
+    /** Reads an arguments object, also when it arrives as a JSON string. */
+    private fun arguments(element: JsonObject): Map<String, String> {
+        val raw = argumentKeys.firstNotNullOfOrNull { element[it] }
+        val objectValue = when (raw) {
+            is JsonObject -> raw
+            is JsonPrimitive -> runCatching {
+                json.parseToJsonElement(raw.content) as? JsonObject
+            }.getOrNull()
+            else -> null
+        } ?: return emptyMap()
+        return objectValue.entries.associate { (key, value) ->
+            key to ((value as? JsonPrimitive)?.contentOrNull ?: value.toString())
+        }
+    }
+
+    /** Tries each balanced {...} slice until one parses. */
+    private fun firstObject(text: String): JsonElement? {
+        var start = text.indexOf('{')
+        while (start >= 0) {
+            var depth = 0
+            for (index in start until text.length) {
+                when (text[index]) {
+                    '{' -> depth += 1
+                    '}' -> {
+                        depth -= 1
+                        if (depth == 0) {
+                            val parsed = runCatching {
+                                json.parseToJsonElement(text.substring(start, index + 1))
+                            }.getOrNull()
+                            if (parsed != null) return parsed
+                            break
+                        }
+                    }
+                }
+            }
+            start = text.indexOf('{', start + 1)
+        }
+        return null
     }
 }

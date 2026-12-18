@@ -348,9 +348,10 @@ P1–P6; C6–C12; O1–O6; O22.
 - [x] E6 wired: `ListingService.quality`, and L2 reply coach with `InboxService.draftReply`.
 - [x] L5 `SkillPromotionRules`: repeated tool sequences become proposals; wired into `AgentService.skillProposals`.
 - [x] E7 `PricePositionRules`: market band and percentile, wired into `PricingService.positionFor`.
+- [x] R3 `PartsReorderRules`: a purchase list with quantities and cost, wired into `CatalogService.reorderSuggestions`.
 - [ ] Next: agent retro, the chain registry, and the app-side click UI.
 
-All gates: `:core:test` green (463 tests).
+All gates: `:core:test` green (471 tests).
 
 ## 11. Verification
 

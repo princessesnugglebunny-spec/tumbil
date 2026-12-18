@@ -4,6 +4,8 @@ import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.CatalogPart
 import com.tumbil.core.model.IdGenerator
 import com.tumbil.core.model.Money
+import com.tumbil.core.rules.PartsReorderRules
+import com.tumbil.core.rules.ReorderSuggestion
 
 /** Maintains the workshop parts catalogue and its stock levels. */
 class CatalogService(
@@ -66,6 +68,10 @@ class CatalogService(
 
     /** Returns parts at or below [threshold] units. */
     fun lowStock(threshold: Int = 2): List<CatalogPart> = catalog.parts().filter { it.isLowStock(threshold) }
+
+    /** Returns the parts to reorder, most urgent first, topped up to the target. */
+    fun reorderSuggestions(threshold: Int = 2): List<ReorderSuggestion> =
+        PartsReorderRules.suggest(catalog.parts(), threshold)
 
     /** Returns the part with [id] or throws. */
     private fun requirePart(id: String): CatalogPart =

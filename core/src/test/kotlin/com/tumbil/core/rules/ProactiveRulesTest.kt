@@ -65,4 +65,23 @@ class ProactiveRulesTest {
         assertEquals(actions.map { it.summary }.distinct().size, actions.size)
         assertThrows(IllegalArgumentException::class.java) { ProactiveRules.build(now, limit = 0) }
     }
+
+    @Test
+    fun `already pending actions are not queued twice`() {
+        val deal = Fixtures.deal().copy(stage = DealStage.DEPOSIT, deposit = Money.of(100))
+        val actions = ProactiveRules.build(now, deals = listOf(deal))
+        val queued = com.tumbil.core.model.ActionProposal(
+            id = "p1",
+            runId = null,
+            toolName = actions.single().toolName,
+            summary = actions.single().summary,
+            arguments = actions.single().arguments,
+            status = com.tumbil.core.model.ProposalStatus.PENDING,
+            createdAt = now,
+        )
+        assertEquals(1, ProactiveRules.pending(actions, emptyList()).size)
+        assertTrue(ProactiveRules.pending(actions, listOf(queued)).isEmpty())
+        val done = queued.copy(status = com.tumbil.core.model.ProposalStatus.EXECUTED)
+        assertEquals(1, ProactiveRules.pending(actions, listOf(done)).size)
+    }
 }

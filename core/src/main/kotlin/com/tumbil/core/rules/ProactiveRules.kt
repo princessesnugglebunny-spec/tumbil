@@ -1,5 +1,6 @@
 package com.tumbil.core.rules
 
+import com.tumbil.core.model.ActionProposal
 import com.tumbil.core.model.Conversation
 import com.tumbil.core.model.ConversationStatus
 import com.tumbil.core.model.Deal
@@ -7,6 +8,7 @@ import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection
+import com.tumbil.core.model.ProposalStatus
 import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyClaim
 import com.tumbil.core.model.WarrantyStatus
@@ -90,5 +92,21 @@ object ProactiveRules {
             }
 
         return actions.distinctBy { it.summary }.take(limit)
+    }
+
+    /**
+     * Drops actions that are already queued as pending proposals.
+     *
+     * The daily pass runs repeatedly, so the same action must not stack up.
+     */
+    fun pending(
+        actions: List<ProposedAction>,
+        proposals: List<ActionProposal>,
+    ): List<ProposedAction> = actions.filter { action ->
+        proposals.none {
+            it.status == ProposalStatus.PENDING &&
+                it.toolName == action.toolName &&
+                it.arguments == action.arguments
+        }
     }
 }

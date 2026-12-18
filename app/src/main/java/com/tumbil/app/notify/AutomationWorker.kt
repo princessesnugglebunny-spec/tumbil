@@ -106,13 +106,10 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
             conversations = data.conversations,
             messages = data.messages,
             staffResponseMinutes = container.repositories.settings.slaPolicy().staffResponseMinutes,
-        ).forEach { action ->
-            val queued = container.agent.proposals().any {
-                it.status == ProposalStatus.PENDING &&
-                    it.toolName == action.toolName &&
-                    it.arguments == action.arguments
-            }
-            if (!queued) container.agent.propose(action.toolName, action.arguments)
+        ).let { actions ->
+            ProactiveRules.pending(actions, container.agent.proposals())
+        }.forEach { action ->
+            container.agent.propose(action.toolName, action.arguments)
         }
     }
 

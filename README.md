@@ -9,13 +9,13 @@ sell it, and issue a GST invoice. A local copilot and Sniper watch the same data
 
 ## Status
 
-- `core` — domain, rules, services, agent tools, Sniper scoring, gamification. **175 JVM
-  tests green** (JDK 21, Kotlin 2.1).
+- `core` — domain, rules, services, agent tools, Sniper scoring, memory, skills, MCP.
+  **438 JVM tests green** (JDK 21, Kotlin 2.1).
 - `app` — Compose UI (Flow design), Marketplace WebView, SQLite snapshot persistence,
   Copilot, Sniper scan, accessibility executor, floating assistant, voice in/out.
 - APKs are built by GitHub Actions: a debug build and a minified release build (about
-  4.6 MB). The release APK is launched on an emulator before publishing. See
-  [rebrand-gaps.md](rebrand-gaps.md) for what is still deferred.
+  4.6 MB). The release APK is launched on an emulator before publishing, and every
+  push runs core tests, app unit tests, Android Lint, detekt and the emulator tests.
 
 ## Why it is different
 
@@ -46,7 +46,7 @@ brand.json   single source of brand tokens
 Every push to `main` builds a debug APK:
 
 1. Open the latest green run under **Actions → Android**.
-2. Download the **tumbil-debug-apk** artifact and unzip it.
+2. Download the **tumbil-apks** artifact and unzip it.
 3. Install `app-debug.apk` on Android 9+ (allow "install unknown apps" for the app you open it with).
 
 Or over USB with adb:

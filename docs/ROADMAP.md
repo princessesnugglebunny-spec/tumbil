@@ -1,76 +1,118 @@
 # Roadmap
 
 Tumbil is a CRM / repair / reseller agent harness for a solo whiteware business on
-Facebook Marketplace. The goal is less admin, faster turnarounds and more margin, with
-the app learning from use.
+Facebook Marketplace: less admin, faster turnarounds, better margin, and an app that
+learns from use.
 
-## Done
+## Session leftovers
 
-Three-way merge; Live Ledger design with a dynamic sky; Dashboard with grouped tools;
-global agent bar and command palette; bench sheet; Marketplace WebView (login repair,
-page rules, import, Sniper scan, in-page panel, listing autofill with photos); CRM core
-(stock, jobs, checklists, parts, labour, margin, photo QA, listings, deals, deposits,
-deliveries, warranties, claims, invoices/GST/BAS, customers, segments, NPS, bookings,
-parts catalogue, stocktake, knowledge); local inbox with templates and share-back;
-agent (rule + LLM, tool loop with approvals, resume after approval, plan cards,
-proactive proposals, skills, MCP tools, memory facts and graph, pattern learning);
-automations, reminders and weekly digest; encrypted backups (Keystore and passphrase);
-biometric lock with re-lock; onboarding; CRUD for stock, customers, deals, parts,
-knowledge, prompts and draft invoices; QR labels and scan-to-count; research browser.
+- [ ] Confirm Chats on the device (chooser: Marketplace inbox / Messenger desktop /
+      buyer inbox) and send one Page log.
+- [ ] Confirm the agent tool loop after the parser fix.
+- [ ] Messenger web inbox: blank at one check; the Marketplace inbox falls back to the
+      selling page.
+- [ ] Open audit findings: Facebook DOM drift, snapshot persistence at scale, the
+      device-bound Keystore backup (a portable passphrase export exists).
 
-## Phase 1 - Confirm and harden operations
+## Themes
 
-- [ ] One device Page log after **Import listing** on a single listing and opening
-      **Chats**; fix each failure with a test.
-- [ ] In-page ownership badges (already in stock / matches a buyer want).
-- [ ] Marketplace inbox: confirm the URL; keep the selling-page fallback.
+### A. Marketplace harness
 
-## Phase 2 - Agent trust
+- Ownership badges on listing cards (already in stock / matches a buyer want).
+- Richer in-page panel: price it, log a thread to the CRM, watch a card in Sniper.
+- Listing composer: category and condition pre-selection, publish assist.
+- Sniper: scan reminders while browsing, price-history sparkline, demand view.
+- Session health indicator and one-tap re-login.
+- Page-log export/share.
 
-- [ ] Undo journal: every executed proposal reversible for the session.
-- [ ] Approval previews: show what a tool will change before approving.
+### B. Agentic operations
+
+- [x] Tool loop with approvals, resume after approval, plan cards.
+- [x] Skills and MCP tools in the loop.
+- [x] Undo journal and before/after approval previews.
+- [x] Proactive proposals, golden scenarios, session trust ladder.
 - [ ] Memory auto-extraction from approved actions and chats, with a review queue.
 - [ ] Learned skills: promote a repeated action sequence into a skill.
-- [ ] Expand the golden scenario suite.
+- [ ] One-tap deterministic chains ("close the sale" = sale + warranty + invoice +
+      handover record + follow-up).
+- [ ] Nightly background agent: research, brief and nudge digest in one pass.
 
-## Phase 3 - Money
+### C. CRM and repair depth
 
-- [ ] Delivery fee estimate from suburb distance (city tables are bundled).
-- [ ] Price-drop engine: aging stock plus no interest suggests a new price.
-- [ ] BAS period report with CSV/PDF export.
-- [ ] Listing quality score (photos, copy, price position).
-- [ ] Editable invoice lines.
+- Warranty claim resolution UI (the service exists).
+- Labour timer (start/stop) beside manual minutes.
+- Listing quality score (photos, copy, price position).
+- Invoice line editing and BAS export.
+- Delivery fee estimate from suburb distance.
+- Price-drop engine for aging stock.
+- Buyer reliability shown in the thread.
+- Parts reorder suggestions with lead times.
 
-## Phase 4 - Chat distillation
+### D. Click UI
 
-- [ ] Turn a thread into structured deal fields (item, offer, deposit, pickup,
-      address) with a review sheet.
-- [ ] Per-buyer memory and reliability shown in the thread.
-- [ ] Reply drafts grounded in knowledge and the unit's history.
+- Swipe actions on lists (advance, delete) with undo.
+- Long-press context menus.
+- Haptics on the three dealt moments.
+- Expandable cards and detail sheets over lists.
+- Global quick-add.
+- Search-term highlighting.
+- Pull-to-refresh everywhere.
 
-## Phase 5 - Background research
+### E. Crossovers
 
-- [ ] Daily research of saved Sniper searches into knowledge.
-- [ ] Knowledge curation: prune stale notes (similarity replace already exists).
-- [ ] Parts cross-reference from job learnings.
+- Listing ↔ stock ↔ job ↔ deal ↔ warranty ↔ invoice ↔ handover record.
+- Sniper match → stock → buyer want → message draft.
+- Chat → deal → deposit → booking → trade-in → knowledge learning.
+- Research page → knowledge → job checklist → listing copy.
+- QR label → scan → stocktake → listing.
 
-## Phase 6 - Platform polish
+### F. Self-improvement
 
-- [ ] Tablet and landscape layouts; 200% font and TalkBack pass.
-- [ ] Lint/detekt and screenshot tests in CI.
-- [ ] Snapshot paging and version-migration tests.
-- [ ] Local crash log and diagnostics export.
+- Pattern learning from agent history (done) → suggestion chips.
+- Memory graph (done) → auto-linking from executed actions.
+- Knowledge learnings from sold jobs (done) → pruning and curation.
+- Skills from repeated flows (planned).
+- Weekly digest (done) → an agent retro ("what improved this week").
+- Local usage observations → "you always do X, automate it?" suggestions.
 
-## Declined or blocked
+### G. Platform and reliability
+
+- Snapshot paging and version-migration tests.
+- Lint/detekt and screenshot tests in CI.
+- Tablet and landscape layouts; 200% font and TalkBack pass.
+- Local crash log and diagnostics export.
+- More device tests; release notes and Obtainium updates.
+
+### H. Blocked or declined
 
 - Server-side WhatsApp/Meta sync and live Stripe: need a server and credentials.
-- OCR, local model, Termux bridge, app builder: declined by the operator.
 - MCP stdio servers: need an external bridge.
+- OCR, local model, Termux bridge, app builder: declined by the operator.
+
+## Now / Next / Later
+
+**Now**
+- Chats device log and fix.
+- Confirm the tool loop on the device.
+- Memory auto-extraction with review.
+- Swipe actions and haptics (click UI).
+
+**Next**
+- Chat distillation into deal fields.
+- Deterministic close-the-sale chain.
+- Learned skills.
+- Price-drop engine and delivery fees.
+- Listing quality score.
+
+**Later**
+- Nightly background agent.
+- Tablet layouts, screenshot tests, snapshot paging.
+- Agent retro and usage-driven automations.
 
 ## Game changers (recommended order)
 
 1. Chat distillation - the biggest time saver.
-2. Undo journal and approval previews - makes trusting the agent easy.
-3. Learned skills - the app gets faster the more it is used.
+2. Deterministic chains and the undo journal - trust and speed.
+3. Learned skills - the app gets faster with use.
 4. Background research from saved searches - finds stock and parts while idle.
 5. Price-drop engine - protects margin on aging stock.

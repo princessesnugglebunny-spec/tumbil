@@ -1,0 +1,32 @@
+# Tumbil detekt configuration.
+#
+# Correctness rules only for now: style, complexity and naming are handled by
+# review and ktlint-like conventions, so they are off to keep the gate honest.
+build:
+  maxIssues: 0
+
+complexity:
+  active: false
+
+coroutines:
+  active: true
+
+empty-blocks:
+  active: true
+
+exceptions:
+  active: true
+
+naming:
+  active: false
+
+performance:
+  active: false
+
+potential-bugs:
+  active: true
+
+style:
+  active: false
+  UnusedImports:
+    active: true

@@ -30,6 +30,9 @@ jobs:
       - name: Android Lint
         run: ./gradlew :app:lintDebug --no-daemon || (cat app/build/reports/lint-results-debug.txt; exit 1)
 
+      - name: Detekt
+        run: ./gradlew :core:detekt :app:detekt --no-daemon
+
       - name: Build debug APK
         env:
           TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}

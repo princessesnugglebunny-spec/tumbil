@@ -76,8 +76,8 @@ class ChainRunnerTest {
         assertEquals(
             listOf(
                 World(dealWon = true),
-                World(dealWon = true, stockSold = true),
-                World(dealWon = true, stockSold = true, warranty = "90 days"),
+                World(dealWon = true, stockSold = true, log = listOf("sold")),
+                World(dealWon = true, stockSold = true, warranty = "90 days", log = listOf("sold", "warranty")),
             ),
             run.undoContexts().reversed(),
         )

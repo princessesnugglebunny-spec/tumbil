@@ -209,7 +209,9 @@ private fun JobOverviewTab(
 
         val daysListed = (container.clock.now() - item.createdAt).inWholeDays.toInt()
         val interest = container.repositories.data.value.deals.count { it.stockItemId == item.id }
-        val priceDrop = PriceDropRules.suggest(daysListed, item.salePrice, interest)
+        val priceDrop = item.salePrice?.let { price ->
+            PriceDropRules.suggest(price, daysListed, chats = interest).takeIf { !it.amount.isZero() }
+        }
         if (priceDrop != null) {
             TumbilCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {

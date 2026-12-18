@@ -27,6 +27,9 @@ jobs:
       - name: App unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
+      - name: Android Lint
+        run: ./gradlew :app:lintDebug --no-daemon
+
       - name: Build debug APK
         env:
           TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}
@@ -95,6 +98,8 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :app:connectedDebugAndroidTest --no-daemon
+            mkdir -p artifacts
+            adb pull /sdcard/Android/data/com.tumbil.app/files/dashboard.png artifacts/dashboard.png || true
             ./gradlew :app:assembleRelease --no-daemon
             adb install -r app/build/outputs/apk/release/app-release.apk
             adb shell am start -W -n com.tumbil.app/.MainActivity
@@ -104,3 +109,11 @@ jobs:
           TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}
           TUMBIL_KEYSTORE_PASSWORD: ${{ secrets.TUMBIL_KEYSTORE_PASSWORD }}
           TUMBIL_KEY_ALIAS: ${{ secrets.TUMBIL_KEY_ALIAS }}
+
+      - name: Upload the dashboard screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tumbil-dashboard-screenshot
+          path: artifacts/
+          if-no-files-found: ignore

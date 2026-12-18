@@ -33,6 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.core.content.FileProvider
+import com.tumbil.app.media.QrCode
+import com.tumbil.app.media.QrDecoder
+import java.io.File
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.CustomerDialog
@@ -160,7 +167,27 @@ fun PartsScreen(container: AppContainer) {
 @Composable
 fun StocktakeScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
+    val context = LocalContext.current
     val summary = container.stocktake.summary()
+    var message by remember { mutableStateOf<String?>(null) }
+    var pendingScan by remember { mutableStateOf<File?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val file = pendingScan
+        pendingScan = null
+        if (!success || file == null) return@rememberLauncherForActivityResult
+        val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+        val payload = bitmap?.let(QrDecoder::decode)
+        val code = payload?.removePrefix("tumbil:")
+        val item = container.repositories.data.value.stock
+            .firstOrNull { it.id == code || it.serial == code }
+        if (item == null) {
+            message = if (payload == null) "No QR code found" else "Unknown label: ${payload.take(30)}"
+        } else {
+            container.stocktake.count(item.id)
+            message = "Counted ${item.name}"
+        }
+        file.delete()
+    }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             contentPadding = PaddingValues(Space.lg),
@@ -181,6 +208,26 @@ fun StocktakeScreen(container: AppContainer) {
                         Spacer(Modifier.weight(1f))
                         if (summary.missing > 0) {
                             StatusPill("${summary.missing} missing", MaterialTheme.tumbilColors().danger)
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            val directory = File(context.cacheDir, "shared").apply { mkdirs() }
+                            val file = File(directory, "scan-${System.currentTimeMillis()}.jpg")
+                            pendingScan = file
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.files",
+                                file,
+                            )
+                            camera.launch(uri)
+                        }) { Text("Scan label") }
+                        message?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -205,6 +252,26 @@ fun StocktakeScreen(container: AppContainer) {
                             Stamp("counted", colour = MaterialTheme.tumbilColors().success, rotate = -3f)
                             Spacer(Modifier.padding(horizontal = Space.xs))
                         }
+                        TextButton(onClick = {
+                            val directory = File(context.cacheDir, "shared").apply { mkdirs() }
+                            val file = File(directory, "label-${item.id}.png")
+                            QrCode.bitmap("tumbil:${item.id}", 512).let { bitmap ->
+                                file.outputStream().use {
+                                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                                }
+                            }
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.files",
+                                file,
+                            )
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/png"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share label"))
+                        }) { Text("Label") }
                         TextButton(onClick = { container.stocktake.count(item.id) }) { Text("Count") }
                     }
                 }

@@ -23,8 +23,10 @@ import com.tumbil.app.ui.theme.BrandColors
 import com.tumbil.app.R
 import com.tumbil.app.TumbilApplication
 import com.tumbil.app.agent.AgentEngine
+import com.tumbil.app.agent.ConfirmChoice
 import com.tumbil.app.agent.LlmClient
 import com.tumbil.app.agent.voice.VoiceManager
+import com.tumbil.core.agent.SessionTrust
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +50,7 @@ class OverlayService : Service() {
     private var inputView: EditText? = null
     private var busy = false
     private var spokenCommand = false
+    private val trust = SessionTrust()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val voice by lazy { VoiceManager(this) }
     private val container by lazy { (application as TumbilApplication).container }
@@ -218,7 +221,12 @@ class OverlayService : Service() {
         busy = true
         statusView?.text = "Thinking\u2026"
         scope.launch {
-            val engine = AgentEngine(this@OverlayService, llm, skills = container.skills) { message -> confirm(message) }
+            val engine = AgentEngine(
+                this@OverlayService,
+                llm,
+                skills = container.skills,
+                trust = trust,
+            ) { message, type -> confirm(message, type) }
             val result = engine.run(command) { state -> statusView?.text = state }
             val message = result.fold({ it }, { error -> error.message ?: "Failed" })
             statusView?.text = message
@@ -231,19 +239,27 @@ class OverlayService : Service() {
         }
     }
 
-    /** Shows an overlay confirmation dialog and suspends until answered. */
-    private suspend fun confirm(message: String): Boolean =
+    /**
+     * Shows an overlay confirmation dialog and suspends until answered.
+     *
+     * "Always" trusts this action type for the rest of the session.
+     */
+    private suspend fun confirm(message: String, actionType: String): ConfirmChoice =
         suspendCancellableCoroutine { continuation ->
             val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Allow ${actionType.replace('_', ' ')}?")
                 .setMessage(message)
                 .setPositiveButton("Allow") { _, _ ->
-                    if (continuation.isActive) continuation.resume(true)
+                    if (continuation.isActive) continuation.resume(ConfirmChoice.ALLOW)
+                }
+                .setNeutralButton("Always") { _, _ ->
+                    if (continuation.isActive) continuation.resume(ConfirmChoice.ALWAYS)
                 }
                 .setNegativeButton("Cancel") { _, _ ->
-                    if (continuation.isActive) continuation.resume(false)
+                    if (continuation.isActive) continuation.resume(ConfirmChoice.DENY)
                 }
                 .setOnCancelListener {
-                    if (continuation.isActive) continuation.resume(false)
+                    if (continuation.isActive) continuation.resume(ConfirmChoice.DENY)
                 }
                 .create()
             dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)

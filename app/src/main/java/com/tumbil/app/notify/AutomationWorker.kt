@@ -13,7 +13,10 @@ import com.tumbil.core.model.AutomationEffect
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.rules.AutomationInputs
+import com.tumbil.core.backup.BackupBundle
+import com.tumbil.core.model.ProposalStatus
 import com.tumbil.core.rules.AutomationRules
+import com.tumbil.core.rules.ProactiveRules
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.days
 
@@ -48,6 +51,7 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
         research(container, data.jobs)
         learn(container, data.jobs)
+        proactive(container, data)
         return Result.success()
     }
 
@@ -89,6 +93,27 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
             .forEach { job ->
                 runCatching { container.learning.capture(job.id) }
             }
+    }
+
+    /** Queues agent proposals for waiting work, one per distinct action. */
+    private fun proactive(container: AppContainer, data: BackupBundle) {
+        ProactiveRules.build(
+            now = container.clock.now(),
+            deals = data.deals,
+            deliveries = data.deliveries,
+            warranties = data.warranties,
+            claims = data.warrantyClaims,
+            conversations = data.conversations,
+            messages = data.messages,
+            staffResponseMinutes = container.repositories.settings.slaPolicy().staffResponseMinutes,
+        ).forEach { action ->
+            val queued = container.agent.proposals().any {
+                it.status == ProposalStatus.PENDING &&
+                    it.toolName == action.toolName &&
+                    it.arguments == action.arguments
+            }
+            if (!queued) container.agent.propose(action.toolName, action.arguments)
+        }
     }
 
     private companion object {

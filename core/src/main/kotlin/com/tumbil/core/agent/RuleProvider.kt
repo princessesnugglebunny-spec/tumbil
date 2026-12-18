@@ -34,7 +34,7 @@ class RuleProvider {
             listOf("price", "how much", "cost", "discount", "cheaper").any { it in text } ->
                 AgentIntent.PRICE
             "deliver" in text -> AgentIntent.DELIVERY
-            listOf("pickup", "pick up", "collect").any { it in text } -> AgentIntent.PICKUP
+            listOf("pickup", "pick up", "pick it up", "collect").any { it in text } -> AgentIntent.PICKUP
             listOf("warranty", "guarantee").any { it in text } -> AgentIntent.WARRANTY
             listOf("available", "still have", "in stock", "sold").any { it in text } ->
                 AgentIntent.AVAILABILITY

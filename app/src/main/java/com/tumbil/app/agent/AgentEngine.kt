@@ -4,6 +4,7 @@ import android.content.Context
 import com.tumbil.app.agent.accessibility.ActionExecutor
 import com.tumbil.app.agent.accessibility.ScreenReader
 import com.tumbil.app.agent.accessibility.TumbilAccessibilityService
+import com.tumbil.core.agent.SessionTrust
 import com.tumbil.core.skills.SkillEngine
 import com.tumbil.core.skills.SkillMatch
 import com.tumbil.core.skills.fillVariables
@@ -20,7 +21,8 @@ class AgentEngine(
     private val context: Context,
     private val llm: LlmClient,
     private val skills: SkillEngine? = null,
-    private val confirm: suspend (String) -> Boolean,
+    private val trust: SessionTrust = SessionTrust(),
+    private val confirm: suspend (String, String) -> ConfirmChoice,
 ) {
 
     /** Runs [command], reporting progress through [onState]. */
@@ -59,7 +61,7 @@ class AgentEngine(
         }
         if (actions.isEmpty()) return Result.success("Nothing to do")
         for ((index, action) in actions.withIndex()) {
-            if (action.isRisky() && !confirm("Step ${index + 1} of ${actions.size}: ${action.describe()}. Allow?")) {
+            if (!allowed("Step ${index + 1} of ${actions.size}: ${action.describe()}. Allow?", action)) {
                 return Result.failure(IllegalStateException("Stopped by you"))
             }
             onState("Step ${index + 1}/${actions.size}: ${action.describe()}")
@@ -89,9 +91,7 @@ class AgentEngine(
             return Result.failure(IllegalStateException("${match.skill.name} has no actions"))
         }
         for ((index, action) in actions.withIndex()) {
-            if (action.isRisky() &&
-                !confirm("${match.skill.name}, step ${index + 1}: ${action.describe()}. Allow?")
-            ) {
+            if (!allowed("${match.skill.name}, step ${index + 1}: ${action.describe()}. Allow?", action)) {
                 return Result.failure(IllegalStateException("Stopped by you"))
             }
             onState("${match.skill.name}: ${action.describe()}")
@@ -99,6 +99,20 @@ class AgentEngine(
             if (!result.ok) return Result.failure(IllegalStateException(result.message))
         }
         return Result.success(match.skill.successVerification.ifBlank { "Done" })
+    }
+
+    /** Returns true when [action] is safe or the operator allows it. */
+    private suspend fun allowed(message: String, action: AgentAction): Boolean {
+        if (!action.isRisky()) return true
+        if (!trust.needsConfirmation(action.action)) return true
+        return when (confirm(message, action.action)) {
+            ConfirmChoice.ALLOW -> true
+            ConfirmChoice.ALWAYS -> {
+                trust.trust(action.action)
+                true
+            }
+            ConfirmChoice.DENY -> false
+        }
     }
 
     private companion object {
@@ -123,3 +137,6 @@ class AgentEngine(
         """.trimIndent()
     }
 }
+
+/** What the operator chose when asked to confirm an action. */
+enum class ConfirmChoice { ALLOW, ALWAYS, DENY }

@@ -51,6 +51,7 @@ import com.tumbil.core.model.Job
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockItem
 import com.tumbil.core.rules.MoneyRules
+import com.tumbil.core.rules.PriceDropRules
 import com.tumbil.core.rules.PriceConfidence
 import com.tumbil.core.rules.StageRules
 import kotlinx.coroutines.CoroutineScope
@@ -201,6 +202,28 @@ private fun JobOverviewTab(
                 if (item.salePrice != suggestion.suggested) {
                     TextButton(onClick = { container.stock.setSalePrice(item.id, suggestion.suggested) }) {
                         Text("Use ${suggestion.suggested.aud()}")
+                    }
+                }
+            }
+        }
+
+        val daysListed = (container.clock.now() - item.createdAt).inWholeDays.toInt()
+        val interest = container.repositories.data.value.deals.count { it.stockItemId == item.id }
+        val priceDrop = PriceDropRules.suggest(daysListed, item.salePrice, interest)
+        if (priceDrop != null) {
+            TumbilCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Price check", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            priceDrop.reason,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        MoneyText(priceDrop.suggested, style = MaterialTheme.typography.titleLarge)
+                    }
+                    TextButton(onClick = { container.stock.setSalePrice(item.id, priceDrop.suggested) }) {
+                        Text("Drop price")
                     }
                 }
             }

@@ -64,6 +64,23 @@ class KnowledgeBackupTest {
     }
 
     @Test
+    fun `an older or newer bundle still decodes`() {
+        val codec = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val legacy = codec.decodeFromString(
+            BackupBundle.serializer(),
+            """{"version":1,"exportedAt":"2026-12-16T00:00:00Z","stock":[]}""",
+        )
+        assertEquals(1, legacy.version)
+        assertTrue(legacy.jobs.isEmpty())
+        assertEquals(com.tumbil.core.model.AutomationSettings(), legacy.automation)
+        val future = codec.decodeFromString(
+            BackupBundle.serializer(),
+            """{"version":1,"exportedAt":"2026-12-16T00:00:00Z","someFutureField":true}""",
+        )
+        assertTrue(future.stock.isEmpty())
+    }
+
+    @Test
     fun `stock counted is stamped on the item`() {
         val item = world.stock.add("Fridge", Money.of(120))
         world.stocktake.count(item.id, bay = "B2")

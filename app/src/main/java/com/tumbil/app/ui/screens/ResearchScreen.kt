@@ -137,10 +137,11 @@ fun ResearchScreen(container: AppContainer) {
                     forceNew = keepBoth,
                 )
                 showSave = false
+                val replaced = result.replaced
                 scope.launch {
                     snackbar.showSnackbar(
-                        if (result.replaced != null) {
-                            "Replaced \"${result.replaced.title}\""
+                        if (replaced != null) {
+                            "Replaced \"${replaced.title}\""
                         } else {
                             "Saved \"${result.document.title}\""
                         },

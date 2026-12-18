@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.screens
 
+import android.content.Intent
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.viewinterop.AndroidView
 import com.tumbil.app.AppContainer
@@ -46,6 +48,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ResearchScreen(container: AppContainer) {
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var address by rememberSaveable { mutableStateOf("") }
@@ -109,10 +112,22 @@ fun ResearchScreen(container: AppContainer) {
                 TextButton(enabled = pageText.isNotBlank(), onClick = { showSave = true }) {
                     Text("Save to knowledge")
                 }
+                TextButton(enabled = currentUrl.isNotBlank(), onClick = {
+                    clipboard.setText(AnnotatedString(currentUrl))
+                    scope.launch { snackbar.showSnackbar("Link copied") }
+                }) { Text("Copy link") }
                 TextButton(enabled = pageText.isNotBlank(), onClick = {
                     clipboard.setText(AnnotatedString(pageText.take(2000)))
                     scope.launch { snackbar.showSnackbar("Page text copied") }
                 }) { Text("Copy page") }
+                TextButton(enabled = pageText.isNotBlank(), onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, pageTitle.ifBlank { "Research note" })
+                        putExtra(Intent.EXTRA_TEXT, pageText.take(5000))
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Share page"))
+                }) { Text("Share") }
                 TextButton(enabled = pageText.isNotBlank(), onClick = { webView?.reload() }) {
                     Text("Reload")
                 }

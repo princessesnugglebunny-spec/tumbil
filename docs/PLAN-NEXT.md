@@ -338,7 +338,18 @@ P1–P6; C6–C12; O1–O6; O22.
 
 ---
 
-## 10. Verification
+## 10. Progress (2026-12-18)
+
+- [x] W3 foundation: `Chain`, `ChainStep`, `ChainRunner` with dry run, blocking, idempotency and undo contexts (7 tests).
+- [x] E1 `AppraisalRules`: profit, margin, max offer, headroom, flip score, verdict.
+- [x] E3 `PriceDropRules`: age bands, interest, market cap, floor, urgency; wired into the aging-stock automation.
+- [x] L1 `ChatDistillRules`: intent, item, offer, budget, suburb, pickup, scam signals, confidence; exposed through `InboxService.distill`.
+- [x] E8 `DeliveryFeeRules`, E2 `OfferLadderRules`, E6 `ListingQualityRules`, E10 `BuyerReliabilityRules`.
+- [ ] Next: `ListingService.quality`, reply coach, skill promotion, agent retro, and the app-side click UI.
+
+All gates: `:core:test` green (438 tests).
+
+## 11. Verification
 
 Checked while writing this plan: current docs and ledger (`ROADMAP`, `FEATURES`, `AGENT`,
 `ARCHITECTURE`, `SESSION`), planning set (`PLAN`, `BRAINSTORM`, `GLOW-UP`, `VISUAL-AUDIT`,

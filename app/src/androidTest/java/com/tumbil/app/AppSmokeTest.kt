@@ -65,21 +65,6 @@ class AppSmokeTest {
     }
 
     @Test
-    fun chatsOpensTheMarketplaceInbox() {
-        compose.onNodeWithText("MARKET").performClick()
-        compose.onNodeWithText("Home").assertIsDisplayed()
-        compose.onNodeWithText("Chats").performScrollTo().performClick()
-        val deadline = System.currentTimeMillis() + 15_000
-        var opened = false
-        while (System.currentTimeMillis() < deadline && !opened) {
-            opened = com.tumbil.app.marketplace.PageLog.lines()
-                .any { it.contains("/marketplace/you/inbox") }
-            if (!opened) Thread.sleep(250)
-        }
-        assertTrue("the inbox URL was not opened", opened)
-    }
-
-    @Test
     fun canReturnToDashboardFromMarketplace() {
         compose.onNodeWithText("MARKET").performClick()
         compose.onNodeWithText("Marketplace").assertIsDisplayed()

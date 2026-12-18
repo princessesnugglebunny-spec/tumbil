@@ -174,6 +174,8 @@ class MarketplaceRulesTest {
         assertEquals(false, MarketplaceRules.looksLikeListing("https://www.facebook.com/marketplace/", null, "Facebook Marketplace"))
         assertEquals(false, MarketplaceRules.looksLikeListing("https://www.facebook.com/login/", null, "Log in to Facebook"))
         assertEquals(false, MarketplaceRules.looksLikeListing("https://www.facebook.com/marketplace/item/1", Money.of(10), "This browser is not supported"))
+        assertEquals(false, MarketplaceRules.looksLikeListing("https://www.facebook.com/messages/", Money.ZERO, "Chats"))
+        assertEquals(false, MarketplaceRules.looksLikeListing(null, Money.ZERO, "Fridge"))
     }
 
     @Test

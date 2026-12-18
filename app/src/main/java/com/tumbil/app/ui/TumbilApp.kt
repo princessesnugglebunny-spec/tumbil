@@ -95,8 +95,7 @@ fun TumbilApp(container: AppContainer) {
             )
         },
         bottomBar = {
-            if (route in Routes.root) {
-                TumbilBottomBar(
+            TumbilBottomBar(
                     destinations = destinations,
                     currentRoute = route,
                     onNavigate = { target ->
@@ -105,9 +104,8 @@ fun TumbilApp(container: AppContainer) {
                             launchSingleTop = true
                             restoreState = true
                         }
-                    },
-                )
-            }
+                },
+            )
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -132,6 +130,11 @@ fun TumbilApp(container: AppContainer) {
                     onCopilot = { copilotOpen = true },
                     onOpenInbox = { nav.navigate(Routes.INBOX) },
                     onOpen = { nav.navigate(it) },
+                    onLeave = {
+                        if (!nav.popBackStack(Routes.DASHBOARD, inclusive = false)) {
+                            nav.navigate(Routes.DASHBOARD)
+                        }
+                    },
                 )
             }
             composable(Routes.JOBS) {

@@ -3,7 +3,6 @@ package com.tumbil.app.ui.screens
 import com.tumbil.core.rules.MarketplaceRules
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -92,9 +91,9 @@ fun MarketplaceScreen(
     onCopilot: () -> Unit = {},
     onOpenInbox: () -> Unit = {},
     onOpen: (String) -> Unit = {},
+    onLeave: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -152,7 +151,7 @@ fun MarketplaceScreen(
 
     BackHandler {
         val view = webView
-        if (view != null && view.canGoBack()) view.goBack() else activity?.finish()
+        if (view != null && view.canGoBack()) view.goBack() else onLeave()
     }
 
     DisposableEffect(Unit) {

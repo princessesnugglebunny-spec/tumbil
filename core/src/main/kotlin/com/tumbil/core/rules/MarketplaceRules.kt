@@ -237,8 +237,10 @@ object MarketplaceRules {
     fun isUnsupportedPage(text: String): Boolean = unsupported.containsMatchIn(text)
 
     private val genericTitles = setOf(
-        "facebook", "facebook marketplace", "marketplace", "messenger",
-        "log in to facebook", "log into facebook", "facebook - log in or sign up",
+        "facebook", "facebook marketplace", "marketplace", "messenger", "chat", "chats",
+        "inbox", "notifications", "selling", "watch", "groups", "reels", "friends",
+        "menu", "settings", "log in to facebook", "log into facebook",
+        "facebook - log in or sign up",
     )
 
     /**
@@ -250,8 +252,8 @@ object MarketplaceRules {
     fun looksLikeListing(url: String?, price: Money?, title: String): Boolean {
         if (isUnsupportedPage(title)) return false
         if (title.trim().lowercase() in genericTitles) return false
-        val hasItemUrl = url?.contains("/marketplace/item/") == true
-        return hasItemUrl || price != null
+        if (url?.contains("/marketplace/item/") == true) return true
+        return price != null && price.cents > 0
     }
 
     /** Trims Facebook's page-title suffixes from a listing title. */

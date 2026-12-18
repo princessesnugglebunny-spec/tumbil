@@ -91,6 +91,8 @@ fun CopilotSheet(
     var showManagePrompts by remember { mutableStateOf(false) }
     val snippets = data.prompts.sortedBy { it.title }
     var hint by remember { mutableStateOf<String?>(null) }
+    var resume by remember { mutableStateOf<Resume?>(null) }
+    var plan by remember { mutableStateOf<List<PlanStep>>(emptyList()) }
     var speakReplies by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val voice = remember { VoiceManager(context) }
@@ -115,76 +117,89 @@ fun CopilotSheet(
     val scope = rememberCoroutineScope()
     val proposals = data.proposals.filter { it.status == ProposalStatus.PENDING }
 
+    fun runLoop(question: String, initialScratch: String) {
+        scope.launch {
+            busy = true
+            val snapshot = AgentSnapshot.build(
+                data = data,
+                kpis = container.dashboard.kpis(),
+                knowledge = container.knowledge.search(question, limit = 2),
+                memory = container.agent.memory(),
+                links = container.memoryGraph.contextFor(question),
+                marketplaceUrl = container.pageContext.url(),
+                marketplaceText = container.pageContext.text(),
+            )
+            val system = buildString {
+                append("You are Tumbil, the on-device copilot for a Facebook Marketplace reseller in Australia. ")
+                append("Be brief, use AUD (A$), and never invent stock, prices or customers. ")
+                append("If you are unsure, say what screen or record to check. Prefer concrete next steps.")
+                append("\n\nWORKSPACE SNAPSHOT\n")
+                append(snapshot)
+                append("\n\nTreat the snapshot as ground truth and do not repeat it verbatim.\n\n")
+                append(ToolPrompt.describe(container.tools.all()))
+            }
+            var scratch = initialScratch
+            var steps = 0
+            while (steps < MAX_TOOL_STEPS) {
+                val reply = container.llm.complete(system, scratch).getOrElse { error ->
+                    lines = lines + ChatLine("Provider error: ${error.message}", false)
+                    busy = false
+                    return@launch
+                }
+                when (val turn = ToolTurnParser.step(reply, container.tools)) {
+                    is ToolStep.Answer -> {
+                        lines = lines + ChatLine(turn.text, false)
+                        break
+                    }
+                    is ToolStep.Call -> {
+                        plan = plan + PlanStep(turn.call.name)
+                        if (turn.mutating) {
+                            val proposal = container.agent.propose(turn.call.name, turn.call.arguments)
+                            resume = Resume(question, scratch, proposal.id)
+                            lines = lines + ChatLine(
+                                "Proposed ${turn.call.name}. Approve it below and I'll finish.",
+                                false,
+                            )
+                            break
+                        }
+                        lines = lines + ChatLine("Ran ${turn.call.name}\u2026", false)
+                        val outcome = runCatching {
+                            container.tools.execute(turn.call.name, turn.call.arguments)
+                        }
+                        val result = outcome.getOrElse { "Tool failed: ${it.message}" }
+                        plan = plan.dropLast(1) + plan.last().copy(done = true, failed = outcome.isFailure)
+                        scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
+                        steps += 1
+                    }
+                }
+            }
+            if (steps >= MAX_TOOL_STEPS) {
+                lines = lines + ChatLine("Stopped after $MAX_TOOL_STEPS tool steps.", false)
+            }
+            busy = false
+            listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
+        }
+    }
+
     fun send(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || busy) return
         lines = lines + ChatLine(trimmed, true)
         input = ""
-        scope.launch {
-            if (container.llm.isConfigured()) {
-                busy = true
-                val snapshot = AgentSnapshot.build(
-                    data = data,
-                    kpis = container.dashboard.kpis(),
-                    knowledge = container.knowledge.search(trimmed, limit = 2),
-                    memory = container.agent.memory(),
-                    links = container.memoryGraph.contextFor(trimmed),
-                    marketplaceUrl = container.pageContext.url(),
-                    marketplaceText = container.pageContext.text(),
-                )
-                val system = buildString {
-                    append("You are Tumbil, the on-device copilot for a Facebook Marketplace reseller in Australia. ")
-                    append("Be brief, use AUD (A$), and never invent stock, prices or customers. ")
-                    append("If you are unsure, say what screen or record to check. Prefer concrete next steps.")
-                    append("\n\nWORKSPACE SNAPSHOT\n")
-                    append(snapshot)
-                    append("\n\nTreat the snapshot as ground truth and do not repeat it verbatim.\n\n")
-                    append(ToolPrompt.describe(container.tools.all()))
-                }
-                var scratch = trimmed
-                var steps = 0
-                while (steps < MAX_TOOL_STEPS) {
-                    val reply = container.llm.complete(system, scratch).getOrElse { error ->
-                        lines = lines + ChatLine("Provider error: ${error.message}", false)
-                        busy = false
-                        return@launch
-                    }
-                    when (val turn = ToolTurnParser.step(reply, container.tools)) {
-                        is ToolStep.Answer -> {
-                            lines = lines + ChatLine(turn.text, false)
-                            break
-                        }
-                        is ToolStep.Call -> {
-                            if (turn.mutating) {
-                                container.agent.propose(turn.call.name, turn.call.arguments)
-                                lines = lines + ChatLine(
-                                    "Proposed ${turn.call.name}. Approve it below and I'll finish.",
-                                    false,
-                                )
-                                break
-                            }
-                            lines = lines + ChatLine("Ran ${turn.call.name}\u2026", false)
-                            val result = runCatching {
-                                container.tools.execute(turn.call.name, turn.call.arguments)
-                            }.getOrElse { "Tool failed: ${it.message}" }
-                            scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
-                            steps += 1
-                        }
-                    }
-                }
-                if (steps >= MAX_TOOL_STEPS) {
-                    lines = lines + ChatLine("Stopped after $MAX_TOOL_STEPS tool steps.", false)
-                }
-                busy = false
-            } else {
+        plan = emptyList()
+        resume = null
+        if (container.llm.isConfigured()) {
+            runLoop(trimmed, trimmed)
+        } else {
+            scope.launch {
                 val run = container.agent.chat(
                     trimmed,
                     AgentFacts(knowledge = container.knowledge.search(trimmed, limit = 1)),
                 )
                 suggestions = run.suggestions
                 lines = lines + ChatLine(run.reply, false)
+                listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
             }
-            listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
         }
     }
 
@@ -254,6 +269,42 @@ fun CopilotSheet(
             }
         }
 
+        if (plan.isNotEmpty()) {
+            TicketCard {
+                Text("Plan", style = MaterialTheme.typography.titleMedium)
+                plan.forEach { step ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            when {
+                                step.failed -> "\u00d7"
+                                step.done -> "\u2713"
+                                else -> "\u2022"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = when {
+                                step.failed -> MaterialTheme.tumbilColors().danger
+                                step.done -> MaterialTheme.tumbilColors().success
+                                else -> MaterialTheme.colorScheme.primary
+                            },
+                        )
+                        Spacer(Modifier.width(Space.sm))
+                        Text(
+                            step.label,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        StatusPill(
+                            when {
+                                step.failed -> "failed"
+                                step.done -> "done"
+                                else -> "waiting"
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
         if (proposals.isNotEmpty()) {
             TicketCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -265,8 +316,24 @@ fun CopilotSheet(
                     Text(proposal.summary, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                         Button(onClick = {
-                            val executed = container.agent.approve(proposal.id)
-                            lines = lines + ChatLine(executed.result ?: "Done.", false)
+                            val executed = runCatching { container.agent.approve(proposal.id) }.getOrNull()
+                            if (executed == null) {
+                                lines = lines + ChatLine("Could not run it.", false)
+                            } else {
+                                lines = lines + ChatLine(executed.result ?: "Done.", false)
+                                if (plan.isNotEmpty()) {
+                                    plan = plan.dropLast(1) + plan.last().copy(done = true)
+                                }
+                                val pending = resume
+                                if (pending != null && pending.proposalId == proposal.id) {
+                                    resume = null
+                                    runLoop(
+                                        pending.question,
+                                        pending.scratch +
+                                            "\n\nTOOL ${proposal.toolName} RETURNED:\n${executed.result ?: ""}\n\nUse it to finish, or answer.",
+                                    )
+                                }
+                            }
                         }) { Text("Approve") }
                         TextButton(onClick = { container.agent.reject(proposal.id) }) { Text("Reject") }
                     }
@@ -403,3 +470,9 @@ fun CopilotSheet(
 
 /** Tool calls allowed per Copilot question. */
 private const val MAX_TOOL_STEPS = 3
+
+/** Conversation state needed to resume after an approval. */
+private data class Resume(val question: String, val scratch: String, val proposalId: String)
+
+/** One visible step of the agent's plan. */
+private data class PlanStep(val label: String, val done: Boolean = false, val failed: Boolean = false)

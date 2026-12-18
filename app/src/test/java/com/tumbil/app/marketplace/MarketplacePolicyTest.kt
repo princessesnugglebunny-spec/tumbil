@@ -31,6 +31,7 @@ class MarketplacePolicyTest {
             "https://m.facebook.com/login/?next=x",
             "https://m.facebook.com/checkpoint/1",
             "https://m.facebook.com/consent/1",
+            "https://www.facebook.com/marketplace/you/inbox/",
             "https://m.facebook.com/two_step_verification/1",
         ).forEach { url ->
             assertTrue(policy.isAllowed(URI(url)), url)

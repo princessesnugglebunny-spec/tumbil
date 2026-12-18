@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -61,6 +62,20 @@ class AppSmokeTest {
         compose.onNodeWithText("Query").performTextInput("fridge")
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Fridges").assertIsDisplayed()
+    }
+
+    @Test
+    fun chatsOpensTheMarketplaceInbox() {
+        compose.onNodeWithText("MARKET").performClick()
+        compose.onNodeWithText("Chats").performScrollTo().performClick()
+        val deadline = System.currentTimeMillis() + 15_000
+        var opened = false
+        while (System.currentTimeMillis() < deadline && !opened) {
+            opened = com.tumbil.app.marketplace.PageLog.lines()
+                .any { it.contains("/marketplace/you/inbox") }
+            if (!opened) Thread.sleep(250)
+        }
+        assertTrue("the inbox URL was not opened", opened)
     }
 
     @Test

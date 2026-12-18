@@ -399,6 +399,8 @@ fun SettingsScreen(container: AppContainer) {
                 )
             }
 
+            QuickSetupSection(container)
+
             SectionLabel("Appearance")
             TumbilCard {
                 val live by container.deviceSettings.liveBackgroundEnabled.collectAsState()

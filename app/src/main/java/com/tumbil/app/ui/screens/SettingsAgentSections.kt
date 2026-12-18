@@ -1,6 +1,11 @@
 package com.tumbil.app.ui.screens
+import com.tumbil.core.rules.SetupRules
+import com.tumbil.app.marketplace.CityTables
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -155,5 +160,56 @@ fun AgentMemorySection(container: AppContainer) {
                 factValue = ""
             },
         ) { Text("Remember") }
+    }
+}
+
+/** Fills obvious settings from a few words. */
+@Composable
+fun QuickSetupSection(container: AppContainer) {
+    val context = LocalContext.current
+    var text by rememberSaveable { mutableStateOf("") }
+    var result by remember { mutableStateOf<String?>(null) }
+    SectionLabel("Quick setup")
+    TumbilCard {
+        Text(
+            "Describe your business in a few words and Tumbil fills the obvious settings.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = { Text("e.g. whiteware in Traralgon, fridges and washers") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            enabled = text.isNotBlank(),
+            onClick = {
+                val suggestion = SetupRules.suggest(text, CityTables.load(context).points.keys)
+                suggestion.centreCity?.let { container.repositories.settings.saveCenterCity(it) }
+                var created = 0
+                suggestion.categories.forEach { category ->
+                    if (container.repositories.sniper.searches().none { it.category == category }) {
+                        container.sniper.addSearch("Wanted ${category.label}", category.label, category = category)
+                        created += 1
+                    }
+                }
+                result = if (suggestion.centreCity == null && suggestion.categories.isEmpty()) {
+                    "Nothing recognised \u2014 name your suburb and the appliances."
+                } else {
+                    buildString {
+                        suggestion.centreCity?.let { append("Centre: ${it.name}, ${it.state}. ") }
+                        append("$created new Sniper search${if (created == 1) "" else "es"}.")
+                    }
+                }
+            },
+        ) { Text("Set up") }
+        result?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

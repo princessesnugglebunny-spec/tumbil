@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
@@ -632,6 +633,7 @@ private val DASHBOARD_GROUPS = listOf(
     DashboardGroup(
         "Market and setup",
         listOf(
+            DashboardAction("Research", Routes.RESEARCH, Icons.Outlined.Public),
             DashboardAction("Sniper", Routes.SNIPER, Icons.Outlined.Storefront),
             DashboardAction("Knowledge", Routes.KNOWLEDGE, Icons.Outlined.Book),
             DashboardAction("MCP", Routes.MCP, Icons.Outlined.Extension),

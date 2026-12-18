@@ -5,6 +5,7 @@ import com.tumbil.core.model.IdGenerator
 import com.tumbil.core.model.KnowledgeChunk
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.KnowledgeHit
+import com.tumbil.core.rules.KnowledgeRules
 import com.tumbil.core.support.TimeSource
 import kotlin.math.sqrt
 
@@ -54,6 +55,44 @@ class KnowledgeService(
         return document
     }
 
+    /**
+     * Imports [text], replacing a stored document when it is at least half
+     * similar (Jaccard), so the same manual uploaded twice does not duplicate.
+     *
+     * [forceNew] always creates a new document.
+     */
+    fun importDocument(
+        title: String,
+        text: String,
+        kind: String = "file",
+        category: ApplianceCategory = ApplianceCategory.GENERIC,
+        sourceUrl: String? = null,
+        chunkSize: Int = 500,
+        forceNew: Boolean = false,
+    ): KnowledgeImport {
+        require(title.isNotBlank()) { "Document title is required" }
+        require(text.isNotBlank()) { "Document text is required" }
+        val match = if (forceNew) null else KnowledgeRules.bestMatch(text, knowledge.documents())
+        if (match == null) {
+            val document = addDocument(title, text, kind, category, sourceUrl = sourceUrl, chunkSize = chunkSize)
+            return KnowledgeImport(document, replaced = null)
+        }
+        val chunks = text.chunked(chunkSize)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .mapIndexed { index, part -> KnowledgeChunk("${ids.next()}-c$index", part) }
+        val updated = match.document.copy(
+            title = title.trim(),
+            kind = kind,
+            category = category,
+            sourceUrl = sourceUrl ?: match.document.sourceUrl,
+            chunks = chunks,
+            addedAt = time.now(),
+        )
+        knowledge.save(updated)
+        return KnowledgeImport(updated, match.document)
+    }
+
     /** Returns every stored document. */
     fun documents(): List<KnowledgeDocument> = knowledge.documents()
 
@@ -97,3 +136,9 @@ class KnowledgeService(
             .filter { it.length >= 2 }
             .toSet()
 }
+
+/** Outcome of importing text into knowledge. */
+data class KnowledgeImport(
+    val document: KnowledgeDocument,
+    val replaced: KnowledgeDocument?,
+)

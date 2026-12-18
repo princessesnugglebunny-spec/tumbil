@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.OpenableColumns
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -29,14 +32,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
+import com.tumbil.app.ui.components.KnowledgeImportDialog
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.rules.KnowledgeRules
 import com.tumbil.core.model.Customer
 
 /** Parts catalogue with low-stock flags and one-tap restock. */
@@ -322,9 +328,38 @@ fun CustomersScreen(container: AppContainer) {
 @Composable
 fun KnowledgeScreen(container: AppContainer) {
     val data by container.repositories.data.collectAsState()
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var deleteDoc by remember { mutableStateOf<String?>(null) }
+    var importName by remember { mutableStateOf("") }
+    var importText by remember { mutableStateOf<String?>(null) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val resolver = context.contentResolver
+        val displayName = resolver.query(uri, null, null, null, null)?.use { cursor ->
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+        } ?: "imported-note.txt"
+        if (!KnowledgeRules.isSupported(resolver.getType(uri), displayName)) {
+            uploadError = "Only text and markdown files are supported"
+            return@rememberLauncherForActivityResult
+        }
+        val bytes = runCatching { resolver.openInputStream(uri)?.readBytes() }.getOrNull()
+        if (bytes == null || !KnowledgeRules.fits(bytes.size.toLong())) {
+            uploadError = "That file is too large (max 2 MB)"
+            return@rememberLauncherForActivityResult
+        }
+        val decoded = bytes.toString(Charsets.UTF_8)
+        if (decoded.isBlank()) {
+            uploadError = "That file is empty"
+            return@rememberLauncherForActivityResult
+        }
+        uploadError = null
+        importName = KnowledgeRules.titleFromFileName(displayName)
+        importText = decoded
+    }
     val hits = if (query.isBlank()) emptyList() else container.knowledge.search(query)
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -338,7 +373,16 @@ fun KnowledgeScreen(container: AppContainer) {
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
+            TextButton(onClick = { picker.launch(arrayOf("text/*")) }) { Text("Upload") }
             TextButton(onClick = { showAdd = true }) { Text("Add") }
+        }
+        uploadError?.let {
+            Text(
+                it,
+                modifier = Modifier.padding(horizontal = Space.lg),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
         LazyColumn(
             contentPadding = PaddingValues(Space.lg),
@@ -392,6 +436,26 @@ fun KnowledgeScreen(container: AppContainer) {
             }
         }
     }
+    val pendingImport = importText
+    if (pendingImport != null) {
+        KnowledgeImportDialog(
+            defaultTitle = importName,
+            text = pendingImport,
+            documents = data.knowledge,
+            onDismiss = { importText = null },
+            onSave = { title, category, keepBoth ->
+                container.knowledge.importDocument(
+                    title = title,
+                    text = pendingImport,
+                    kind = "file",
+                    category = category,
+                    forceNew = keepBoth,
+                )
+                importText = null
+            },
+        )
+    }
+
     val docToDelete = deleteDoc
     if (docToDelete != null) {
         AlertDialog(

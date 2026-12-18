@@ -49,6 +49,7 @@ import com.tumbil.app.ui.screens.MarketplaceScreen
 import com.tumbil.app.ui.screens.McpScreen
 import com.tumbil.app.ui.screens.PartsScreen
 import com.tumbil.app.ui.screens.SettingsScreen
+import com.tumbil.app.ui.screens.ResearchScreen
 import com.tumbil.app.ui.screens.SniperScreen
 import com.tumbil.app.ui.screens.StocktakeScreen
 import com.tumbil.app.ui.screens.DashboardScreen
@@ -208,6 +209,7 @@ fun TumbilApp(container: AppContainer) {
             composable(Routes.SETTINGS) { SettingsScreen(container) }
             composable(Routes.MCP) { McpScreen(container) }
             composable(Routes.BOOKINGS) { BookingsScreen(container) }
+            composable(Routes.RESEARCH) { ResearchScreen(container) }
             }
         }
     }

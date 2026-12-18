@@ -40,15 +40,18 @@ class SkillEngine(skills: List<Skill>) {
         return best
     }
 
-    /** Builds the model-facing context for [match]: hint plus filled actions. */
-    fun context(match: SkillMatch): String {
-        val hint = fillVariables(match.skill.llmHint, match.variables)
-        val actions = match.skill.actionTemplate.joinToString(", ") { action ->
-            val value = action.value?.let { fillVariables(it, match.variables) }.orEmpty()
+    /** Builds the model-facing context for [match]. */
+    fun context(match: SkillMatch): String = contextFor(match.skill, match.variables)
+
+    /** Builds the model-facing context for [skill] with explicit [variables]. */
+    fun contextFor(skill: Skill, variables: Map<String, String> = emptyMap()): String {
+        val hint = fillVariables(skill.llmHint, variables)
+        val actions = skill.actionTemplate.joinToString(", ") { action ->
+            val value = action.value?.let { fillVariables(it, variables) }.orEmpty()
             """{"action":"${action.action}","value":"$value"}"""
         }
         return buildString {
-            appendLine("## Skill: ${match.skill.name}")
+            appendLine("## Skill: ${skill.name}")
             appendLine(hint)
             append("Actions: [$actions]")
         }

@@ -21,14 +21,7 @@ sealed interface ToolStep {
 object ToolPrompt {
 
     /** Describes [tools] for a system prompt. */
-    fun describe(tools: List<Tool>): String = buildString {
-        appendLine("TOOLS: you may call one of these before answering.")
-        tools.forEach { tool ->
-            appendLine("- ${tool.name}: ${tool.description}${if (tool.mutating) " (needs the operator's approval)" else ""}")
-        }
-        appendLine("To call a tool reply with ONLY this JSON: {\"tool\":\"<name>\",\"arguments\":{\"key\":\"value\"}}")
-        append("Otherwise answer normally.")
-    }
+    fun describe(tools: List<Tool>): String = ToolRouter.describe(ToolRouter.steps(tools))
 }
 
 /**

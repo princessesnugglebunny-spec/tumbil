@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import com.tumbil.app.AppContainer
 import com.tumbil.app.agent.voice.VoiceManager
+import com.tumbil.app.mcp.McpClient
 import com.tumbil.core.agent.AgentFacts
 import com.tumbil.app.ui.components.SparkDot
 import com.tumbil.app.ui.components.SparkState
@@ -61,11 +62,17 @@ import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.AgentSnapshot
 import com.tumbil.core.agent.PatternLearning
+import com.tumbil.core.agent.StepKind
 import com.tumbil.core.agent.ToolPrompt
+import com.tumbil.core.agent.ToolRouter
 import com.tumbil.core.agent.ToolStep
 import com.tumbil.core.agent.ToolTurnParser
+import com.tumbil.core.mcp.McpTool
 import com.tumbil.core.model.ProposalStatus
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** One line in the Copilot transcript. */
 private data class ChatLine(val text: String, val fromUser: Boolean)
@@ -94,6 +101,19 @@ fun CopilotSheet(
     var hint by remember { mutableStateOf<String?>(null) }
     var resume by remember { mutableStateOf<Resume?>(null) }
     var plan by remember { mutableStateOf<List<PlanStep>>(emptyList()) }
+    var mcpClient by remember { mutableStateOf<McpClient?>(null) }
+    var mcpTools by remember { mutableStateOf<List<McpTool>>(emptyList()) }
+    var mcpPrompt by remember { mutableStateOf<McpPrompt?>(null) }
+    LaunchedEffect(Unit) {
+        val endpoint = container.agentSettings.mcpEndpoint()
+        if (endpoint.isNotBlank()) {
+            val client = McpClient(endpoint, container.agentSettings.mcpToken())
+            client.initialize().onSuccess {
+                mcpClient = client
+                mcpTools = client.listTools().getOrDefault(emptyList())
+            }
+        }
+    }
     var speakReplies by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val voice = remember { VoiceManager(context) }
@@ -130,6 +150,7 @@ fun CopilotSheet(
                 marketplaceUrl = container.pageContext.url(),
                 marketplaceText = container.pageContext.text(),
             )
+            val callables = ToolRouter.steps(container.tools.all(), container.skills.all(), mcpTools)
             val system = buildString {
                 append("You are Tumbil, the on-device copilot for a Facebook Marketplace reseller in Australia. ")
                 append("Be brief, use AUD (A$), and never invent stock, prices or customers. ")
@@ -137,7 +158,7 @@ fun CopilotSheet(
                 append("\n\nWORKSPACE SNAPSHOT\n")
                 append(snapshot)
                 append("\n\nTreat the snapshot as ground truth and do not repeat it verbatim.\n\n")
-                append(ToolPrompt.describe(container.tools.all()))
+                append(ToolRouter.describe(callables))
             }
             var scratch = initialScratch
             var steps = 0
@@ -154,23 +175,66 @@ fun CopilotSheet(
                     }
                     is ToolStep.Call -> {
                         plan = plan + PlanStep(turn.call.name)
-                        if (turn.mutating) {
-                            val proposal = container.agent.propose(turn.call.name, turn.call.arguments)
-                            resume = Resume(question, scratch, proposal.id)
-                            lines = lines + ChatLine(
-                                "Proposed ${turn.call.name}. Approve it below and I'll finish.",
-                                false,
-                            )
-                            break
+                        when (ToolRouter.kindOf(turn.call.name)) {
+                            StepKind.SKILL -> {
+                                val skill = container.skills.all()
+                                    .firstOrNull { ToolRouter.SKILL_PREFIX + it.id == turn.call.name }
+                                val result = if (skill == null) {
+                                    "Unknown skill."
+                                } else {
+                                    container.skills.contextFor(skill, turn.call.arguments)
+                                }
+                                plan = plan.dropLast(1) + plan.last().copy(done = true)
+                                scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
+                                steps += 1
+                            }
+                            StepKind.MCP -> {
+                                val decision = CompletableDeferred<Boolean>()
+                                mcpPrompt = McpPrompt(turn.call.name, decision)
+                                val allowed = decision.await()
+                                mcpPrompt = null
+                                if (!allowed) {
+                                    plan = plan.dropLast(1) + plan.last().copy(failed = true)
+                                    lines = lines + ChatLine("Skipped ${turn.call.name}.", false)
+                                    break
+                                }
+                                val client = mcpClient
+                                val toolName = turn.call.name.removePrefix(ToolRouter.MCP_PREFIX)
+                                val arguments = JsonObject(
+                                    turn.call.arguments.mapValues { JsonPrimitive(it.value) },
+                                )
+                                val outcome = client?.callTool(toolName, arguments)
+                                val result = outcome?.fold(
+                                    { it.text().ifBlank { "(no text result)" } },
+                                    { "MCP failed: ${it.message}" },
+                                ) ?: "MCP server is not connected."
+                                plan = plan.dropLast(1) + plan.last().copy(
+                                    done = true,
+                                    failed = client == null || outcome?.isFailure == true,
+                                )
+                                scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
+                                steps += 1
+                            }
+                            StepKind.LOCAL -> {
+                                if (turn.mutating) {
+                                    val proposal = container.agent.propose(turn.call.name, turn.call.arguments)
+                                    resume = Resume(question, scratch, proposal.id)
+                                    lines = lines + ChatLine(
+                                        "Proposed ${turn.call.name}. Approve it below and I'll finish.",
+                                        false,
+                                    )
+                                    break
+                                }
+                                lines = lines + ChatLine("Ran ${turn.call.name}\u2026", false)
+                                val outcome = runCatching {
+                                    container.tools.execute(turn.call.name, turn.call.arguments)
+                                }
+                                val result = outcome.getOrElse { "Tool failed: ${it.message}" }
+                                plan = plan.dropLast(1) + plan.last().copy(done = true, failed = outcome.isFailure)
+                                scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
+                                steps += 1
+                            }
                         }
-                        lines = lines + ChatLine("Ran ${turn.call.name}\u2026", false)
-                        val outcome = runCatching {
-                            container.tools.execute(turn.call.name, turn.call.arguments)
-                        }
-                        val result = outcome.getOrElse { "Tool failed: ${it.message}" }
-                        plan = plan.dropLast(1) + plan.last().copy(done = true, failed = outcome.isFailure)
-                        scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
-                        steps += 1
                     }
                 }
             }
@@ -206,6 +270,34 @@ fun CopilotSheet(
 
     LaunchedEffect(Unit) {
         if (!initialPrompt.isNullOrBlank()) send(initialPrompt)
+    }
+
+    val confirmPrompt = mcpPrompt
+    if (confirmPrompt != null) {
+        AlertDialog(
+            onDismissRequest = {
+                confirmPrompt.decision.complete(false)
+                mcpPrompt = null
+            },
+            title = { Text("Run an MCP tool?") },
+            text = {
+                Text(
+                    "${confirmPrompt.name} runs on the configured MCP server and may change things there.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmPrompt.decision.complete(true)
+                    mcpPrompt = null
+                }) { Text("Run") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmPrompt.decision.complete(false)
+                    mcpPrompt = null
+                }) { Text("Cancel") }
+            },
+        )
     }
 
     Column(
@@ -477,3 +569,9 @@ private data class Resume(val question: String, val scratch: String, val proposa
 
 /** One visible step of the agent's plan. */
 private data class PlanStep(val label: String, val done: Boolean = false, val failed: Boolean = false)
+
+/** An MCP call waiting for the operator's confirmation. */
+private data class McpPrompt(
+    val name: String,
+    val decision: CompletableDeferred<Boolean>,
+)

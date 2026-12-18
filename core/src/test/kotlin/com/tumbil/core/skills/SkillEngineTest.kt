@@ -116,4 +116,11 @@ class SkillEngineTest {
         assertEquals("Hi Sam, Sam", fillVariables("Hi {who}, {who}", mapOf("who" to "Sam")))
         assertEquals("Hi {who}", fillVariables("Hi {who}", emptyMap()))
     }
+
+    @Test
+    fun `context can be built without a command match`() {
+        val context = engine.contextFor(callSkill, mapOf("contact" to "Alex"))
+        assertTrue(context.contains("search for Alex"))
+        assertTrue(context.contains("\"value\":\"Alex\""))
+    }
 }

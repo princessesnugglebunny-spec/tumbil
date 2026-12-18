@@ -31,3 +31,6 @@ Thumbs.db
 
 # Local planning artifacts
 planning/
+
+# Kotlin build artefacts
+.kotlin/

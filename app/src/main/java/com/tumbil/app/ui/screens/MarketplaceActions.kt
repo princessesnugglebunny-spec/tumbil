@@ -10,6 +10,7 @@ import com.tumbil.app.marketplace.CityTables
 import com.tumbil.app.marketplace.PageLog
 import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.MessageSource
+import com.tumbil.core.rules.ChatFilterRules
 import com.tumbil.core.rules.ImportDraft
 import com.tumbil.core.rules.MarketplaceRules
 import com.tumbil.core.rules.StockDraftRules
@@ -160,9 +161,19 @@ internal fun syncThreads(
         val array = runCatching { JSONArray(raw) }.getOrNull() ?: return@evaluateJavascript
         var captured = 0
         var duplicates = 0
+        var skipped = 0
+        val knownNames = container.repositories.data.value.let { data ->
+            data.stock.map { it.name } +
+                data.deals.map { it.buyerName } +
+                data.customers.map { it.name }
+        }.toSet()
         for (index in 0 until array.length()) {
             val entry = array.optJSONObject(index) ?: continue
             val preview = ThreadPreviewParser.parse(entry.optString("text")) ?: continue
+            if (!ChatFilterRules.isMarketplaceThread(preview, knownNames)) {
+                skipped += 1
+                continue
+            }
             val result = container.inbox.captureInbound(
                 sender = preview.sender,
                 body = preview.lastMessage,
@@ -176,7 +187,10 @@ internal fun syncThreads(
             }
         }
         scope.launch {
-            val extra = if (duplicates > 0) " \u00b7 $duplicates already known" else ""
+            val extra = buildString {
+                if (duplicates > 0) append(" \u00b7 $duplicates already known")
+                if (skipped > 0) append(" \u00b7 $skipped personal skipped")
+            }
             snackbar.showSnackbar("Captured $captured chats$extra")
         }
     }

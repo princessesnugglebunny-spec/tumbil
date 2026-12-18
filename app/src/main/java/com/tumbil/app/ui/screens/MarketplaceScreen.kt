@@ -415,7 +415,7 @@ fun MarketplaceScreen(
                         }
                         view.loadUrl(MarketplaceMode.messagesUrl())
                     }
-                }) { Text("Messenger (desktop)") }
+                }) { Text("All messages (desktop)") }
                 TextButton(onClick = {
                     chatsOpen = false
                     PageLog.record("CHATS", "requested buyer inbox")

@@ -21,6 +21,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -60,6 +68,7 @@ import kotlinx.coroutines.launch
 private data class JobRow(val stock: StockItem, val job: Job)
 
 /** Jobs list and stage board. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
     val data by container.repositories.data.collectAsState()
@@ -121,7 +130,40 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(Space.md),
                 ) {
                     items(rows, key = { it.job.id }) { row ->
-                        JobCard(
+                        val haptic = LocalHapticFeedback.current
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                if (value == SwipeToDismissBoxValue.StartToEnd) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val next = StageRules.next(row.job.stage)
+                                    if (next != null) {
+                                        runCatching { container.jobs.advance(row.job.id, next) }
+                                    }
+                                }
+                                false
+                            },
+                        )
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromEndToStart = false,
+                            backgroundContent = {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .padding(horizontal = Space.lg),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        "Advance stage",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                            modifier = Modifier.animateItem(),
+                        ) {
+                            JobCard(
                             row = row,
                             container = container,
                             onClick = {
@@ -135,9 +177,9 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
                                     onOpenJob(row.job.id)
                                 }
                             },
-                            modifier = Modifier.animateItem(),
                             selection = if (selecting) row.job.id in selected else null,
-                        )
+                            )
+                        }
                     }
                 }
             }

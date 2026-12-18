@@ -53,8 +53,6 @@ class JobService(
             ?: throw IllegalArgumentException("Unknown checklist entry $entryId")
         val updated = job.withChecklistEntry(entry.copy(status = status)).copy(updatedAt = time.now())
         jobs.save(updated)
-        if (status == ChecklistStatus.PASS && entry.status != ChecklistStatus.PASS) {
-        }
         return updated
     }
 

@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
+import com.tumbil.app.ui.components.CustomerDialog
 import com.tumbil.app.ui.components.KnowledgeImportDialog
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.Stamp
@@ -219,6 +220,7 @@ fun CustomersScreen(container: AppContainer) {
     val segments = remember(data) { container.customerService.segments() }
     var activeSegment by rememberSaveable { mutableStateOf<String?>(null) }
     var npsFor by remember { mutableStateOf<Customer?>(null) }
+    var editing by remember { mutableStateOf<Customer?>(null) }
     val segment = segments.firstOrNull { it.id == activeSegment }
     val customers = if (segment == null) data.customers else data.customers.filter { it.id in segment.customerIds }
 
@@ -254,7 +256,7 @@ fun CustomersScreen(container: AppContainer) {
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
                 items(customers, key = { it.id }) { customer ->
-                    TumbilCard {
+                    TumbilCard(onClick = { editing = customer }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -287,6 +289,22 @@ fun CustomersScreen(container: AppContainer) {
                 }
             }
         }
+    }
+
+    val customerToEdit = editing
+    if (customerToEdit != null) {
+        CustomerDialog(
+            customer = customerToEdit,
+            onDismiss = { editing = null },
+            onSave = { updated ->
+                container.customerService.update(updated)
+                editing = null
+            },
+            onDelete = { customer ->
+                container.customerService.delete(customer.id)
+                editing = null
+            },
+        )
     }
 
     val target = npsFor

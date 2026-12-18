@@ -98,6 +98,10 @@ class MemorySalesRepository : SalesRepository {
     override fun deals(): List<Deal> = deals.values()
     override fun findDeal(id: String): Deal? = deals.find(id)
     override fun saveDeal(deal: Deal) = deals.put(deal)
+    override fun deleteDeal(id: String) {
+        deals.remove(id)
+        deliveries.values().filter { it.dealId == id }.forEach { deliveries.remove(it.id) }
+    }
     override fun deliveries(dealId: String?): List<Delivery> =
         deliveries.values().filter { dealId == null || it.dealId == dealId }
     override fun findDelivery(id: String): Delivery? = deliveries.find(id)
@@ -164,6 +168,9 @@ class MemoryCustomerRepository : CustomerRepository {
     override fun all(): List<Customer> = table.values()
     override fun find(id: String): Customer? = table.find(id)
     override fun save(customer: Customer) = table.put(customer)
+    override fun delete(id: String) {
+        table.remove(id)
+    }
 }
 
 /** In-memory [MediaRepository]. */

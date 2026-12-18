@@ -73,6 +73,7 @@ fun DealDetailScreen(
     container: AppContainer,
     dealId: String,
     onOpenJob: (String) -> Unit,
+    onDeleted: () -> Unit = {},
 ) {
     val data by container.repositories.data.collectAsState()
     val deal = data.deals.firstOrNull { it.id == dealId }
@@ -96,6 +97,7 @@ fun DealDetailScreen(
     var showDeposit by rememberSaveable { mutableStateOf(false) }
     var showSale by rememberSaveable { mutableStateOf(false) }
     var showLost by rememberSaveable { mutableStateOf(false) }
+    var showDeleteDeal by rememberSaveable { mutableStateOf(false) }
     var showTradeIn by rememberSaveable { mutableStateOf(false) }
     var showClaim by rememberSaveable { mutableStateOf(false) }
     var stairs by rememberSaveable { mutableStateOf(false) }
@@ -113,6 +115,7 @@ fun DealDetailScreen(
                     if (deal.stage != DealStage.SOLD && deal.stage != DealStage.LOST) {
                         Button(onClick = { showSale = true }) { Text("Complete sale") }
                         TextButton(onClick = { showLost = true }) { Text("Lost") }
+                        TextButton(onClick = { showDeleteDeal = true }) { Text("Delete") }
                     }
                 }
                 deal.lostReason?.let {
@@ -329,6 +332,25 @@ fun DealDetailScreen(
             },
         )
     }
+    if (showDeleteDeal) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDeal = false },
+            title = { Text("Delete this deal?") },
+            text = { Text("The deal and its deliveries are removed. Sold deals cannot be deleted.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDeal = false
+                    runCatching { container.deals.delete(deal.id) }
+                        .onSuccess { onDeleted() }
+                        .onFailure { scope.launch { snackbar.showSnackbar(it.message ?: "Could not delete") } }
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDeal = false }) { Text("Cancel") }
+            },
+        )
+    }
+
     if (showLost) {
         var reason by rememberSaveable { mutableStateOf("") }
         var noShow by rememberSaveable { mutableStateOf(false) }

@@ -16,6 +16,18 @@ class CustomerService(private val customers: CustomerRepository) {
     /** Returns the derived segments. */
     fun segments(): List<Segment> = SegmentRules.build(customers.all())
 
+    /** Saves an edited customer. */
+    fun update(customer: Customer): Customer {
+        require(customer.name.isNotBlank()) { "Customer name is required" }
+        customers.save(customer)
+        return customer
+    }
+
+    /** Removes a customer record. */
+    fun delete(id: String) {
+        customers.delete(id)
+    }
+
     /**
      * Records a 0..10 NPS score.
      *

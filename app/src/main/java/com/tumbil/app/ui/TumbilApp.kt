@@ -109,7 +109,7 @@ fun TumbilApp(container: AppContainer) {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            if (route == Routes.DASHBOARD && liveBackground) {
+            if (liveBackground) {
                 LiveBackground(scene = sky, modifier = Modifier.matchParentSize())
             }
             NavHost(
@@ -161,6 +161,7 @@ fun TumbilApp(container: AppContainer) {
                     container = container,
                     dealId = entry.arguments?.getString("dealId").orEmpty(),
                     onOpenJob = { nav.navigate(Routes.job(it)) },
+                    onDeleted = { nav.popBackStack() },
                 )
             }
             composable(Routes.INBOX) {

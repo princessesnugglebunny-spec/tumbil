@@ -11,6 +11,7 @@ import com.tumbil.core.model.WarrantyStatus
 import com.tumbil.core.rules.WarrantyRules
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Deal pipeline, deposits, delivery, sale and warranty. */
@@ -112,5 +113,20 @@ class DealFlowTest {
         world.deals.sell(deal.id, Money.of(450))
         assertThrows(IllegalArgumentException::class.java) { world.deals.sell(deal.id, Money.of(450)) }
         assertThrows(IllegalArgumentException::class.java) { world.deals.recordDeposit(deal.id, Money.of(50)) }
+    }
+
+    @Test
+    fun `a deal can be deleted unless it is sold`() {
+        val deal = world.deals.create("Sam")
+        world.deals.scheduleDelivery(deal.id)
+        world.deals.delete(deal.id)
+        assertEquals(null, world.deals.find(deal.id))
+        assertTrue(world.deals.deliveries().isEmpty())
+
+        val item = world.stock.add("Fridge", Money.of(120), salePrice = Money.of(450))
+        val sold = world.deals.create("Alex")
+        world.deals.linkStock(sold.id, item.id)
+        world.deals.sell(sold.id, Money.of(450))
+        assertThrows(IllegalArgumentException::class.java) { world.deals.delete(sold.id) }
     }
 }

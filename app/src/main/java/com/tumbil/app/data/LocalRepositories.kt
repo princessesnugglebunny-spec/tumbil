@@ -112,6 +112,14 @@ class LocalSalesRepository(private val workspace: WorkspaceState) : SalesReposit
     override fun findDeal(id: String): Deal? = workspace.data.value.deals.firstOrNull { it.id == id }
     override fun saveDeal(deal: Deal) =
         workspace.update { it.copy(deals = upsert(it.deals, deal) { row -> row.id }) }
+    override fun deleteDeal(id: String) =
+        workspace.update { bundle ->
+            bundle.copy(
+                deals = bundle.deals.filterNot { it.id == id },
+                deliveries = bundle.deliveries.filterNot { it.dealId == id },
+                followUps = bundle.followUps.filterNot { it.dealId == id },
+            )
+        }
     override fun deliveries(dealId: String?): List<Delivery> =
         workspace.data.value.deliveries.filter { dealId == null || it.dealId == dealId }
     override fun findDelivery(id: String): Delivery? =
@@ -187,6 +195,8 @@ class LocalCustomerRepository(private val workspace: WorkspaceState) : CustomerR
     override fun find(id: String): Customer? = workspace.data.value.customers.firstOrNull { it.id == id }
     override fun save(customer: Customer) =
         workspace.update { it.copy(customers = upsert(it.customers, customer) { row -> row.id }) }
+    override fun delete(id: String) =
+        workspace.update { it.copy(customers = it.customers.filterNot { row -> row.id == id }) }
 }
 
 /** In-process [KnowledgeRepository]. */

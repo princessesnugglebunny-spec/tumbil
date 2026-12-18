@@ -79,6 +79,9 @@ interface SalesRepository {
     /** Inserts or replaces [deal]. */
     fun saveDeal(deal: Deal)
 
+    /** Removes a deal and its deliveries. */
+    fun deleteDeal(id: String)
+
     /** Returns deliveries, optionally only those of [dealId]. */
     fun deliveries(dealId: String? = null): List<Delivery>
 
@@ -186,6 +189,9 @@ interface CustomerRepository {
 
     /** Inserts or replaces [customer]. */
     fun save(customer: Customer)
+
+    /** Removes the customer with [id]. */
+    fun delete(id: String)
 }
 
 /** Persistence boundary for knowledge documents. */

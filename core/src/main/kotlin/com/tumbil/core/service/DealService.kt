@@ -183,6 +183,17 @@ class DealService(
         return updated
     }
 
+    /**
+     * Deletes a deal that is not sold.
+     *
+     * Sold deals are financial records: their warranty and invoice stay.
+     */
+    fun delete(dealId: String) {
+        val deal = requireDeal(dealId)
+        require(deal.stage != DealStage.SOLD) { "Sold deals are records and cannot be deleted" }
+        sales.deleteDeal(dealId)
+    }
+
     /** Returns the cost and profit breakdown for a deal. */
     fun profit(dealId: String): DealProfit {
         val deal = requireDeal(dealId)

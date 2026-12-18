@@ -47,4 +47,17 @@ class CustomerServiceTest {
         assertEquals(2, service.segments().first().customerIds.size)
         assertEquals(listOf("c2"), service.segments().single { it.id == "promoters" }.customerIds)
     }
+
+    @Test
+    fun `a customer can be edited and deleted`() {
+        val service = service(customer("c1"))
+        val edited = service.update(service.find("c1")!!.copy(name = "Sam Jones", phone = "0400"))
+        assertEquals("Sam Jones", edited.name)
+        assertEquals("Sam Jones", service.find("c1")!!.name)
+        assertThrows(IllegalArgumentException::class.java) {
+            service.update(edited.copy(name = " "))
+        }
+        service.delete("c1")
+        assertEquals(null, service.find("c1"))
+    }
 }

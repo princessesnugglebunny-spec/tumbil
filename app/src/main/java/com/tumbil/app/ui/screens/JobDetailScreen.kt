@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
+import com.tumbil.app.ui.components.EditStockDialog
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.ProgressRing
@@ -122,6 +123,7 @@ private fun JobOverviewTab(
     onDeleted: () -> Unit,
 ) {
     var showDelete by rememberSaveable { mutableStateOf(false) }
+    var showEdit by rememberSaveable { mutableStateOf(false) }
     val margin = container.jobs.margin(job.id)
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
@@ -262,8 +264,22 @@ private fun JobOverviewTab(
             InfoRow("Added", TumbilDates.date(item.createdAt))
         }
 
-        TextButton(onClick = { showDelete = true }) {
-            Text("Delete stock", color = MaterialTheme.tumbilColors().danger)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            TextButton(onClick = { showEdit = true }) { Text("Edit stock") }
+            TextButton(onClick = { showDelete = true }) {
+                Text("Delete stock", color = MaterialTheme.tumbilColors().danger)
+            }
+        }
+
+        if (showEdit) {
+            EditStockDialog(
+                item = item,
+                onDismiss = { showEdit = false },
+                onSave = { updated ->
+                    container.stock.update(updated)
+                    showEdit = false
+                },
+            )
         }
 
         if (showDelete) {

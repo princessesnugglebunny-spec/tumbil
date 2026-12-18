@@ -60,8 +60,13 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
     val fall = if (animated) fallState else 0.2f
     val twinkle = if (animated) twinkleState else 0.7f
     val background = MaterialTheme.colorScheme.background
+    // Only the header band is washed; the rest of the page shows the real sky.
     val scrim = Brush.verticalGradient(
-        listOf(background.copy(alpha = 0.50f), background.copy(alpha = 0.08f)),
+        colorStops = arrayOf(
+            0f to background.copy(alpha = 0.45f),
+            0.14f to background.copy(alpha = 0.08f),
+            1f to Color.Transparent,
+        ),
     )
     val palette = mood.palette()
     val night = mood.isNight()
@@ -74,9 +79,9 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
         if (mood != WeatherMood.FOG) {
             drawCircle(
                 color = if (night) Color(0xFFF4F1E8) else Color(0xFFFFE3A9),
-                radius = h * 0.08f,
+                radius = h * 0.10f,
                 center = Offset(w * 0.8f, h * 0.14f),
-                alpha = 0.55f,
+                alpha = 0.7f,
             )
         }
 
@@ -94,9 +99,9 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
         }
 
         val cloudAlpha = when (mood) {
-            WeatherMood.CLOUDY_DAY, WeatherMood.CLOUDY_NIGHT, WeatherMood.RAIN, WeatherMood.STORM -> 0.45f
-            WeatherMood.FOG -> 0.35f
-            else -> 0.18f
+            WeatherMood.CLOUDY_DAY, WeatherMood.CLOUDY_NIGHT, WeatherMood.RAIN, WeatherMood.STORM -> 0.75f
+            WeatherMood.FOG -> 0.6f
+            else -> 0.35f
         }
         for (index in 0 until 4) {
             val x = (((index * 0.31f) + drift) % 1f) * (w + w * 0.3f) - w * 0.15f
@@ -122,8 +127,8 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
                         color = Color(0xFF8CA0B8),
                         start = Offset(x, y),
                         end = Offset(x - 5f, y + 24f),
-                        strokeWidth = 2f,
-                        alpha = 0.35f,
+                        strokeWidth = 2.5f,
+                        alpha = 0.5f,
                     )
                 }
             }
@@ -143,16 +148,16 @@ fun LiveBackground(mood: WeatherMood, modifier: Modifier = Modifier) {
 
 /** Soft tint per mood; the scrim keeps it subtle. */
 private fun WeatherMood.palette(): List<Color> = when (this) {
-    WeatherMood.CLEAR_DAY -> listOf(Color(0xFFFFE9C7), Color(0xFFFFD59A))
-    WeatherMood.CLEAR_NIGHT -> listOf(Color(0xFF101A2E), Color(0xFF24324F))
-    WeatherMood.CLOUDY_DAY -> listOf(Color(0xFFDCE3EA), Color(0xFFBFCAD6))
-    WeatherMood.CLOUDY_NIGHT -> listOf(Color(0xFF1A1F29), Color(0xFF2A3140))
-    WeatherMood.RAIN -> listOf(Color(0xFF8FA3B8), Color(0xFF5E7186))
-    WeatherMood.STORM -> listOf(Color(0xFF4C5464), Color(0xFF2E3440))
-    WeatherMood.FOG -> listOf(Color(0xFFDFDCD4), Color(0xFFC6C2B8))
-    WeatherMood.SNOW -> listOf(Color(0xFFE3EEF9), Color(0xFFC9DCEF))
-    WeatherMood.DAWN -> listOf(Color(0xFFFFD3B0), Color(0xFFF0B7C8))
-    WeatherMood.DUSK -> listOf(Color(0xFFF2B77E), Color(0xFFB58FB8))
+    WeatherMood.CLEAR_DAY -> listOf(Color(0xFFFFD98A), Color(0xFFFFB86B))
+    WeatherMood.CLEAR_NIGHT -> listOf(Color(0xFF0B1430), Color(0xFF1E2C52))
+    WeatherMood.CLOUDY_DAY -> listOf(Color(0xFFC9D4E0), Color(0xFFA7B6C6))
+    WeatherMood.CLOUDY_NIGHT -> listOf(Color(0xFF12161F), Color(0xFF232A38))
+    WeatherMood.RAIN -> listOf(Color(0xFF6F87A0), Color(0xFF465A70))
+    WeatherMood.STORM -> listOf(Color(0xFF3D4555), Color(0xFF22262F))
+    WeatherMood.FOG -> listOf(Color(0xFFD6D2C8), Color(0xFFB3AEA2))
+    WeatherMood.SNOW -> listOf(Color(0xFFD8E8F8), Color(0xFFB4CFE8))
+    WeatherMood.DAWN -> listOf(Color(0xFFFFC49B), Color(0xFFEF9FB7))
+    WeatherMood.DUSK -> listOf(Color(0xFFEE9B5E), Color(0xFF9C6FA8))
 }
 
 /** True for moods that read as night. */

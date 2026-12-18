@@ -9,6 +9,8 @@ import com.tumbil.core.model.MessageDirection
 import com.tumbil.core.model.MessageSource
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
+import com.tumbil.core.rules.ChatDistillRules
+import com.tumbil.core.rules.ChatFacts
 import com.tumbil.core.rules.NotificationText
 import com.tumbil.core.support.TimeSource
 import kotlinx.datetime.Instant
@@ -231,6 +233,16 @@ class InboxService(
                 else -> null
             }
         }
+
+    /**
+     * Distills [conversationId] into reviewable deal facts.
+     *
+     * It writes nothing: the review queue decides what becomes a deal field.
+     */
+    fun distill(conversationId: String): ChatFacts {
+        requireConversation(conversationId)
+        return ChatDistillRules.distill(messages(conversationId).map { it.body })
+    }
 
     /** Returns the conversation with [id] or throws. */
     private fun requireConversation(id: String): Conversation =

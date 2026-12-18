@@ -14,7 +14,10 @@ import com.tumbil.core.model.SniperMatch
 import com.tumbil.core.service.AgentRepository
 import com.tumbil.core.service.DashboardKpis
 import com.tumbil.core.service.InboxFollowUp
+import com.tumbil.core.rules.AgentRetro
+import com.tumbil.core.rules.AgentRetroRules
 import com.tumbil.core.rules.MemoryExtractionRules
+import com.tumbil.core.rules.RetroInput
 import com.tumbil.core.rules.SkillPromotionRules
 import com.tumbil.core.rules.SkillProposal
 import com.tumbil.core.support.TimeSource
@@ -51,6 +54,26 @@ class AgentService(
      */
     fun skillProposals(): List<SkillProposal> =
         SkillPromotionRules.propose(agent.runs().map { it.toolCalls })
+
+    /**
+     * A retro from the recorded agent history.
+     *
+     * It reports counts only; nothing is changed or pruned.
+     */
+    fun retro(): AgentRetro {
+        val runs = agent.runs()
+        val proposals = agent.proposals()
+        return AgentRetroRules.retro(
+            RetroInput(
+                runs = runs.size,
+                proposalsApproved = proposals.count { it.status == ProposalStatus.EXECUTED },
+                proposalsRejected = proposals.count { it.status == ProposalStatus.REJECTED },
+                memoriesKept = agent.memory().size,
+                memoriesPending = agent.memoryCandidates().size,
+                skillProposals = SkillPromotionRules.propose(runs.map { it.toolCalls }).size,
+            ),
+        )
+    }
 
     /** Answers [message] with the rule provider and records a run. */
     fun chat(message: String, facts: AgentFacts = AgentFacts()): AgentRun {

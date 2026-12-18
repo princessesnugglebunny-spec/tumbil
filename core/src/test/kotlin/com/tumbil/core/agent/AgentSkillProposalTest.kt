@@ -37,4 +37,11 @@ class AgentSkillProposalTest {
         world.agentRepo.saveRun(run("r1", listOf("stock.search", "stock.setPrice")))
         assertTrue(world.agent.skillProposals().isEmpty())
     }
+
+    @Test
+    fun `a fresh agent gets a quiet retro`() {
+        val retro = world.agent.retro()
+        assertEquals("A quiet week", retro.headline)
+        assertTrue(retro.next.isNotEmpty())
+    }
 }

@@ -194,7 +194,7 @@ fun MarketplaceScreen(
                 onHome = { webView?.loadUrl(MarketplacePolicy.HOME) },
                 onRefresh = { webView?.reload() },
                 onTools = { showTools = true },
-                onChats = { webView?.loadUrl(MarketplaceMode.marketplaceInboxUrl()) },
+                onChats = { container.marketplaceIntent.open(MarketplaceMode.marketplaceInboxUrl()) },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) { pendingImport = it } },
                 onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
                 onSync = { syncThreads(webView, scripts, container, scope, snackbar) },

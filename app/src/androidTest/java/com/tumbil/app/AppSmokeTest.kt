@@ -67,6 +67,7 @@ class AppSmokeTest {
     @Test
     fun chatsOpensTheMarketplaceInbox() {
         compose.onNodeWithText("MARKET").performClick()
+        compose.onNodeWithText("Home").assertIsDisplayed()
         compose.onNodeWithText("Chats").performScrollTo().performClick()
         val deadline = System.currentTimeMillis() + 15_000
         var opened = false

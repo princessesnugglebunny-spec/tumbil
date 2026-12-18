@@ -116,6 +116,7 @@ fun MarketplaceScreen(
     var selfTestPending by remember { mutableStateOf(false) }
     var inboxFallbackTried by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<ImportDraft?>(null) }
+    var chatsOpen by remember { mutableStateOf(false) }
     var benchOpen by remember { mutableStateOf(false) }
     var pageLoading by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
@@ -151,6 +152,7 @@ fun MarketplaceScreen(
     LaunchedEffect(pendingUrl, webView) {
         val view = webView ?: return@LaunchedEffect
         val url = container.marketplaceIntent.consume() ?: return@LaunchedEffect
+        PageLog.record("CHATS", "open ${url.take(60)}")
         view.loadUrl(url)
     }
 
@@ -195,7 +197,7 @@ fun MarketplaceScreen(
                 onHome = { webView?.loadUrl(MarketplacePolicy.HOME) },
                 onRefresh = { webView?.reload() },
                 onTools = { showTools = true },
-                onChats = { container.marketplaceIntent.open(MarketplaceMode.marketplaceInboxUrl()) },
+                onChats = { chatsOpen = true },
                 onImport = { importListing(webView, scripts, container, scope, snackbar) { pendingImport = it } },
                 onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
                 onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
@@ -403,6 +405,42 @@ fun MarketplaceScreen(
         )
     }
 
+    if (chatsOpen) {
+        ModalBottomSheet(onDismissRequest = { chatsOpen = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm)) {
+                Text("Chats", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Pick the inbox that works on your account.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = {
+                    chatsOpen = false
+                    PageLog.record("CHATS", "requested marketplace inbox")
+                    container.marketplaceIntent.open(MarketplaceMode.marketplaceInboxUrl())
+                }) { Text("Marketplace inbox") }
+                TextButton(onClick = {
+                    chatsOpen = false
+                    PageLog.record("CHATS", "requested messenger desktop")
+                    webView?.let { view ->
+                        if (MarketplaceMode.needsDesktopForChats(desktop)) {
+                            desktop = true
+                            view.settings.userAgentString = DESKTOP_UA
+                            applyClientHints(view, mobile = false)
+                        }
+                        view.loadUrl(MarketplaceMode.messagesUrl())
+                    }
+                }) { Text("Messenger (desktop)") }
+                TextButton(onClick = {
+                    chatsOpen = false
+                    PageLog.record("CHATS", "requested buyer inbox")
+                    onOpenInbox()
+                }) { Text("Buyer inbox in Tumbil") }
+                Spacer(Modifier.height(Space.lg))
+            }
+        }
+    }
+
     if (showDrafts) {
         val drafts = container.repositories.data.value.listingDrafts.sortedByDescending { it.createdAt }
         AlertDialog(
@@ -560,10 +598,10 @@ private fun MarketplaceContextRail(
             .padding(horizontal = Space.lg, vertical = Space.sm),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
+        AssistChip(onClick = onChats, label = { Text("Chats") })
         AssistChip(onClick = onHome, label = { Text("Home") })
         AssistChip(onClick = onRefresh, label = { Text("Refresh") })
         AssistChip(onClick = onTools, label = { Text("Tools") })
-        AssistChip(onClick = onChats, label = { Text("Chats") })
         when {
             path.startsWith("/marketplace/create") -> {
                 AssistChip(onClick = onFillDraft, label = { Text("Fill from draft") })

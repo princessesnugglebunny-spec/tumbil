@@ -63,7 +63,6 @@ import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.AgentSnapshot
 import com.tumbil.core.agent.PatternLearning
 import com.tumbil.core.agent.StepKind
-import com.tumbil.core.agent.ToolPrompt
 import com.tumbil.core.agent.ToolRouter
 import com.tumbil.core.agent.ToolStep
 import com.tumbil.core.agent.ToolTurnParser

@@ -6,8 +6,7 @@ Tumbil keeps a local inbox and captures buyer messages from the messaging apps y
 
 | Source | How | Label |
 |---|---|---|
-| Notification capture | A notification listener reads Messenger, Facebook and WhatsApp notifications while access is granted and capture is on. | Notification |
-| Web capture | "Sync chats" on the Marketplace tab reads the visible Messenger thread rows and stores the latest message per thread. | Web |
+| Web capture | "Sync chats" on the Marketplace tab reads the visible thread rows you choose to sync and stores the latest message per thread. | Web |
 | Manual | "Log a buyer message" paste dialog in a conversation. | Manual |
 | Outbound | Replies composed in Tumbil are stored locally. | Share |
 
@@ -15,15 +14,13 @@ Replies leave through the real app: **Send via Messenger** or **WhatsApp** hands
 
 ## Setup
 
-1. Settings → Messaging → **Open notification access** and allow Tumbil.
-2. Leave **Capture messages** on (switch it off to pause without revoking access).
-3. For chat sync, open your Messenger chats in the Marketplace tab and choose **Sync chats** from the overflow menu.
+1. Open the Marketplace tab, then **Tools → Open Messenger (desktop)** if you need the web chat, or **Chats** for the Marketplace inbox.
+2. Choose **Sync chats** to import the visible thread previews you want in the CRM.
 
 ## What is captured
 
-- Sender name and message text from notifications of `com.facebook.orca`, `com.facebook.katana`, `com.whatsapp` and `com.whatsapp.w4b`.
-- Ongoing and group-summary notifications are ignored.
-- "typing…", "sent a photo" and similar non-content previews are dropped.
+- Thread rows you sync from the web chat: sender and latest message.
+- Non-content previews ("typing…", "sent a photo") are dropped.
 - The same message repeated within two minutes is stored once.
 
 ## Privacy

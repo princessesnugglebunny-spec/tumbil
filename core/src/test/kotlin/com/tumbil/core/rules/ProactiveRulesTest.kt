@@ -1,10 +1,8 @@
 package com.tumbil.core.rules
 
 import com.tumbil.core.Fixtures
-import com.tumbil.core.model.CatalogPart
 import com.tumbil.core.model.Conversation
 import com.tumbil.core.model.DealStage
-import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection

@@ -56,14 +56,6 @@ class AgentSettings(context: Context) {
     /** Returns true when a key and model are present. */
     fun isConfigured(): Boolean = apiKey().isNotBlank() && model().isNotBlank()
 
-    /** Returns whether messaging notifications may be captured into the inbox. */
-    fun captureEnabled(): Boolean = prefs.getBoolean(KEY_CAPTURE, true)
-
-    /** Pauses or resumes messaging capture. */
-    fun saveCaptureEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_CAPTURE, enabled).apply()
-    }
-
     /** Returns the MCP server endpoint, or empty. */
     fun mcpEndpoint(): String = prefs.getString(KEY_MCP_URL, "").orEmpty()
 
@@ -90,7 +82,6 @@ class AgentSettings(context: Context) {
         const val KEY_BASE_URL = "base_url"
         const val KEY_API_KEY = "api_key"
         const val KEY_MODEL = "model"
-        const val KEY_CAPTURE = "capture_messages"
         const val KEY_MCP_URL = "mcp_url"
         const val KEY_MCP_TOKEN = "mcp_token"
     }

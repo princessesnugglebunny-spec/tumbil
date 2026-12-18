@@ -20,8 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.tumbil.core.model.ProposalStatus
-import com.tumbil.core.weather.WeatherMood
-import com.tumbil.core.weather.WeatherRules
+import com.tumbil.core.weather.SkyRules
+import com.tumbil.core.weather.WeatherCondition
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -73,9 +73,10 @@ fun TumbilApp(container: AppContainer) {
             container.weather.refresh(data.centerCity)
         }
     }
-    val mood = weather?.let {
-        WeatherRules.moodFor(it.condition, WeatherRules.phaseAt(java.time.LocalTime.now().hour, it.isDay))
-    } ?: WeatherMood.CLEAR_DAY
+    val sky = SkyRules.sceneFor(
+        condition = weather?.condition ?: WeatherCondition.CLEAR,
+        hour = java.time.LocalTime.now().hour,
+    )
     val destinations = listOf(
         BottomDestination(Routes.DASHBOARD, "Dashboard", Icons.Outlined.SpaceDashboard),
         BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
@@ -111,7 +112,7 @@ fun TumbilApp(container: AppContainer) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (route == Routes.DASHBOARD && liveBackground) {
-                LiveBackground(mood = mood, modifier = Modifier.matchParentSize())
+                LiveBackground(scene = sky, modifier = Modifier.matchParentSize())
             }
             NavHost(
                 navController = nav,

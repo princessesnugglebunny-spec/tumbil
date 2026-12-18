@@ -80,4 +80,17 @@ class ChatDistillRulesTest {
     fun `a washer is a washing machine`() {
         assertEquals("washing machine", ChatDistillRules.item("washer for sale"))
     }
+
+    @Test
+    fun `distillation never throws on arbitrary text`() {
+        val random = kotlin.random.Random(42)
+        val chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 \$.,:?!-_'\n"
+        repeat(500) {
+            val text = buildString {
+                repeat(random.nextInt(0, 80)) { append(chars[random.nextInt(chars.length)]) }
+            }
+            val facts = ChatDistillRules.distill(listOf(text))
+            assertTrue(facts.confidence in 0..100, "confidence for: $text")
+        }
+    }
 }

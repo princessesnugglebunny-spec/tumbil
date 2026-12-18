@@ -75,6 +75,23 @@ class AppraisalRulesTest {
     }
 
     @Test
+    fun `the numbers hold for arbitrary costs`() {
+        val random = kotlin.random.Random(11)
+        repeat(500) {
+            val asking = Money(random.nextLong(0, 500_000))
+            val resale = Money(random.nextLong(0, 1_000_000))
+            val parts = Money(random.nextLong(0, 100_000))
+            val labour = Money(random.nextLong(0, 100_000))
+            val delivery = Money(random.nextLong(0, 50_000))
+            val appraisal = AppraisalRules.appraise(asking, resale, parts, labour, delivery)
+            assertEquals(asking + parts + labour + delivery, appraisal.totalCost)
+            assertEquals(resale - appraisal.totalCost, appraisal.expectedProfit)
+            assertTrue(appraisal.maxOffer.cents >= 0)
+            assertTrue(appraisal.flipScore in 0..100)
+        }
+    }
+
+    @Test
     fun `bad inputs are rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
             AppraisalRules.appraise(Money.of(-1), Money.of(100))

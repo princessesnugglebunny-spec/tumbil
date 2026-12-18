@@ -353,9 +353,10 @@ P1–P6; C6–C12; O1–O6; O22.
 - [x] E13 `MoneyReviewRules`: weekly profit, GST set-aside and dead stock, wired into `DashboardService.moneyReview`.
 - [x] L9 `ImprovementLedgerRules`: pending, kept, rejected, ranked next review and weak-entry count, wired into `AgentService.improvementLedger`.
 - [x] W3 execution layer: `ActionChain` and `ActionChainRunner` for side-effecting steps, with dry run, blocking, idempotency and undo.
+- [x] Property and fuzz tests over appraisal arithmetic, price-drop bounds and arbitrary chat text.
 - [ ] Next: the app-side chain registry and click UI.
 
-All gates: `:core:test` green (498 tests; the count moves as the concurrent session edits tests).
+All gates: `:core:test` green (501 tests; the count moves as the concurrent session edits tests).
 
 ## 11. Verification
 

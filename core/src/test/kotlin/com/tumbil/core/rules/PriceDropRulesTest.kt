@@ -70,4 +70,23 @@ class PriceDropRulesTest {
             PriceDropRules.suggest(Money.of(100), ageDays = -1)
         }
     }
+
+    @Test
+    fun `a suggestion stays between the floor and the price`() {
+        val random = kotlin.random.Random(7)
+        repeat(500) {
+            val current = Money(random.nextLong(0, 1_000_000))
+            val floor = Money(random.nextLong(0, current.cents + 100_000))
+            val drop = PriceDropRules.suggest(
+                current = current,
+                ageDays = random.nextInt(0, 200),
+                chats = random.nextInt(0, 10),
+                views = random.nextInt(0, 100),
+                floor = floor,
+            )
+            assertTrue(drop.suggested <= current)
+            assertTrue(drop.suggested >= minOf(floor, current))
+            assertEquals(current - drop.suggested, drop.amount)
+        }
+    }
 }

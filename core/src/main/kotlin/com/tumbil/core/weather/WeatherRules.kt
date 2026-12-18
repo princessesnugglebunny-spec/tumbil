@@ -23,20 +23,6 @@ enum class WeatherCondition(val label: String) {
 /** Time of day for the background. */
 enum class DayPhase { DAWN, DAY, DUSK, NIGHT }
 
-/** Overall look of the animated background. */
-enum class WeatherMood {
-    CLEAR_DAY,
-    CLEAR_NIGHT,
-    CLOUDY_DAY,
-    CLOUDY_NIGHT,
-    RAIN,
-    STORM,
-    FOG,
-    SNOW,
-    DAWN,
-    DUSK,
-}
-
 /** A weather reading from Open-Meteo. */
 data class WeatherReading(
     val temperatureC: Double,
@@ -82,22 +68,6 @@ object WeatherRules {
         }
     }
 
-    /** Background mood for a condition and phase. */
-    fun moodFor(condition: WeatherCondition, phase: DayPhase): WeatherMood = when (condition) {
-        WeatherCondition.THUNDER -> WeatherMood.STORM
-        WeatherCondition.RAIN, WeatherCondition.DRIZZLE -> WeatherMood.RAIN
-        WeatherCondition.SNOW -> WeatherMood.SNOW
-        WeatherCondition.FOG -> WeatherMood.FOG
-        WeatherCondition.CLEAR, WeatherCondition.PARTLY_CLOUDY, WeatherCondition.CLOUDY ->
-            when (phase) {
-                DayPhase.DAWN -> WeatherMood.DAWN
-                DayPhase.DUSK -> WeatherMood.DUSK
-                DayPhase.NIGHT ->
-                    if (condition == WeatherCondition.CLEAR) WeatherMood.CLEAR_NIGHT else WeatherMood.CLOUDY_NIGHT
-                DayPhase.DAY ->
-                    if (condition == WeatherCondition.CLOUDY) WeatherMood.CLOUDY_DAY else WeatherMood.CLEAR_DAY
-            }
-    }
 
     /** Reads Open-Meteo's `current` object, or null when it is unusable. */
     fun parseReading(raw: String): WeatherReading? {

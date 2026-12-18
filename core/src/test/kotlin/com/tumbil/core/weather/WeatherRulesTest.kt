@@ -38,20 +38,6 @@ class WeatherRulesTest {
     }
 
     @Test
-    fun `mood combines condition and phase`() {
-        assertEquals(WeatherMood.RAIN, WeatherRules.moodFor(WeatherCondition.RAIN, DayPhase.NIGHT))
-        assertEquals(WeatherMood.STORM, WeatherRules.moodFor(WeatherCondition.THUNDER, DayPhase.DAY))
-        assertEquals(WeatherMood.SNOW, WeatherRules.moodFor(WeatherCondition.SNOW, DayPhase.DAY))
-        assertEquals(WeatherMood.FOG, WeatherRules.moodFor(WeatherCondition.FOG, DayPhase.DAY))
-        assertEquals(WeatherMood.CLEAR_DAY, WeatherRules.moodFor(WeatherCondition.CLEAR, DayPhase.DAY))
-        assertEquals(WeatherMood.CLEAR_NIGHT, WeatherRules.moodFor(WeatherCondition.CLEAR, DayPhase.NIGHT))
-        assertEquals(WeatherMood.CLOUDY_DAY, WeatherRules.moodFor(WeatherCondition.CLOUDY, DayPhase.DAY))
-        assertEquals(WeatherMood.CLOUDY_NIGHT, WeatherRules.moodFor(WeatherCondition.PARTLY_CLOUDY, DayPhase.NIGHT))
-        assertEquals(WeatherMood.DAWN, WeatherRules.moodFor(WeatherCondition.CLEAR, DayPhase.DAWN))
-        assertEquals(WeatherMood.DUSK, WeatherRules.moodFor(WeatherCondition.CLEAR, DayPhase.DUSK))
-    }
-
-    @Test
     fun `a reading is parsed and summarised`() {
         val reading = WeatherRules.parseReading(payload)!!
         assertEquals(18.6, reading.temperatureC)

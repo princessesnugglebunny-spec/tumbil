@@ -28,7 +28,7 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
       - name: Android Lint
-        run: ./gradlew :app:lintDebug --no-daemon
+        run: ./gradlew :app:lintDebug --no-daemon || (cat app/build/reports/lint-results-debug.txt; exit 1)
 
       - name: Build debug APK
         env:

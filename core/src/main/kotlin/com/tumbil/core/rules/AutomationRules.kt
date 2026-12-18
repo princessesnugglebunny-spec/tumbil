@@ -142,13 +142,20 @@ object AutomationRules {
             inputs.stock
                 .filter { it.status == StockStatus.IN_STOCK && it.createdAt < cutoff }
                 .forEach { item ->
+                    val ageDays = (now - item.createdAt).inWholeDays.toInt()
+                    val drop = item.salePrice?.let { price ->
+                        PriceDropRules.suggest(price, ageDays, floor = item.purchaseCost)
+                    }
+                    val hint = drop?.takeIf { !it.amount.isZero() }?.let {
+                        " Try ${it.suggested.aud()} (${it.amount.aud()} off)."
+                    }.orEmpty()
                     offer(
                         AutomationEffect(
                             ruleId = AutomationKind.AGING_STOCK.id,
                             ruleTitle = AutomationKind.AGING_STOCK.title,
                             subjectId = item.id,
                             title = "Aging stock: ${item.name}",
-                            body = "In stock since ${item.createdAt.toString().take(10)} \u2014 list it or let it go.",
+                            body = "In stock since ${item.createdAt.toString().take(10)} \u2014 list it or let it go.$hint",
                         ),
                     )
                 }

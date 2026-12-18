@@ -87,7 +87,7 @@ import org.json.JSONObject
  * Sniper scan on top of the logged-in session.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "RestrictedApi") // the requested-with allowlist has no public equivalent
 @Composable
 fun MarketplaceScreen(
     container: AppContainer,

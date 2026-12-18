@@ -2,37 +2,72 @@ package com.tumbil.core.rules
 
 import com.tumbil.core.model.Money
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Suggested price drops for sitting stock. */
+/** Aging-stock price cuts: bands, interest, market cap and floor. */
 class PriceDropRulesTest {
 
     @Test
-    fun `no drop before two weeks`() {
-        assertNull(PriceDropRules.suggest(13, Money.of(500)))
-        assertNull(PriceDropRules.suggest(14, null))
-        assertNull(PriceDropRules.suggest(14, Money.ZERO))
+    fun `fresh stock is not discounted`() {
+        val drop = PriceDropRules.suggest(Money.of(200), ageDays = 3)
+        assertEquals(Money.of(200), drop.suggested)
+        assertEquals(Money.ZERO, drop.amount)
+        assertEquals(PriceUrgency.NONE, drop.urgency)
     }
 
     @Test
-    fun `interest blocks the suggestion`() {
-        assertNull(PriceDropRules.suggest(40, Money.of(500), interest = 1))
+    fun `the first week earns a small cut`() {
+        val drop = PriceDropRules.suggest(Money.of(200), ageDays = 7)
+        assertEquals(Money.of(190), drop.suggested)
+        assertEquals(PriceUrgency.WATCH, drop.urgency)
+        assertTrue(drop.reason.contains("7 days"))
     }
 
     @Test
-    fun `ten percent at two weeks and fifteen at a month`() {
-        val first = PriceDropRules.suggest(14, Money.of(500))!!
-        assertEquals(Money.of(450), first.suggested)
-        val second = PriceDropRules.suggest(30, Money.of(500))!!
-        assertEquals(Money.of(425), second.suggested)
-        assertTrue(second.reason.contains("30 days"))
+    fun `a month old item gets a serious cut`() {
+        val drop = PriceDropRules.suggest(Money.of(200), ageDays = 30)
+        assertEquals(Money.of(170), drop.suggested)
+        assertEquals(PriceUrgency.URGENT, drop.urgency)
     }
 
     @Test
-    fun `odd amounts round to the cent`() {
-        val drop = PriceDropRules.suggest(20, Money(19999))!!
-        assertEquals(Money(17999), drop.suggested)
+    fun `buyer interest softens the cut`() {
+        val drop = PriceDropRules.suggest(Money.of(200), ageDays = 30, chats = 3)
+        assertEquals(Money.of(190), drop.suggested)
+        assertEquals(PriceUrgency.ACT, drop.urgency)
+        assertTrue(drop.reason.contains("3 chats"))
+    }
+
+    @Test
+    fun `few views sharpen the cut`() {
+        val plain = PriceDropRules.suggest(Money.of(200), ageDays = 30)
+        val ignored = PriceDropRules.suggest(Money.of(200), ageDays = 30, views = 3)
+        assertTrue(ignored.suggested < plain.suggested)
+    }
+
+    @Test
+    fun `the market caps the price and the floor stops it`() {
+        val capped = PriceDropRules.suggest(Money.of(200), ageDays = 30, comparableMedian = Money.of(150))
+        assertEquals(Money.of(150), capped.suggested)
+
+        val floored = PriceDropRules.suggest(Money.of(200), ageDays = 60, floor = Money.of(180))
+        assertEquals(Money.of(180), floored.suggested)
+    }
+
+    @Test
+    fun `a floor above the price changes nothing`() {
+        val drop = PriceDropRules.suggest(Money.of(100), ageDays = 60, floor = Money.of(200))
+        assertEquals(Money.of(100), drop.suggested)
+        assertEquals(Money.ZERO, drop.amount)
+        assertEquals(PriceUrgency.NONE, drop.urgency)
+    }
+
+    @Test
+    fun `bad inputs are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PriceDropRules.suggest(Money.of(100), ageDays = -1)
+        }
     }
 }

@@ -39,6 +39,12 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = false
+        textReport = true
+    }
+
     signingConfigs {
         create("stable") {
             val encoded = System.getenv("TUMBIL_KEYSTORE_B64")

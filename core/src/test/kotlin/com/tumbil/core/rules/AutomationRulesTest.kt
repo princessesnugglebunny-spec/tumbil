@@ -13,6 +13,7 @@ import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection
+import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockStatus
 import com.tumbil.core.model.Warranty
 import com.tumbil.core.model.WarrantyStatus
@@ -113,6 +114,24 @@ class AutomationRulesTest {
         assertEquals(1, evaluate(AutomationInputs(stock = listOf(old))).effects.count { it.ruleId == AutomationKind.AGING_STOCK.id })
         assertEquals(0, evaluate(AutomationInputs(stock = listOf(old.copy(status = StockStatus.SOLD)))).effects.size)
         assertEquals(0, evaluate(AutomationInputs(stock = listOf(old.copy(createdAt = now - 5.days)))).effects.size)
+    }
+
+    @Test
+    fun `aging stock suggests a price cut when one is priced`() {
+        val old = Fixtures.stock().copy(
+            createdAt = now - 31.days,
+            purchaseCost = Money.of(50),
+            salePrice = Money.of(200),
+        )
+        val effect = evaluate(AutomationInputs(stock = listOf(old))).effects
+            .single { it.ruleId == AutomationKind.AGING_STOCK.id }
+        assertTrue(effect.body.contains("Try A\$170.00"))
+        assertTrue(effect.body.contains("A\$30.00 off"))
+
+        val unpriced = old.copy(salePrice = null)
+        val plain = evaluate(AutomationInputs(stock = listOf(unpriced))).effects
+            .single { it.ruleId == AutomationKind.AGING_STOCK.id }
+        assertFalse(plain.body.contains("Try"))
     }
 
     @Test

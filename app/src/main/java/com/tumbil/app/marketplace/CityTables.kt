@@ -50,6 +50,7 @@ object CityTables {
     }
 
     /** Opens `path.gz` when present, otherwise `path`. */
+    @Suppress("SwallowedException") // A missing gzip is the normal fallback, not an error.
     private fun openAsset(context: Context, path: String): java.io.InputStream = try {
         context.assets.open("$path.gz")
     } catch (error: IOException) {

@@ -516,7 +516,7 @@ fun SettingsScreen(container: AppContainer) {
                 TextButton(
                     enabled = text.isNotBlank() && (!needsPassphrase || importPassphrase.isNotEmpty()),
                     onClick = {
-                    try {
+                    runCatching {
                         val payload = when {
                             needsPassphrase ->
                                 container.passphraseBackup.decrypt(text, importPassphrase.toCharArray())
@@ -525,9 +525,10 @@ fun SettingsScreen(container: AppContainer) {
                             else -> text
                         }
                         container.backup.importJson(payload)
+                    }.onSuccess {
                         showImport = false
                         scope.launch { snackbar.showSnackbar("Backup restored") }
-                    } catch (error: Exception) {
+                    }.onFailure { error ->
                         scope.launch { snackbar.showSnackbar("Could not read backup: ${error.message}") }
                     }
                 }) { Text("Restore") }

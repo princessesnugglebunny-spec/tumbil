@@ -11,6 +11,7 @@ import com.google.zxing.common.HybridBinarizer
 object QrDecoder {
 
     /** Decodes [bitmap] to its text, or null when nothing is readable. */
+    @Suppress("SwallowedException") // NotFoundException is the expected "no code here" result.
     fun decode(bitmap: Bitmap): String? {
         val width = bitmap.width
         val height = bitmap.height

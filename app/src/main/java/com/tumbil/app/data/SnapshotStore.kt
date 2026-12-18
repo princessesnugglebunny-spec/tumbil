@@ -1,10 +1,12 @@
 package com.tumbil.app.data
 
 import android.content.Context
+import android.util.Log
 import com.tumbil.core.backup.BackupBundle
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.serialization.SerializationException
 import kotlinx.datetime.Clock
 import kotlinx.serialization.json.Json
 
@@ -39,7 +41,8 @@ class SnapshotStore(context: Context) {
         val text = database.readSnapshot() ?: return null
         return try {
             json.decodeFromString(BackupBundle.serializer(), text)
-        } catch (error: Exception) {
+        } catch (error: SerializationException) {
+            Log.e("Tumbil", "Unreadable workspace snapshot", error)
             File(filesDir, "corrupt-snapshot-${System.currentTimeMillis()}.json")
                 .writeText(text)
             null

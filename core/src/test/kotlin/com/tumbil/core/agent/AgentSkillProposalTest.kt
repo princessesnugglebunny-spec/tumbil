@@ -4,6 +4,7 @@ import com.tumbil.core.Fixtures
 import com.tumbil.core.TestWorld
 import com.tumbil.core.model.AgentIntent
 import com.tumbil.core.model.AgentRun
+import com.tumbil.core.model.MemoryCandidate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -36,6 +37,17 @@ class AgentSkillProposalTest {
     fun `one-off runs propose nothing`() {
         world.agentRepo.saveRun(run("r1", listOf("stock.search", "stock.setPrice")))
         assertTrue(world.agent.skillProposals().isEmpty())
+    }
+
+    @Test
+    fun `the ledger counts what is waiting`() {
+        assertTrue(world.agent.improvementLedger().entries.isEmpty())
+        world.agentRepo.saveMemoryCandidate(
+            MemoryCandidate("m1", "labour rate", "A\$25/h", source = "chat", at = Fixtures.at),
+        )
+        val ledger = world.agent.improvementLedger()
+        assertEquals(1, ledger.pending)
+        assertEquals("1 pending \u00b7 0 kept", ledger.headline)
     }
 
     @Test

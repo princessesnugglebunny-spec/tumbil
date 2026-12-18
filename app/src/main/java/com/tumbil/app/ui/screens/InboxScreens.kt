@@ -30,6 +30,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.messaging.ReplyShare
 import com.tumbil.app.ui.components.EmptyState
+import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
 import androidx.compose.foundation.text.selection.SelectionContainer

@@ -16,6 +16,11 @@ import com.tumbil.core.service.DashboardKpis
 import com.tumbil.core.service.InboxFollowUp
 import com.tumbil.core.rules.AgentRetro
 import com.tumbil.core.rules.AgentRetroRules
+import com.tumbil.core.rules.ImprovementLedger
+import com.tumbil.core.rules.ImprovementLedgerRules
+import com.tumbil.core.rules.LedgerEntry
+import com.tumbil.core.rules.LedgerKind
+import com.tumbil.core.rules.LedgerStatus
 import com.tumbil.core.rules.MemoryExtractionRules
 import com.tumbil.core.rules.RetroInput
 import com.tumbil.core.rules.SkillPromotionRules
@@ -54,6 +59,50 @@ class AgentService(
      */
     fun skillProposals(): List<SkillProposal> =
         SkillPromotionRules.propose(agent.runs().map { it.toolCalls })
+
+    /**
+     * The learning ledger: kept memories, pending memory candidates and skill
+     * proposals in one reviewable list.
+     *
+     * Read-only; accepting or pruning happens elsewhere.
+     */
+    fun improvementLedger(): ImprovementLedger {
+        val entries = buildList {
+            agent.memory().forEach { fact ->
+                add(
+                    LedgerEntry(
+                        id = "memory:${fact.key}",
+                        kind = LedgerKind.MEMORY,
+                        title = "${fact.key}: ${fact.value}",
+                        source = "memory",
+                        status = LedgerStatus.KEPT,
+                    ),
+                )
+            }
+            agent.memoryCandidates().forEach { candidate ->
+                add(
+                    LedgerEntry(
+                        id = "candidate:${candidate.id}",
+                        kind = LedgerKind.MEMORY,
+                        title = "${candidate.key}: ${candidate.value}",
+                        source = candidate.source.ifBlank { "chat" },
+                    ),
+                )
+            }
+            skillProposals().forEach { proposal ->
+                add(
+                    LedgerEntry(
+                        id = "skill:${proposal.name}",
+                        kind = LedgerKind.SKILL,
+                        title = proposal.name,
+                        source = "agent runs",
+                        confidence = proposal.confidence,
+                    ),
+                )
+            }
+        }
+        return ImprovementLedgerRules.build(entries)
+    }
 
     /**
      * A retro from the recorded agent history.

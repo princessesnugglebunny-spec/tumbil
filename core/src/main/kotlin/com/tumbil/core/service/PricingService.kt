@@ -2,8 +2,11 @@ package com.tumbil.core.service
 
 import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.Money
+import com.tumbil.core.model.StockItem
 import com.tumbil.core.rules.MoneyRules
 import com.tumbil.core.rules.PriceIntelligence
+import com.tumbil.core.rules.PricePosition
+import com.tumbil.core.rules.PricePositionRules
 import com.tumbil.core.rules.PriceSuggestion
 
 /**
@@ -29,6 +32,23 @@ class PricingService(
         val cost = item.purchaseCost +
             MoneyRules.partsCost(job?.parts ?: emptyList()) +
             MoneyRules.laborCost(job?.laborMinutes ?: 0)
+        return PriceIntelligence.suggest(cost, comparables(item))
+    }
+
+    /**
+     * Where [stockId]'s asking price sits against the same evidence.
+     *
+     * Returns null when the item has no asking price or nothing to compare
+     * against.
+     */
+    fun positionFor(stockId: String): PricePosition? {
+        val item = stock.find(stockId) ?: throw IllegalArgumentException("Unknown stock item $stockId")
+        val asking = item.salePrice ?: return null
+        return PricePositionRules.position(asking, comparables(item))
+    }
+
+    /** Sold-deal amounts and Sniper prices for the item's category. */
+    private fun comparables(item: StockItem): List<Money> {
         val soldPrices = sales.deals()
             .filter { it.stage == DealStage.SOLD }
             .mapNotNull { deal ->
@@ -40,7 +60,7 @@ class PricingService(
         val marketPrices = sniper.matches()
             .filter { match -> searches[match.searchId]?.category == item.category }
             .mapNotNull { it.price }
-        return PriceIntelligence.suggest(cost, soldPrices + marketPrices)
+        return soldPrices + marketPrices
     }
 
     /** Returns the median of the current comparables for [stockId], or null. */

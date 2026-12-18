@@ -114,6 +114,7 @@ fun MarketplaceScreen(
     var mobileUa by remember { mutableStateOf("") }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
     var selfTestPending by remember { mutableStateOf(false) }
+    var inboxFallbackTried by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<ImportDraft?>(null) }
     var benchOpen by remember { mutableStateOf(false) }
     var pageLoading by remember { mutableStateOf(false) }
@@ -266,6 +267,21 @@ fun MarketplaceScreen(
                                     }
                                     val pageText = text.stringResult()
                                     container.pageContext.update(url, pageText)
+                                    val path = runCatching { URI(url).path }.getOrNull().orEmpty()
+                                    if (path.startsWith("/marketplace/you/inbox") && !inboxFallbackTried) {
+                                        inboxFallbackTried = true
+                                        view.postDelayed({
+                                            view.evaluateJavascript(
+                                                "(document.body ? document.body.innerText : '').length",
+                                            ) { length ->
+                                                val chars = length?.trim('"')?.toIntOrNull() ?: 0
+                                                if (chars < 200) {
+                                                    PageLog.record("AUTO", "inbox looked empty ($chars chars); opening your listings")
+                                                    view.loadUrl(MarketplaceMode.sellingUrl())
+                                                }
+                                            }
+                                        }, 4_000)
+                                    }
                                     if (!desktop && pageText != null &&
                                         MarketplaceRules.isUnsupportedPage(pageText.take(400))
                                     ) {

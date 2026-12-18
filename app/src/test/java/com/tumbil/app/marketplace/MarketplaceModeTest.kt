@@ -20,5 +20,6 @@ class MarketplaceModeTest {
         assertTrue(MarketplaceMode.needsDesktopForChats(desktop = false))
         assertFalse(MarketplaceMode.needsDesktopForChats(desktop = true))
         assertEquals("https://www.facebook.com/marketplace/you/inbox/", MarketplaceMode.marketplaceInboxUrl())
+        assertEquals("https://www.facebook.com/marketplace/you/selling/", MarketplaceMode.sellingUrl())
     }
 }

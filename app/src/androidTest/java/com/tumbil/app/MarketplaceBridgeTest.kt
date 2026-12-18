@@ -132,28 +132,60 @@ class MarketplaceBridgeTest {
         assertTrue(MarketplaceRules.isUnsupportedPage(json.optString("title")))
     }
 
-    @Test
-    fun importBuildsADraftFromThePage() {
+    /** Runs the import on [html] and returns the draft (or null). */
+    private fun importDraft(html: String): ImportDraft? {
         val container = (context.applicationContext as TumbilApplication).container
-        val title = "Bridge washer ${System.currentTimeMillis()}"
-        val webView = loadPage(
-            """
-            <h1>$title</h1>
-            <div>A${'$'}275</div>
-            <div>Traralgon, VIC</div>
-            """.trimIndent(),
-        )
+        val webView = loadPage(html)
         val scope = CoroutineScope(Dispatchers.Main)
         val scripts = mapOf("extract" to script("extract"))
         var draft: ImportDraft? = null
         instrumentation.runOnMainSync {
             importListing(webView, scripts, container, scope, SnackbarHostState()) { draft = it }
         }
-        assertTrue("no draft was produced", await { draft != null })
-        assertEquals(title, draft!!.title)
-        assertEquals(Money.of(275), draft!!.price)
-        assertEquals("Traralgon, VIC", draft!!.location)
+        await { draft != null }
         instrumentation.runOnMainSync { webView.destroy() }
+        return draft
+    }
+
+    @Test
+    fun importBuildsADraftFromThePage() {
+        val title = "Bridge washer ${System.currentTimeMillis()}"
+        val draft = importDraft(
+            """
+            <h1>$title</h1>
+            <div>A${'$'}275</div>
+            <div>Traralgon, VIC</div>
+            """.trimIndent(),
+        )!!
+        assertEquals(title, draft.title)
+        assertEquals(Money.of(275), draft.price)
+        assertEquals("Traralgon, VIC", draft.location)
+    }
+
+    @Test
+    fun importResolvesTheTitleWhenTheH1IsChrome() {
+        val draft = importDraft(
+            """
+            <title>(17) Marketplace - high end gaming pc | Facebook</title>
+            <h1>Marketplace</h1>
+            <div>A${'$'}900</div>
+            <div>Traralgon, VIC</div>
+            """.trimIndent(),
+        )!!
+        assertEquals("high end gaming pc", draft.title)
+        assertEquals(Money.of(900), draft.price)
+    }
+
+    @Test
+    fun importPrefersOgTitle() {
+        val draft = importDraft(
+            """
+            <meta property="og:title" content="Bosch dishwasher">
+            <h1>Marketplace</h1>
+            <div>A${'$'}180</div>
+            """.trimIndent(),
+        )!!
+        assertEquals("Bosch dishwasher", draft.title)
     }
 
     @Test

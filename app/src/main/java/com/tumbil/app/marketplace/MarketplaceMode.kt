@@ -20,6 +20,9 @@ object MarketplaceMode {
     /** The Marketplace inbox: buyer and seller chats about listings. */
     const val MARKETPLACE_INBOX = "https://www.facebook.com/marketplace/you/inbox/"
 
+    /** Your listings, used when the inbox renders empty. */
+    const val SELLING = "https://www.facebook.com/marketplace/you/selling/"
+
     /** Home URL for the current mode. */
     fun homeUrl(desktop: Boolean): String = if (desktop) DESKTOP_HOME else MOBILE_HOME
 
@@ -28,6 +31,9 @@ object MarketplaceMode {
 
     /** Marketplace chats URL. */
     fun marketplaceInboxUrl(): String = MARKETPLACE_INBOX
+
+    /** Fallback when the inbox is blank. */
+    fun sellingUrl(): String = SELLING
 
     /** True when opening chats requires switching to desktop first. */
     fun needsDesktopForChats(desktop: Boolean): Boolean = !desktop

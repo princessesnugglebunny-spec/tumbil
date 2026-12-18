@@ -221,4 +221,14 @@ class MarketplaceRulesTest {
         assertEquals(null, MarketplaceRules.listingTitleFromDocumentTitle("Facebook Marketplace | Facebook"))
         assertEquals(null, MarketplaceRules.listingTitleFromDocumentTitle("(13) Marketplace | Facebook"))
     }
+
+    @Test
+    fun `price parsing handles common marketplace text`() {
+        assertEquals(Money.of(1200), MarketplaceRules.parsePrice("A\$1,200"))
+        assertEquals(Money.ZERO, MarketplaceRules.parsePrice("\$0.00"))
+        assertEquals(Money.of(250), MarketplaceRules.parsePrice("A\$ 250"))
+        assertEquals(null, MarketplaceRules.parsePrice("Free"))
+        assertEquals(null, MarketplaceRules.parsePrice("Price on request"))
+        assertEquals(null, MarketplaceRules.parsePrice("250"))
+    }
 }

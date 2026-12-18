@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,14 @@ fun ResearchScreen(container: AppContainer) {
     var pageText by remember { mutableStateOf("") }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var showSave by remember { mutableStateOf(false) }
+
+    val pending = container.researchIntent.pendingUrl
+    LaunchedEffect(pending, webView) {
+        val view = webView ?: return@LaunchedEffect
+        val url = container.researchIntent.consume() ?: return@LaunchedEffect
+        address = url
+        view.loadUrl(url)
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {

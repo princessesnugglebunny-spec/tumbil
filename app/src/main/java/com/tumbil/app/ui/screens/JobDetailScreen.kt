@@ -50,6 +50,7 @@ import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockItem
+import com.tumbil.core.rules.FixitRules
 import com.tumbil.core.rules.MoneyRules
 import com.tumbil.core.rules.PriceDropRules
 import com.tumbil.core.rules.PriceConfidence
@@ -65,6 +66,7 @@ fun JobDetailScreen(
     container: AppContainer,
     jobId: String,
     onDeleted: () -> Unit = {},
+    onResearch: () -> Unit = {},
 ) {
     val data by container.repositories.data.collectAsState()
     val job = data.jobs.firstOrNull { it.id == jobId }
@@ -101,7 +103,7 @@ fun JobDetailScreen(
                 }
             }
             when (tab) {
-                0 -> JobOverviewTab(item, job, container, scope, snackbar, onDeleted)
+                0 -> JobOverviewTab(item, job, container, scope, snackbar, onDeleted, onResearch)
                 1 -> JobChecklistTab(job, container)
                 2 -> JobPartsTab(job, container, scope, snackbar)
                 3 -> JobLabourTab(job, container)
@@ -122,6 +124,7 @@ private fun JobOverviewTab(
     scope: CoroutineScope,
     snackbar: SnackbarHostState,
     onDeleted: () -> Unit,
+    onResearch: () -> Unit,
 ) {
     var showDelete by rememberSaveable { mutableStateOf(false) }
     var showEdit by rememberSaveable { mutableStateOf(false) }
@@ -241,6 +244,12 @@ private fun JobOverviewTab(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                TextButton(onClick = {
+                    container.researchIntent.open(
+                        FixitRules.searchUrl(FixitRules.queryFor(item.name)),
+                    )
+                    onResearch()
+                }) { Text("Repair guides") }
                 TextButton(onClick = {
                     runCatching { container.research.research(job.id) }
                         .onSuccess { result ->

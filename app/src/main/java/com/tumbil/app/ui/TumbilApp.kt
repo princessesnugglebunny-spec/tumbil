@@ -151,6 +151,7 @@ fun TumbilApp(container: AppContainer) {
                     container = container,
                     jobId = entry.arguments?.getString("jobId").orEmpty(),
                     onDeleted = { nav.popBackStack() },
+                    onResearch = { nav.navigate(Routes.RESEARCH) },
                 )
             }
             composable(

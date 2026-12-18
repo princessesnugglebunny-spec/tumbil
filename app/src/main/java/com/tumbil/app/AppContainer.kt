@@ -17,6 +17,7 @@ import com.tumbil.app.data.SnapshotStore
 import com.tumbil.app.marketplace.MarketplacePageContext
 import com.tumbil.app.ui.AgentBarTitle
 import com.tumbil.app.ui.MarketplaceIntent
+import com.tumbil.app.ui.ResearchIntent
 import com.tumbil.app.media.PhotoStore
 import com.tumbil.core.agent.AgentService
 import com.tumbil.core.agent.RuleProvider
@@ -83,6 +84,9 @@ class AppContainer(context: Context) {
 
     /** A URL the Marketplace WebView should open next. */
     val marketplaceIntent = MarketplaceIntent()
+
+    /** A URL the research browser should open next. */
+    val researchIntent = ResearchIntent()
 
     /** Checks the rolling release for a newer build. */
     val updateChecker = UpdateChecker()

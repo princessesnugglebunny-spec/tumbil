@@ -48,6 +48,27 @@ fun AgentMemorySection(container: AppContainer) {
                 TextButton(onClick = { container.agent.forget(fact.key) }) { Text("Forget") }
             }
         }
+        val suggestions = data.memoryCandidates
+        if (suggestions.isNotEmpty()) {
+            androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = Space.xs))
+            Text("Suggested", style = MaterialTheme.typography.labelMedium)
+            suggestions.forEach { candidate ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${candidate.key}: ${candidate.value}",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = { container.agent.acceptMemoryCandidate(candidate.id) }) {
+                        Text("Keep")
+                    }
+                    TextButton(onClick = { container.agent.rejectMemoryCandidate(candidate.id) }) {
+                        Text("Forget")
+                    }
+                }
+            }
+        }
+
         androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = Space.xs))
         Text("Links", style = MaterialTheme.typography.labelMedium)
         val edges = data.memoryEdges

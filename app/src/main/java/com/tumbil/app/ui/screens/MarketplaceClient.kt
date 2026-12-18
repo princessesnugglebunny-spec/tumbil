@@ -197,4 +197,4 @@ internal fun loadScripts(context: Context): Map<String, String> = listOf(
 }
 
 /** URL fragments that mark an image request, for error logging. */
-private val IMAGE_HINTS = listOf("scontent", "fbcdn", ".jpg", ".jpeg", ".png", ".webp", ".gif")
+private val IMAGE_HINTS = listOf("scontent", ".jpg", ".jpeg", ".png", ".webp", ".gif")

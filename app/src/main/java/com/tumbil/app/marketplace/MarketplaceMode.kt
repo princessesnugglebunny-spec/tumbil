@@ -17,10 +17,7 @@ object MarketplaceMode {
     /** Facebook's web inbox, which works without the Messenger app. */
     const val MESSAGES = "https://www.facebook.com/messages/"
 
-    /** The Marketplace inbox: buyer and seller chats about listings. */
-    const val MARKETPLACE_INBOX = "https://www.facebook.com/marketplace/you/inbox/"
-
-    /** Your listings, used when the inbox renders empty. */
+    /** Your listings; buyer threads open from each listing. */
     const val SELLING = "https://www.facebook.com/marketplace/you/selling/"
 
     /** Home URL for the current mode. */
@@ -29,10 +26,7 @@ object MarketplaceMode {
     /** Messenger web URL: always the desktop inbox so no app is required. */
     fun messagesUrl(): String = MESSAGES
 
-    /** Marketplace chats URL. */
-    fun marketplaceInboxUrl(): String = MARKETPLACE_INBOX
-
-    /** Fallback when the inbox is blank. */
+    /** Marketplace-side chats: open from your listings. */
     fun sellingUrl(): String = SELLING
 
     /** True when opening chats requires switching to desktop first. */

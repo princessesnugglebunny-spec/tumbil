@@ -127,9 +127,10 @@ object AgentSnapshot {
             sections += buildString {
                 append("MARKETPLACE PAGE: ")
                 append(marketplaceUrl)
-                marketplaceText?.take(700)?.let { text ->
+                val safe = marketplaceText?.let { PromptGuard.sanitize(it.take(1500), "MARKETPLACE") }
+                if (!safe.isNullOrBlank()) {
                     append("\n")
-                    append(text)
+                    append(safe)
                 }
             }
         }

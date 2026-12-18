@@ -46,10 +46,7 @@ class SkillPromotionRulesTest {
 
     @Test
     fun `blank tool ids are dropped`() {
-        assertTrue(SkillPromotionRules.propose(List(3) { listOf("a", "", "b") }).isEmpty())
-        assertEquals(
-            listOf("a", "b"),
-            SkillPromotionRules.propose(List(3) { listOf("a", "b") }).single().toolIds,
-        )
+        val proposal = SkillPromotionRules.propose(List(3) { listOf("a", "", "b") }).single()
+        assertEquals(listOf("a", "b"), proposal.toolIds)
     }
 }

@@ -11,7 +11,9 @@ import com.tumbil.app.marketplace.PageLog
 import com.tumbil.core.model.ListingDraft
 import com.tumbil.core.model.MessageSource
 import com.tumbil.core.model.Money
+import com.tumbil.core.rules.ImportDraft
 import com.tumbil.core.rules.MarketplaceRules
+import com.tumbil.core.rules.StockDraftRules
 import com.tumbil.core.rules.PublishRules
 import com.tumbil.core.rules.ThreadPreviewParser
 import java.net.URI
@@ -35,6 +37,7 @@ internal fun importListing(
     container: AppContainer,
     scope: CoroutineScope,
     snackbar: SnackbarHostState,
+    onDraft: (ImportDraft) -> Unit,
 ) {
     webView ?: return
     webView.evaluateJavascript(
@@ -71,18 +74,24 @@ internal fun importListing(
             "IMPORT",
             "title=${title.take(40)} price=${price?.aud() ?: "-"} city=${city?.name ?: "-"}",
         )
-        container.stock.add(
-            name = title.take(80),
-            purchaseCost = Money.ZERO,
+        val fallback = ImportDraft(
+            title = title,
+            price = price,
             category = MarketplaceRules.categoryFromTitle(title),
-            salePrice = price,
-            location = city?.let { "${it.name}, ${it.state}" } ?: "",
-            sourceListingUrl = url,
+            location = city?.let { "${it.name}, ${it.state}" }.orEmpty(),
+            notes = "Imported from Marketplace",
+            sourceUrl = url.ifBlank { null },
         )
-        scope.launch {
-            snackbar.showSnackbar(
-                "Imported ${title.take(40)}${if (price != null) " at ${price.aud()}" else ""}",
-            )
+        if (container.llm.isConfigured()) {
+            scope.launch {
+                val reply = container.llm.complete(
+                    "You extract structured listings from Facebook Marketplace pages.",
+                    StockDraftRules.prompt(text),
+                ).getOrNull()
+                onDraft(if (reply != null) StockDraftRules.fromAgentReply(reply, fallback) else fallback)
+            }
+        } else {
+            onDraft(fallback)
         }
     }
 }

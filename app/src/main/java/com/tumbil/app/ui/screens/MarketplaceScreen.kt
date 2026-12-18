@@ -1,5 +1,6 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.core.rules.ImportDraft
 import com.tumbil.core.rules.MarketplaceRules
 
 import android.annotation.SuppressLint
@@ -111,6 +112,7 @@ fun MarketplaceScreen(
     var mobileUa by remember { mutableStateOf("") }
     var bridgeRequest by remember { mutableStateOf<String?>(null) }
     var selfTestPending by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<ImportDraft?>(null) }
     var benchOpen by remember { mutableStateOf(false) }
     var pageLoading by remember { mutableStateOf(false) }
     val rootUntil = remember { AtomicLong(0L) }
@@ -191,7 +193,7 @@ fun MarketplaceScreen(
                 onRefresh = { webView?.reload() },
                 onTools = { showTools = true },
                 onChats = { webView?.loadUrl(MarketplaceMode.marketplaceInboxUrl()) },
-                onImport = { importListing(webView, scripts, container, scope, snackbar) },
+                onImport = { importListing(webView, scripts, container, scope, snackbar) { pendingImport = it } },
                 onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
                 onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
                 onFillDraft = { showDrafts = true },
@@ -348,7 +350,7 @@ fun MarketplaceScreen(
                 TextButton(onClick = {
                     bridgeRequest = null
                     when (request) {
-                        "import" -> importListing(webView, scripts, container, scope, snackbar)
+                        "import" -> importListing(webView, scripts, container, scope, snackbar) { pendingImport = it }
                         "scan" -> scanWithSniper(webView, scripts, container, scope, snackbar)
                         "sync" -> syncThreads(webView, scripts, container, scope, snackbar)
                     }
@@ -356,6 +358,29 @@ fun MarketplaceScreen(
             },
             dismissButton = {
                 TextButton(onClick = { bridgeRequest = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    val draftToImport = pendingImport
+    if (draftToImport != null) {
+        ImportDraftDialog(
+            draft = draftToImport,
+            onDismiss = { pendingImport = null },
+            onSave = { edited ->
+                container.stock.add(
+                    name = edited.title.take(80),
+                    purchaseCost = Money.ZERO,
+                    category = edited.category,
+                    salePrice = edited.price,
+                    location = edited.location,
+                    sourceListingUrl = edited.sourceUrl,
+                    notes = listOf(edited.model, edited.condition, edited.notes)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" \u00b7 "),
+                )
+                pendingImport = null
+                scope.launch { snackbar.showSnackbar("Imported ${edited.title.take(40)}") }
             },
         )
     }

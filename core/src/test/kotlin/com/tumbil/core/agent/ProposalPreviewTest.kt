@@ -3,7 +3,6 @@ package com.tumbil.core.agent
 import com.tumbil.core.Fixtures
 import com.tumbil.core.backup.BackupBundle
 import com.tumbil.core.model.ActionProposal
-import com.tumbil.core.model.Money
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

@@ -345,9 +345,10 @@ P1–P6; C6–C12; O1–O6; O22.
 - [x] E3 `PriceDropRules`: age bands, interest, market cap, floor, urgency; wired into the aging-stock automation.
 - [x] L1 `ChatDistillRules`: intent, item, offer, budget, suburb, pickup, scam signals, confidence; exposed through `InboxService.distill`.
 - [x] E8 `DeliveryFeeRules`, E2 `OfferLadderRules`, E6 `ListingQualityRules`, E10 `BuyerReliabilityRules`.
-- [ ] Next: `ListingService.quality`, reply coach, skill promotion, agent retro, and the app-side click UI.
+- [x] E6 wired: `ListingService.quality`, and L2 reply coach with `InboxService.draftReply`.
+- [ ] Next: skill promotion, agent retro, the chain registry, and the app-side click UI.
 
-All gates: `:core:test` green (438 tests).
+All gates: `:core:test` green (448 tests).
 
 ## 11. Verification
 

@@ -7,11 +7,14 @@ import com.tumbil.core.model.IdGenerator
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection
 import com.tumbil.core.model.MessageSource
+import com.tumbil.core.model.Money
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.SlaPolicy
 import com.tumbil.core.rules.ChatDistillRules
 import com.tumbil.core.rules.ChatFacts
 import com.tumbil.core.rules.NotificationText
+import com.tumbil.core.rules.ReplyCoachRules
+import com.tumbil.core.rules.ReplyDraft
 import com.tumbil.core.support.TimeSource
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
@@ -242,6 +245,21 @@ class InboxService(
     fun distill(conversationId: String): ChatFacts {
         requireConversation(conversationId)
         return ChatDistillRules.distill(messages(conversationId).map { it.body })
+    }
+
+    /**
+     * Drafts a reply for [conversationId] from its distilled facts.
+     *
+     * It sends nothing: the operator edits and sends the draft.
+     */
+    fun draftReply(
+        conversationId: String,
+        itemName: String? = null,
+        askingPrice: Money? = null,
+        suburb: String? = null,
+    ): ReplyDraft {
+        val facts = distill(conversationId)
+        return ReplyCoachRules.draft(facts, itemName, askingPrice, suburb, facts.pickup)
     }
 
     /** Returns the conversation with [id] or throws. */

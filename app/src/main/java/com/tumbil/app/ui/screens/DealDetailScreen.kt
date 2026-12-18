@@ -386,12 +386,18 @@ fun DealDetailScreen(
             suggested = stock?.salePrice ?: deal.saleAmount,
             onDismiss = { showSale = false },
             onSell = { amount ->
-                try {
-                    container.deals.sell(deal.id, amount)
-                    showSale = false
-                } catch (error: IllegalStateException) {
-                    scope.launch { snackbar.showSnackbar(error.message ?: "Cannot sell yet") }
-                }
+                runCatching { container.saleChain.close(deal.id, amount) }
+                    .onSuccess { closed ->
+                        showSale = false
+                        scope.launch {
+                            snackbar.showSnackbar(
+                                "Sold: invoice ${closed.invoice.number} and a check-in follow-up",
+                            )
+                        }
+                    }
+                    .onFailure { error ->
+                        scope.launch { snackbar.showSnackbar(error.message ?: "Cannot sell yet") }
+                    }
             },
         )
     }

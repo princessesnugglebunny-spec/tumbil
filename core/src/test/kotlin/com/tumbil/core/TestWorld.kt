@@ -42,6 +42,7 @@ import com.tumbil.core.service.ResearchService
 import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.MediaRepository
 import com.tumbil.core.service.PhotoService
+import com.tumbil.core.service.SaleChainService
 import com.tumbil.core.service.SalesRepository
 import com.tumbil.core.service.SettingsRepository
 import com.tumbil.core.service.SniperRepository
@@ -78,6 +79,7 @@ class TestWorld {
     val handover = HandoverService(salesRepo, stockRepo, customerRepo, stock, ids, clock)
     val inbox = InboxService(inboxRepo, customerRepo, ids, clock, zone = TimeZone.UTC)
     val invoices = InvoiceService(billingRepo, salesRepo, stockRepo, ids, clock)
+    val saleChain = SaleChainService(deals, invoices, clock)
     val knowledge = KnowledgeService(knowledgeRepo, ids, clock)
     val photos = PhotoService(mediaRepo, ids, clock)
     val listings = ListingService(mediaRepo, jobRepo, stockRepo, ids, clock)

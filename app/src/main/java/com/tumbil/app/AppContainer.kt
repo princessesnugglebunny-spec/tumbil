@@ -46,6 +46,7 @@ import com.tumbil.core.service.PhotoService
 import com.tumbil.core.service.PricingService
 import com.tumbil.core.service.PromptLibrary
 import com.tumbil.core.service.ResearchService
+import com.tumbil.core.service.SaleChainService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
 import com.tumbil.core.skills.SkillEngine
@@ -130,6 +131,7 @@ class AppContainer(context: Context) {
     val photos: PhotoService
     val pricing: PricingService
     val research: ResearchService
+    val saleChain: SaleChainService
     val memoryGraph: MemoryGraphService
     val learning: LearningService
     val promptLibrary: PromptLibrary
@@ -178,6 +180,7 @@ class AppContainer(context: Context) {
         photos = PhotoService(repositories.media, ids, clock)
         pricing = PricingService(repositories.stock, repositories.sales, repositories.jobs, repositories.sniper)
         research = ResearchService(repositories.jobs, repositories.stock, repositories.knowledge, jobs)
+        saleChain = SaleChainService(deals, invoices, clock)
         memoryGraph = MemoryGraphService(repositories.agent)
         learning = LearningService(repositories.jobs, repositories.stock, knowledge, clock)
         promptLibrary = PromptLibrary(repositories.prompts, ids, clock)

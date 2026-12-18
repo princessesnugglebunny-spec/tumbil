@@ -41,8 +41,11 @@
   window.__tbExtractListing = function () {
     var heading = document.querySelector('h1');
     var text = document.body ? document.body.innerText : '';
+    var og = document.querySelector('meta[property="og:title"]');
     return {
       title: heading && heading.innerText ? heading.innerText : (document.title || ''),
+      ogTitle: og ? (og.getAttribute('content') || '') : '',
+      documentTitle: document.title || '',
       text: text.slice(0, 6000),
       url: location.href
     };

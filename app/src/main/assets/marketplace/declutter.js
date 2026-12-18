@@ -15,11 +15,23 @@
     if (el && el.style.display !== 'none') el.style.setProperty('display', 'none', 'important');
   }
 
-  function shouldHide(text) {
-    var lower = (text || '').toLowerCase();
-    if (FILTER.hideSponsored && /sponsored|boosted|paid partnership|promoted/.test(lower)) return true;
+  function labelled(card, pattern) {
+    var nodes = card.querySelectorAll('span, div');
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].children.length === 0 && pattern.test((nodes[i].textContent || '').trim())) return true;
+    }
+    return false;
+  }
+
+  function shouldHide(card) {
+    var lower = (card.innerText || '').toLowerCase();
+    if (FILTER.hideSponsored &&
+        (labelled(card, /^(sponsored|paid partnership|promoted)$/i) ||
+         /sponsored|boosted|paid partnership|promoted/.test(lower))) return true;
     if (FILTER.hideShipping && lower.indexOf('ships to you') >= 0) return true;
-    if (FILTER.hideAds && lower.indexOf('ad from seller') >= 0) return true;
+    if (FILTER.hideAds &&
+        (card.querySelector('a[href*="/ads/"], a[href*="ad_id="]') ||
+         lower.indexOf('ad from seller') >= 0)) return true;
     for (var i = 0; i < BLOCK.length; i++) {
       if (BLOCK[i] && lower.indexOf(BLOCK[i]) >= 0) return true;
     }
@@ -47,7 +59,7 @@
         card = card.parentElement;
         if ((card.innerText || '').length > 40) break;
       }
-      if (shouldHide(card.innerText || '')) hide(cellOf(card));
+      if (shouldHide(card)) hide(cellOf(card));
     }
   }
 

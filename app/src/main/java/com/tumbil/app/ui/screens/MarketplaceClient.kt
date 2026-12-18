@@ -102,9 +102,12 @@ internal class MarketplaceClient(
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        val url = request.url.toString()
         if (request.isForMainFrame) {
-            PageLog.record("ERROR", "${error.errorCode} ${request.url}")
-            onError("Load error ${error.errorCode}: ${request.url}")
+            PageLog.record("ERROR", "${error.errorCode} $url")
+            onError("Load error ${error.errorCode}: $url")
+        } else if (IMAGE_HINTS.any { url.contains(it, ignoreCase = true) }) {
+            PageLog.record("IMG", "${error.errorCode} ${url.take(90)}")
         }
     }
 
@@ -193,3 +196,5 @@ internal fun loadScripts(context: Context): Map<String, String> = listOf(
     context.assets.open("marketplace/$name.js").bufferedReader().use { it.readText() }
 }
 
+/** URL fragments that mark an image request, for error logging. */
+private val IMAGE_HINTS = listOf("scontent", "fbcdn", ".jpg", ".jpeg", ".png", ".webp", ".gif")

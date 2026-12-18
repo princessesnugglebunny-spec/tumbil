@@ -256,6 +256,37 @@ object MarketplaceRules {
         return price != null && price.cents > 0
     }
 
+    /** True for Facebook chrome titles that are never a listing name. */
+    fun isGenericTitle(title: String): Boolean = title.trim().lowercase() in genericTitles
+
+    /**
+     * Resolves the title of an imported listing.
+     *
+     * Tries the page candidates first, then the first usable line of the page
+     * text. Returns null when nothing usable is found.
+     */
+    fun bestListingTitle(candidates: List<String>, text: String, url: String?): String? {
+        candidates
+            .map { cleanTitle(it) }
+            .firstOrNull { it.isNotEmpty() && !isGenericTitle(it) && !isUnsupportedPage(it) }
+            ?.let { return it }
+        val card = parseCard(text, url.orEmpty())?.title ?: return null
+        return card.takeIf { it.isNotBlank() && !isGenericTitle(it) && !isUnsupportedPage(it) }
+    }
+
+    /**
+     * Extracts a listing name from a Facebook page title such as
+     * "(17) Marketplace - high end gaming pc | Facebook".
+     */
+    fun listingTitleFromDocumentTitle(raw: String): String? {
+        val text = cleanTitle(raw)
+            .replace(Regex("""^\(?\d+\)?\s*"""), "")
+            .removePrefix("Marketplace - ")
+            .removePrefix("Marketplace \u00b7 ")
+            .trim()
+        return text.takeIf { it.isNotEmpty() && !isGenericTitle(it) && !isUnsupportedPage(it) }
+    }
+
     /** Trims Facebook's page-title suffixes from a listing title. */
     fun cleanTitle(raw: String): String = raw
         .substringBefore(" | Facebook")

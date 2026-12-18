@@ -183,4 +183,42 @@ class MarketplaceRulesTest {
         assertEquals("Westinghouse fridge", MarketplaceRules.cleanTitle("Westinghouse fridge | Facebook"))
         assertEquals("Fridge", MarketplaceRules.cleanTitle("  Fridge - Facebook "))
     }
+
+    @Test
+    fun `the best title skips chrome and falls back to the card text`() {
+        assertEquals(
+            "Westinghouse fridge",
+            MarketplaceRules.bestListingTitle(
+                listOf("Marketplace", "Westinghouse fridge | Facebook"),
+                text = "Westinghouse fridge\nA\$250\nTraralgon, VIC",
+                url = "https://www.facebook.com/marketplace/item/1",
+            ),
+        )
+        assertEquals(
+            "Bosch washer",
+            MarketplaceRules.bestListingTitle(
+                listOf("Marketplace"),
+                text = "Bosch washer\nA\$180",
+                url = "https://www.facebook.com/marketplace/item/2",
+            ),
+        )
+        assertEquals(
+            null,
+            MarketplaceRules.bestListingTitle(listOf("Chats"), text = "Chats\nA\$0.00", url = null),
+        )
+    }
+
+    @Test
+    fun `a listing name comes out of the document title`() {
+        assertEquals(
+            "high end gaming pc",
+            MarketplaceRules.listingTitleFromDocumentTitle("(17) Marketplace - high end gaming pc | Facebook"),
+        )
+        assertEquals(
+            "Westinghouse fridge",
+            MarketplaceRules.listingTitleFromDocumentTitle("Marketplace - Westinghouse fridge | Facebook"),
+        )
+        assertEquals(null, MarketplaceRules.listingTitleFromDocumentTitle("Facebook Marketplace | Facebook"))
+        assertEquals(null, MarketplaceRules.listingTitleFromDocumentTitle("(13) Marketplace | Facebook"))
+    }
 }

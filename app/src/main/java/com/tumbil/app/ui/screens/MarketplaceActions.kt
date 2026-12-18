@@ -46,13 +46,24 @@ internal fun importListing(
             return@evaluateJavascript
         }
         val json = runCatching { JSONObject(raw) }.getOrNull() ?: return@evaluateJavascript
-        val title = MarketplaceRules.cleanTitle(json.optString("title")).ifBlank { "Marketplace item" }
         val text = json.optString("text")
         val url = json.optString("url")
         val price = MarketplaceRules.parsePrice(text)
-        if (MarketplaceRules.isUnsupportedPage(text.take(400)) || !MarketplaceRules.looksLikeListing(url, price, title)) {
-            PageLog.record("IMPORT", "refused: not a listing (title=${title.take(30)})")
-            scope.launch { snackbar.showSnackbar("Open a Marketplace listing first") }
+        val title = MarketplaceRules.bestListingTitle(
+            candidates = listOf(
+                json.optString("title"),
+                json.optString("ogTitle"),
+                MarketplaceRules.listingTitleFromDocumentTitle(json.optString("documentTitle")).orEmpty(),
+            ),
+            text = text,
+            url = url,
+        )
+        if (title == null ||
+            MarketplaceRules.isUnsupportedPage(text.take(400)) ||
+            !MarketplaceRules.looksLikeListing(url, price, title)
+        ) {
+            PageLog.record("IMPORT", "refused: not a listing page")
+            scope.launch { snackbar.showSnackbar("Open a single Marketplace listing first") }
             return@evaluateJavascript
         }
         val city = text.lines().firstNotNullOfOrNull { MarketplaceRules.parseCity(it) }

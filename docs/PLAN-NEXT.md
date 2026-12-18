@@ -352,9 +352,10 @@ P1–P6; C6–C12; O1–O6; O22.
 - [x] L7 `AgentRetroRules`: wins, prunes and next moves from history, wired into `AgentService.retro`.
 - [x] E13 `MoneyReviewRules`: weekly profit, GST set-aside and dead stock, wired into `DashboardService.moneyReview`.
 - [x] L9 `ImprovementLedgerRules`: pending, kept, rejected, ranked next review and weak-entry count, wired into `AgentService.improvementLedger`.
-- [ ] Next: the chain registry and the app-side click UI.
+- [x] W3 execution layer: `ActionChain` and `ActionChainRunner` for side-effecting steps, with dry run, blocking, idempotency and undo.
+- [ ] Next: the app-side chain registry and click UI.
 
-All gates: `:core:test` green (491 tests; the count moves as the concurrent session edits tests).
+All gates: `:core:test` green (498 tests; the count moves as the concurrent session edits tests).
 
 ## 11. Verification
 

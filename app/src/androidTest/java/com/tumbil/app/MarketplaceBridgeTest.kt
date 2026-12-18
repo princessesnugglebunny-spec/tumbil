@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.tumbil.app.ui.screens.importListing
 import com.tumbil.app.ui.screens.scanWithSniper
 import com.tumbil.core.model.Money
+import com.tumbil.core.rules.ImportDraft
 import com.tumbil.core.rules.MarketplaceRules
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -132,7 +133,7 @@ class MarketplaceBridgeTest {
     }
 
     @Test
-    fun importCreatesStockFromThePage() {
+    fun importBuildsADraftFromThePage() {
         val container = (context.applicationContext as TumbilApplication).container
         val title = "Bridge washer ${System.currentTimeMillis()}"
         val webView = loadPage(
@@ -144,16 +145,14 @@ class MarketplaceBridgeTest {
         )
         val scope = CoroutineScope(Dispatchers.Main)
         val scripts = mapOf("extract" to script("extract"))
+        var draft: ImportDraft? = null
         instrumentation.runOnMainSync {
-            importListing(webView, scripts, container, scope, SnackbarHostState())
+            importListing(webView, scripts, container, scope, SnackbarHostState()) { draft = it }
         }
-        assertTrue(
-            "stock was not created",
-            await { container.repositories.data.value.stock.any { it.name == title } },
-        )
-        val item = container.repositories.data.value.stock.first { it.name == title }
-        assertEquals(Money.of(275), item.salePrice)
-        assertEquals("Traralgon, VIC", item.location)
+        assertTrue("no draft was produced", await { draft != null })
+        assertEquals(title, draft!!.title)
+        assertEquals(Money.of(275), draft!!.price)
+        assertEquals("Traralgon, VIC", draft!!.location)
         instrumentation.runOnMainSync { webView.destroy() }
     }
 

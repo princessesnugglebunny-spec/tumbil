@@ -15,6 +15,7 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.ListingDraft
+import com.tumbil.core.model.MemoryCandidate
 import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.MemoryNode
@@ -207,6 +208,7 @@ class MemoryAgentRepository : AgentRepository {
     private val runs = MemoryTable<AgentRun, String> { it.id }
     private val proposals = MemoryTable<ActionProposal, String> { it.id }
     private val memory = MemoryTable<MemoryFact, String> { it.key }
+    private val candidates = MemoryTable<MemoryCandidate, String> { it.id }
     private val nodes = MemoryTable<MemoryNode, String> { it.id }
     private val edges = MemoryTable<MemoryEdge, String> { it.id }
     private var autonomy = AutonomySettings()
@@ -219,6 +221,11 @@ class MemoryAgentRepository : AgentRepository {
     override fun saveMemory(fact: MemoryFact) = memory.put(fact)
     override fun deleteMemory(key: String) {
         memory.remove(key)
+    }
+    override fun memoryCandidates(): List<MemoryCandidate> = candidates.values()
+    override fun saveMemoryCandidate(candidate: MemoryCandidate) = candidates.put(candidate)
+    override fun deleteMemoryCandidate(id: String) {
+        candidates.remove(id)
     }
     override fun memoryNodes(): List<MemoryNode> = nodes.values()
     override fun saveMemoryNode(node: MemoryNode) = nodes.put(node)

@@ -17,6 +17,7 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.ListingDraft
+import com.tumbil.core.model.MemoryCandidate
 import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.MemoryNode
@@ -234,6 +235,15 @@ interface AgentRepository {
 
     /** Removes the fact with [key]. */
     fun deleteMemory(key: String)
+
+    /** Returns facts waiting for review. */
+    fun memoryCandidates(): List<MemoryCandidate>
+
+    /** Inserts or replaces [candidate]. */
+    fun saveMemoryCandidate(candidate: MemoryCandidate)
+
+    /** Removes the candidate with [id]. */
+    fun deleteMemoryCandidate(id: String)
 
     /** Returns every memory-graph node. */
     fun memoryNodes(): List<MemoryNode>

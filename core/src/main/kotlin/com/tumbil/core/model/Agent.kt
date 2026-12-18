@@ -57,6 +57,16 @@ data class ActionProposal(
     val result: String? = null,
 )
 
+/** A fact the agent noticed and is waiting to remember. */
+@Serializable
+data class MemoryCandidate(
+    val id: String,
+    val key: String,
+    val value: String,
+    val source: String = "",
+    val at: Instant,
+)
+
 /** A durable fact the agent remembers about the operator or workshop. */
 @Serializable
 data class MemoryFact(

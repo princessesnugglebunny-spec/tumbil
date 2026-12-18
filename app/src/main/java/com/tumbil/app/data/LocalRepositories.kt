@@ -18,6 +18,7 @@ import com.tumbil.core.model.Invoice
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.KnowledgeDocument
 import com.tumbil.core.model.ListingDraft
+import com.tumbil.core.model.MemoryCandidate
 import com.tumbil.core.model.MemoryEdge
 import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.MemoryNode
@@ -242,6 +243,15 @@ class LocalMediaRepository(private val workspace: WorkspaceState) : MediaReposit
         workspace.update { it.copy(memory = it.memory.filterNot { row -> row.key == fact.key } + fact) }
     override fun deleteMemory(key: String) =
         workspace.update { it.copy(memory = it.memory.filterNot { row -> row.key == key }) }
+    override fun memoryCandidates(): List<MemoryCandidate> = workspace.data.value.memoryCandidates
+    override fun saveMemoryCandidate(candidate: MemoryCandidate) =
+        workspace.update { bundle ->
+            bundle.copy(memoryCandidates = bundle.memoryCandidates.filterNot { it.id == candidate.id } + candidate)
+        }
+    override fun deleteMemoryCandidate(id: String) =
+        workspace.update { bundle ->
+            bundle.copy(memoryCandidates = bundle.memoryCandidates.filterNot { it.id == id })
+        }
     override fun memoryNodes(): List<MemoryNode> = workspace.data.value.memoryNodes
     override fun saveMemoryNode(node: MemoryNode) =
         workspace.update { bundle ->

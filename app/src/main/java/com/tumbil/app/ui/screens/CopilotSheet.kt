@@ -255,6 +255,7 @@ fun CopilotSheet(
     fun send(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || busy) return
+        container.agent.suggestMemory(trimmed)
         lines = lines + ChatLine(trimmed, true)
         input = ""
         plan = emptyList()

@@ -7,12 +7,14 @@ import com.tumbil.core.model.CatalogPart
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.IdGenerator
+import com.tumbil.core.model.MemoryCandidate
 import com.tumbil.core.model.MemoryFact
 import com.tumbil.core.model.ProposalStatus
 import com.tumbil.core.model.SniperMatch
 import com.tumbil.core.service.AgentRepository
 import com.tumbil.core.service.DashboardKpis
 import com.tumbil.core.service.InboxFollowUp
+import com.tumbil.core.rules.MemoryExtractionRules
 import com.tumbil.core.support.TimeSource
 
 /** Inputs the UI collects for the morning brief. */
@@ -158,6 +160,46 @@ class AgentService(
     /** Forgets a remembered fact. */
     fun forget(key: String) {
         agent.deleteMemory(key)
+    }
+
+    /**
+     * Queues facts noticed in [text] for review.
+     *
+     * Skips anything already remembered or already queued.
+     */
+    fun suggestMemory(text: String): List<MemoryCandidate> {
+        val known = agent.memory().map { it.key to it.value }.toSet()
+        val queued = agent.memoryCandidates().map { it.key to it.value }.toSet()
+        val fresh = MemoryExtractionRules.extract(text)
+            .filter { it !in known && it !in queued }
+            .map {
+                MemoryCandidate(
+                    id = ids.next(),
+                    key = it.first,
+                    value = it.second,
+                    source = text.take(60),
+                    at = time.now(),
+                )
+            }
+        fresh.forEach(agent::saveMemoryCandidate)
+        return fresh
+    }
+
+    /** Returns the queued memory suggestions. */
+    fun memoryCandidates(): List<MemoryCandidate> = agent.memoryCandidates()
+
+    /** Promotes a suggestion into memory and returns the fact. */
+    fun acceptMemoryCandidate(id: String): MemoryFact {
+        val candidate = agent.memoryCandidates().firstOrNull { it.id == id }
+            ?: throw IllegalArgumentException("Unknown memory suggestion $id")
+        val fact = remember(candidate.key, candidate.value)
+        agent.deleteMemoryCandidate(id)
+        return fact
+    }
+
+    /** Drops a suggestion. */
+    fun rejectMemoryCandidate(id: String) {
+        agent.deleteMemoryCandidate(id)
     }
 
     /** Builds the morning brief lines from current state. */

@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.tumbil.app.MainActivity
@@ -34,6 +36,7 @@ object Notifier {
         channelName: String,
         title: String,
         text: String,
+        deepLink: String? = null,
     ): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
@@ -47,10 +50,15 @@ object Notifier {
         manager.createNotificationChannel(
             NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_DEFAULT),
         )
+        val openTarget = if (deepLink != null) {
+            Intent(Intent.ACTION_VIEW, Uri.parse(deepLink), context, MainActivity::class.java)
+        } else {
+            Intent(context, MainActivity::class.java)
+        }
         val open = PendingIntent.getActivity(
             context,
-            0,
-            Intent(context, MainActivity::class.java),
+            deepLink?.hashCode() ?: 0,
+            openTarget,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(context, channelId)
@@ -58,6 +66,13 @@ object Notifier {
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_tumbil)
             .setContentIntent(open)
+            .addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(context, R.drawable.ic_stat_tumbil),
+                    "Open",
+                    open,
+                ).build(),
+            )
             .setAutoCancel(true)
             .build()
         manager.notify(id, notification)

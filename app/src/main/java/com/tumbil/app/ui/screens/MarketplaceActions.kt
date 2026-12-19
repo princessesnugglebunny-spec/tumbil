@@ -92,7 +92,7 @@ internal fun importListing(
         )
         if (container.llm.isConfigured()) {
             scope.launch {
-                val reply = container.llm.complete(
+                val reply = container.llm.extract(
                     "You extract structured listings from Facebook Marketplace pages.",
                     StockDraftRules.prompt(text),
                 ).getOrNull()

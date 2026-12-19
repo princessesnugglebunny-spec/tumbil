@@ -22,13 +22,29 @@ class AgentSettings(context: Context) {
         val label: String,
         val defaultBaseUrl: String,
         val defaultModel: String,
+        val models: List<String> = emptyList(),
     ) {
-        OPENAI("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"),
-        GROQ("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
-        OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", "meta-llama/llama-3.1-8b-instruct"),
-        OLLAMA("Ollama (local)", "http://127.0.0.1:11434/v1", "llama3.1"),
-        ANTHROPIC("Anthropic", "https://api.anthropic.com/v1", "claude-3-5-sonnet-latest"),
-        GEMINI("Google Gemini", "https://generativelanguage.googleapis.com/v1beta", "gemini-1.5-flash"),
+        OPENAI("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini", listOf("gpt-4o-mini", "gpt-4o")),
+        GROQ("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", listOf("llama-3.3-70b-versatile")),
+        OPENROUTER(
+            "OpenRouter",
+            "https://openrouter.ai/api/v1",
+            "meta-llama/llama-3.1-8b-instruct",
+            listOf("meta-llama/llama-3.1-8b-instruct"),
+        ),
+        OLLAMA("Ollama (local)", "http://127.0.0.1:11434/v1", "llama3.1", listOf("llama3.1")),
+        ANTHROPIC(
+            "Anthropic",
+            "https://api.anthropic.com/v1",
+            "claude-3-5-sonnet-latest",
+            listOf("claude-3-5-sonnet-latest", "claude-3-5-haiku-latest"),
+        ),
+        GEMINI(
+            "Google Gemini",
+            "https://generativelanguage.googleapis.com/v1beta",
+            "gemini-1.5-flash",
+            listOf("gemini-1.5-flash", "gemini-1.5-pro"),
+        ),
         CUSTOM("Custom (OpenAI-compatible)", "", ""),
     }
 
@@ -54,6 +70,14 @@ class AgentSettings(context: Context) {
 
     /** Returns the stored API key (empty when unset). */
     fun apiKey(): String = prefs.getString(KEY_API_KEY, "").orEmpty()
+
+    /** Returns the optional cheaper model for extraction, or empty. */
+    fun taskModel(): String = prefs.getString(KEY_TASK_MODEL, "").orEmpty()
+
+    /** Saves the extraction model (empty clears it). */
+    fun saveTaskModel(model: String) {
+        prefs.edit().putString(KEY_TASK_MODEL, model.trim()).apply()
+    }
 
     /** Returns the configured model or the provider default. */
     fun model(): String =
@@ -134,6 +158,7 @@ class AgentSettings(context: Context) {
         const val KEY_BASE_URL = "base_url"
         const val KEY_API_KEY = "api_key"
         const val KEY_MODEL = "model"
+        const val KEY_TASK_MODEL = "task_model"
         const val KEY_MCP_URL = "mcp_url"
         const val KEY_MCP_SERVERS = "mcp_servers"
         const val KEY_MCP_TOKEN = "mcp_token"

@@ -174,15 +174,27 @@ class LlmClient(private val settings: AgentSettings) {
     fun modelLabel(): String = settings.model()
 
     /** Runs one completion with the configured provider. */
-    suspend fun complete(system: String, user: String): Result<String> = provider().complete(system, user)
+    suspend fun complete(system: String, user: String, modelOverride: String? = null): Result<String> =
+        provider(modelOverride).complete(system, user)
 
-    /** Builds the provider for the current settings. */
-    private fun provider(): LlmProvider = when (settings.provider()) {
-        AgentSettings.Provider.ANTHROPIC ->
-            AnthropicProvider(settings.baseUrl(), settings.apiKey(), settings.model())
-        AgentSettings.Provider.GEMINI ->
-            GeminiProvider(settings.baseUrl(), settings.apiKey(), settings.model())
-        else ->
-            OpenAiCompatibleProvider(settings.baseUrl(), settings.apiKey(), settings.model())
+    /**
+     * Runs an extraction with the cheaper task model when one is configured.
+     *
+     * Falls back to the main model.
+     */
+    suspend fun extract(system: String, user: String): Result<String> =
+        complete(system, user, settings.taskModel().takeIf { it.isNotBlank() })
+
+    /** Builds the provider for the current settings, optionally another model. */
+    private fun provider(modelOverride: String? = null): LlmProvider {
+        val model = modelOverride?.takeIf { it.isNotBlank() } ?: settings.model()
+        return when (settings.provider()) {
+            AgentSettings.Provider.ANTHROPIC ->
+                AnthropicProvider(settings.baseUrl(), settings.apiKey(), model)
+            AgentSettings.Provider.GEMINI ->
+                GeminiProvider(settings.baseUrl(), settings.apiKey(), model)
+            else ->
+                OpenAiCompatibleProvider(settings.baseUrl(), settings.apiKey(), model)
+        }
     }
 }

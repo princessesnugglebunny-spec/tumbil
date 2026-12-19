@@ -90,7 +90,7 @@ fun OnboardingSetup(container: AppContainer) {
         }
         reading = true
         scope.launch {
-            val reply = container.llm.complete(
+            val reply = container.llm.extract(
                 "You extract setup fields for a whiteware reseller.",
                 SetupRules.prompt(text),
             ).getOrNull()

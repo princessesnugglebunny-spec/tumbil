@@ -84,6 +84,7 @@ fun SettingsScreen(container: AppContainer) {
     var baseUrl by rememberSaveable { mutableStateOf(container.agentSettings.baseUrl()) }
     var apiKey by rememberSaveable { mutableStateOf(container.agentSettings.apiKey()) }
     var model by rememberSaveable { mutableStateOf(container.agentSettings.model()) }
+    var taskModel by rememberSaveable { mutableStateOf(container.agentSettings.taskModel()) }
     var center by rememberSaveable { mutableStateOf(data.centerCity?.let { "${it.name}, ${it.state}" } ?: "") }
     var staffMinutes by rememberSaveable { mutableStateOf(data.slaPolicy.staffResponseMinutes.toString()) }
     var customerMinutes by rememberSaveable { mutableStateOf(data.slaPolicy.customerSilenceMinutes.toString()) }
@@ -139,7 +140,20 @@ fun SettingsScreen(container: AppContainer) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    provider.models.forEach { option ->
+                        AssistChip(onClick = { model = option }, label = { Text(option) })
+                    }
+                }
+                OutlinedTextField(
+                    value = taskModel,
+                    onValueChange = { taskModel = it },
+                    label = { Text("Extraction model (optional, cheaper)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Button(onClick = {
+                    container.agentSettings.saveTaskModel(taskModel)
                     container.agentSettings.save(provider, baseUrl.trim(), apiKey.trim(), model.trim())
                     scope.launch { snackbar.showSnackbar("Provider saved") }
                 }) { Text("Save provider") }

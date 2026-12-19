@@ -72,6 +72,7 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 channelName = "Tumbil automations",
                 title = effect.title,
                 text = effect.body,
+                deepLink = effect.dealId?.let { "tumbil://deal/$it" },
             )
         }
     }

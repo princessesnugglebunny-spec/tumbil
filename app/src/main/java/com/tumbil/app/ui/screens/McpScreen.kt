@@ -1,19 +1,16 @@
 package com.tumbil.app.ui.screens
 
-import com.tumbil.app.ui.components.LedgerBody
-
-import androidx.compose.foundation.layout.PaddingValues
-
-import com.tumbil.app.ui.theme.tumbilColors
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,12 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.tumbil.app.AppContainer
 import com.tumbil.app.mcp.McpClient
+import com.tumbil.app.mcp.McpServer
 import com.tumbil.app.ui.components.BusyButton
 import com.tumbil.app.ui.components.EmptyState
+import com.tumbil.app.ui.components.LedgerBody
 import com.tumbil.app.ui.components.SectionTitle
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.app.ui.theme.tumbilColors
 import com.tumbil.core.mcp.McpTool
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -42,14 +42,17 @@ import kotlinx.serialization.json.jsonObject
 /**
  * MCP tools screen.
  *
- * Connects to a Streamable HTTP MCP server, lists its tools and runs one with
- * JSON arguments. stdio servers need a desktop bridge, so they are out of
- * scope here.
+ * Manages a list of Streamable HTTP MCP servers (each can be switched off),
+ * lists a server's tools and runs one with JSON arguments. stdio servers need
+ * a desktop bridge, so they are out of scope here.
  */
 @Composable
 fun McpScreen(container: AppContainer) {
-    var endpoint by rememberSaveable { mutableStateOf(container.agentSettings.mcpEndpoint()) }
-    var token by rememberSaveable { mutableStateOf(container.agentSettings.mcpToken()) }
+    var servers by remember { mutableStateOf(container.agentSettings.mcpServers()) }
+    var newName by rememberSaveable { mutableStateOf("") }
+    var newUrl by rememberSaveable { mutableStateOf("") }
+    var newToken by rememberSaveable { mutableStateOf("") }
+    var connected by remember { mutableStateOf<McpServer?>(null) }
     var server by remember { mutableStateOf<String?>(null) }
     var tools by remember { mutableStateOf<List<McpTool>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -59,20 +62,15 @@ fun McpScreen(container: AppContainer) {
     var result by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    fun connect() {
-        val url = endpoint.trim()
-        if (url.isBlank()) {
-            status = "Add a server URL first"
-            return
-        }
-        container.agentSettings.saveMcp(url, token.trim())
+    fun connect(target: McpServer) {
         running = true
         status = "Connecting\u2026"
         scope.launch {
-            val created = McpClient(url, token.trim())
+            val created = McpClient(target.url, target.token)
             created.initialize()
                 .onSuccess { name ->
                     server = name
+                    connected = target
                     client = created
                 }
                 .onFailure { error ->
@@ -96,43 +94,99 @@ fun McpScreen(container: AppContainer) {
     ) {
         TumbilCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Server", style = MaterialTheme.typography.titleMedium)
+                Text("Servers", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.weight(1f))
                 Stamp("mcp", rotate = 4f)
             }
+            if (servers.isEmpty()) {
+                Text(
+                    "No servers yet. Add one below.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            servers.forEach { item ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            item.url,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = item.enabled,
+                        onCheckedChange = { servers = container.agentSettings.setMcpEnabled(item.id, it) },
+                    )
+                    TextButton(enabled = !running, onClick = { connect(item) }) { Text("Tools") }
+                    TextButton(onClick = {
+                        servers = container.agentSettings.deleteMcpServer(item.id)
+                        if (connected?.id == item.id) {
+                            connected = null
+                            client = null
+                            tools = emptyList()
+                            server = null
+                            status = null
+                        }
+                    }) { Text("Delete") }
+                }
+            }
             OutlinedTextField(
-                value = endpoint,
-                onValueChange = { endpoint = it },
+                value = newName,
+                onValueChange = { newName = it },
+                label = { Text("Name (optional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = newUrl,
+                onValueChange = { newUrl = it },
                 label = { Text("Server URL (Streamable HTTP)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
-                value = token,
-                onValueChange = { token = it },
+                value = newToken,
+                onValueChange = { newToken = it },
                 label = { Text("Bearer token (optional)") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
             )
-            BusyButton(
-                text = if (running) "Connecting\u2026" else "Connect",
-                busy = running,
-                onClick = { connect() },
-            )
-            server?.let {
-                Text(
-                    "Connected to $it",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.tumbilColors().success,
-                )
-            }
-            status?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Button(
+                enabled = newUrl.isNotBlank() && !running,
+                onClick = {
+                    servers = container.agentSettings.addMcpServer(newName, newUrl, newToken)
+                    newName = ""
+                    newUrl = ""
+                    newToken = ""
+                },
+            ) { Text("Add server") }
+        }
+
+        if (connected != null) {
+            TumbilCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(server ?: "Connected", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    BusyButton(
+                        text = "Reconnect",
+                        busy = running,
+                        onClick = { connected?.let { connect(it) } },
+                    )
+                }
+                status?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (tools.isEmpty()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.tumbilColors().success
+                        },
+                    )
+                }
             }
         }
 
@@ -154,7 +208,7 @@ fun McpScreen(container: AppContainer) {
             }
         }
 
-        if (server != null && tools.isEmpty()) {
+        if (connected != null && tools.isEmpty() && !running) {
             EmptyState(
                 title = "No tools",
                 body = "This server exposes no tools yet.",
@@ -205,7 +259,12 @@ fun McpScreen(container: AppContainer) {
                         selected = null
                         return@TextButton
                     }
-                    val active = client ?: McpClient(endpoint.trim(), token.trim())
+                    val active = client ?: connected?.let { McpClient(it.url, it.token) }
+                    if (active == null) {
+                        result = "Connect to a server first"
+                        selected = null
+                        return@TextButton
+                    }
                     scope.launch {
                         val outcome = active.callTool(tool.name, parsed)
                         result = outcome.fold(

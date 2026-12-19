@@ -106,18 +106,25 @@ fun CopilotSheet(
     var hint by remember { mutableStateOf<String?>(null) }
     var resume by remember { mutableStateOf<Resume?>(null) }
     var plan by remember { mutableStateOf<List<PlanStep>>(emptyList()) }
-    var mcpClient by remember { mutableStateOf<McpClient?>(null) }
+    var mcpClients by remember { mutableStateOf<Map<String, McpClient>>(emptyMap()) }
     var mcpTools by remember { mutableStateOf<List<McpTool>>(emptyList()) }
     var mcpPrompt by remember { mutableStateOf<McpPrompt?>(null) }
     LaunchedEffect(Unit) {
-        val endpoint = container.agentSettings.mcpEndpoint()
-        if (endpoint.isNotBlank()) {
-            val client = McpClient(endpoint, container.agentSettings.mcpToken())
-            client.initialize().onSuccess {
-                mcpClient = client
-                mcpTools = client.listTools().getOrDefault(emptyList())
+        val clients = mutableMapOf<String, McpClient>()
+        val tools = mutableListOf<McpTool>()
+        container.agentSettings.mcpServers()
+            .filter { it.enabled && it.url.isNotBlank() }
+            .forEach { server ->
+                val client = McpClient(server.url, server.token)
+                if (client.initialize().isSuccess) {
+                    client.listTools().getOrDefault(emptyList()).forEach { tool ->
+                        tools += tool
+                        clients[tool.name] = client
+                    }
+                }
             }
-        }
+        mcpClients = clients
+        mcpTools = tools
     }
     var speakReplies by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -206,8 +213,8 @@ fun CopilotSheet(
                                     lines = lines + ChatLine("Skipped ${turn.call.name}.", false)
                                     break
                                 }
-                                val client = mcpClient
                                 val toolName = turn.call.name.removePrefix(ToolRouter.MCP_PREFIX)
+                                val client = mcpClients[toolName]
                                 val arguments = JsonObject(
                                     turn.call.arguments.mapValues { JsonPrimitive(it.value) },
                                 )

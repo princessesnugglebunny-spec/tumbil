@@ -1,5 +1,7 @@
 package com.tumbil.app.agent
 
+import com.tumbil.app.mcp.McpServer
+
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -56,15 +58,61 @@ class AgentSettings(context: Context) {
     /** Returns true when a key and model are present. */
     fun isConfigured(): Boolean = apiKey().isNotBlank() && model().isNotBlank()
 
-    /** Returns the MCP server endpoint, or empty. */
-    fun mcpEndpoint(): String = prefs.getString(KEY_MCP_URL, "").orEmpty()
+    private val mcpJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
-    /** Returns the MCP bearer token, or empty. */
-    fun mcpToken(): String = prefs.getString(KEY_MCP_TOKEN, "").orEmpty()
+    /** Configured MCP servers, migrating the old single endpoint once. */
+    fun mcpServers(): List<McpServer> {
+        val raw = prefs.getString(KEY_MCP_SERVERS, null)
+        if (raw != null) {
+            return runCatching { mcpJson.decodeFromString<List<McpServer>>(raw) }.getOrDefault(emptyList())
+        }
+        val legacy = prefs.getString(KEY_MCP_URL, "").orEmpty()
+        if (legacy.isBlank()) return emptyList()
+        val migrated = listOf(
+            McpServer(
+                id = "mcp-legacy",
+                name = "MCP",
+                url = legacy,
+                token = prefs.getString(KEY_MCP_TOKEN, "").orEmpty(),
+            ),
+        )
+        saveMcpServers(migrated)
+        return migrated
+    }
 
-    /** Saves the MCP connection. */
-    fun saveMcp(endpoint: String, token: String) {
-        prefs.edit().putString(KEY_MCP_URL, endpoint).putString(KEY_MCP_TOKEN, token).apply()
+    /** Persists the server list. */
+    fun saveMcpServers(servers: List<McpServer>) {
+        prefs.edit().putString(KEY_MCP_SERVERS, mcpJson.encodeToString(servers)).apply()
+    }
+
+    /** Adds a server and returns the new list. */
+    fun addMcpServer(name: String, url: String, token: String): List<McpServer> {
+        val server = McpServer(
+            id = "mcp-${System.currentTimeMillis()}",
+            name = name.trim().ifBlank { "MCP server" },
+            url = url.trim(),
+            token = token.trim(),
+        )
+        val servers = mcpServers() + server
+        saveMcpServers(servers)
+        return servers
+    }
+
+    /** Enables or disables one server. */
+    fun setMcpEnabled(id: String, enabled: Boolean): List<McpServer> {
+        val servers = mcpServers().map { if (it.id == id) it.copy(enabled = enabled) else it }
+        saveMcpServers(servers)
+        return servers
+    }
+
+    /** Removes one server. */
+    fun deleteMcpServer(id: String): List<McpServer> {
+        val servers = mcpServers().filterNot { it.id == id }
+        saveMcpServers(servers)
+        return servers
     }
 
     /** Persists a provider configuration. */
@@ -83,6 +131,7 @@ class AgentSettings(context: Context) {
         const val KEY_API_KEY = "api_key"
         const val KEY_MODEL = "model"
         const val KEY_MCP_URL = "mcp_url"
+        const val KEY_MCP_SERVERS = "mcp_servers"
         const val KEY_MCP_TOKEN = "mcp_token"
     }
 }

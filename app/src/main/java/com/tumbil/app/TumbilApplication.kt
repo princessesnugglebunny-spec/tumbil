@@ -1,6 +1,7 @@
 package com.tumbil.app
 
 import android.app.Application
+import com.tumbil.app.crash.CrashLog
 import com.tumbil.app.notify.AutoBackupScheduler
 import com.tumbil.app.notify.AutomationScheduler
 import com.tumbil.app.notify.ReminderScheduler
@@ -14,6 +15,7 @@ class TumbilApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog(this).install()
         ReminderScheduler.schedule(this)
         AutomationScheduler.schedule(this)
         WeeklyDigestScheduler.schedule(this)

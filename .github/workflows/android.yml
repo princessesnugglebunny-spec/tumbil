@@ -68,7 +68,8 @@ jobs:
         with:
           tag_name: latest
           name: Latest build · ${{ github.run_number }}
-          body: Debug and release APKs from main build ${{ github.run_number }}.
+          body: |
+            Build ${{ github.run_number }} - ${{ github.event.head_commit.message }}
           prerelease: true
           files: |
             app/build/outputs/apk/github/debug/app-github-debug.apk

@@ -87,8 +87,8 @@ class Subscription(private val context: Context) {
                         ),
                     )
                     .build()
-                client.queryProductDetailsAsync(query) { queryResult: BillingResult, details ->
-                    val product = details.productDetailsList?.firstOrNull()
+                client.queryProductDetailsAsync(query) { queryResult: BillingResult, productDetails ->
+                    val product = productDetails.firstOrNull()
                     if (queryResult.responseCode != BillingClient.BillingResponseCode.OK || product == null) {
                         report("This subscription is not set up yet")
                         return@queryProductDetailsAsync

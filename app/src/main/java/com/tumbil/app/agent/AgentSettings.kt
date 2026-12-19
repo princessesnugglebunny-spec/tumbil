@@ -1,5 +1,9 @@
 package com.tumbil.app.agent
 
+import kotlinx.serialization.json.Json
+
+import kotlinx.serialization.encodeToString
+
 import com.tumbil.app.mcp.McpServer
 
 import android.content.Context

@@ -72,7 +72,7 @@ class VoiceManager(private val context: Context) {
             )
         }.onFailure { error ->
             release(recognizer)
-            onError("Voice is not available: ${error.message}")
+            onError("Voice is not available: " + error.message)
         }
     }
 
@@ -103,8 +103,8 @@ class VoiceManager(private val context: Context) {
     }
 
     /** Destroys a finished recogniser after its callbacks return. */
-    private fun release(finished: SpeechRecognizer) {
+    private fun release(finished: SpeechRecognizer?) {
         if (recognizer === finished) recognizer = null
-        main.post { runCatching { finished.destroy() } }
+        main.post { finished?.let { runCatching { it.destroy() } } }
     }
 }

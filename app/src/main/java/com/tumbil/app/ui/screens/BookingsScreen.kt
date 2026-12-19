@@ -10,6 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import kotlin.time.Duration.Companion.days
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +47,20 @@ fun BookingsScreen(container: AppContainer) {
         .mapNotNull { delivery -> delivery.scheduledAt?.let { at -> at to delivery } }
         .sortedBy { it.first }
         .groupBy { (at, _) -> at.toString().take(10) }
+    var showNew by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "${bookings.size} upcoming",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { showNew = true }) { Text("New follow-up") }
+        }
         if (bookings.isEmpty()) {
             EmptyState(
                 title = "Nothing booked",
@@ -110,6 +130,30 @@ fun BookingsScreen(container: AppContainer) {
                     }
                 }
             }
+        }
+        if (showNew) {
+            var title by rememberSaveable { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { showNew = false },
+                title = { Text("New follow-up") },
+                text = {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("Task") },
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    TextButton(enabled = title.isNotBlank(), onClick = {
+                        container.deals.addFollowUp(title.trim(), container.clock.now() + 1.days)
+                        showNew = false
+                    }) { Text("Add") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNew = false }) { Text("Cancel") }
+                },
+            )
         }
     }
 }

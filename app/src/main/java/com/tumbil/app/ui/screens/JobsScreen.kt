@@ -48,6 +48,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.AddStockDialog
@@ -78,6 +82,7 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val rows = remember(data, query) {
@@ -105,6 +110,35 @@ fun JobsScreen(container: AppContainer, onOpenJob: (String) -> Unit) {
             ) {
                 FilterChip(selected = !board && !selecting, onClick = { board = false; selecting = false }, label = { Text("List") })
                 FilterChip(selected = board && !selecting, onClick = { board = true; selecting = false }, label = { Text("Board") })
+                TextButton(onClick = {
+                    val rows = buildList {
+                        add("id,name,category,status,purchase,price,location,serial")
+                        data.stock.forEach {
+                            add(
+                                listOf(
+                                    it.id,
+                                    it.name.csv(),
+                                    it.category.label,
+                                    it.status.label,
+                                    it.purchaseCost.plain(),
+                                    it.salePrice?.plain().orEmpty(),
+                                    it.location.csv(),
+                                    it.serial.csv(),
+                                ).joinToString(","),
+                            )
+                        }
+                    }
+                    val directory = File(context.cacheDir, "shared").apply { mkdirs() }
+                    val file = File(directory, "stock.csv")
+                    file.writeText(rows.joinToString("\n"))
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/csv"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Export stock"))
+                }) { Text("CSV") }
                 FilterChip(
                     selected = selecting,
                     onClick = {
@@ -341,3 +375,7 @@ private fun JobsBoard(
         }
     }
 }
+
+/** Quotes a CSV field when it needs it. */
+private fun String.csv(): String =
+    if (contains(',') || contains('"')) "\"" + replace("\"", "\"\"") + "\"" else this

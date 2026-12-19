@@ -2,6 +2,7 @@ package com.tumbil.core.service
 
 import com.tumbil.core.TestWorld
 import com.tumbil.core.model.DeliveryMethod
+import com.tumbil.core.model.InvoiceLine
 import com.tumbil.core.model.InvoiceStatus
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.MoneyRules
@@ -114,5 +115,23 @@ class InboxInvoiceTest {
         val issued = world.invoices.createForDeal(soldDealId())
         world.invoices.issue(issued.id)
         assertThrows(IllegalArgumentException::class.java) { world.invoices.deleteDraft(issued.id) }
+    }
+
+    @Test
+    fun `draft invoice lines can be edited`() {
+        val invoice = world.invoices.createForDeal(soldDealId())
+        val edited = world.invoices.replaceLines(
+            invoice.id,
+            listOf(InvoiceLine("Fridge", 1, Money.of(500)), InvoiceLine("Delivery", 1, Money.of(20))),
+        )
+        assertEquals(Money.of(520), edited.totalIncGst())
+        assertEquals(Money.of(520), world.invoices.find(invoice.id)!!.totalIncGst())
+        world.invoices.issue(invoice.id)
+        assertThrows(IllegalArgumentException::class.java) {
+            world.invoices.replaceLines(invoice.id, listOf(InvoiceLine("x", 1, Money.of(1))))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            world.invoices.replaceLines(invoice.id, emptyList())
+        }
     }
 }

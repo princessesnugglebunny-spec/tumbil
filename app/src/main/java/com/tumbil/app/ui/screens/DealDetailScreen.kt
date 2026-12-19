@@ -412,6 +412,13 @@ fun DealDetailScreen(
             onSell = { amount ->
                 runCatching { container.saleChain.close(deal.id, amount) }
                     .onSuccess { closed ->
+                        closed.deal.stockItemId?.let { stockId ->
+                            container.repositories.data.value.stock
+                                .firstOrNull { it.id == stockId }
+                                ?.let { sold ->
+                                    container.memoryGraph.remember(closed.deal.buyerName, "bought", sold.name)
+                                }
+                        }
                         showSale = false
                         scope.launch {
                             snackbar.showSnackbar(
@@ -456,6 +463,7 @@ fun DealDetailScreen(
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
                     container.handover.captureTradeIn(deal.id, name.trim(), category)
+                    container.memoryGraph.remember(deal.buyerName, "traded in", name.trim())
                     showTradeIn = false
                 }) { Text("Take in") }
             },

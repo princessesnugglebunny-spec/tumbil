@@ -87,6 +87,20 @@ class InvoiceService(
         return MoneyRules.basSummary(filtered)
     }
 
+    /**
+     * Replaces the lines of a draft invoice.
+     *
+     * Issued invoices are records and refuse edits.
+     */
+    fun replaceLines(invoiceId: String, lines: List<InvoiceLine>): Invoice {
+        require(lines.isNotEmpty()) { "An invoice needs at least one line" }
+        val invoice = requireInvoice(invoiceId)
+        require(invoice.status == InvoiceStatus.DRAFT) { "Only drafts can be edited" }
+        val updated = invoice.copy(lines = lines)
+        billing.saveInvoice(updated)
+        return updated
+    }
+
     /** Deletes a draft invoice; issued invoices are records and cannot be deleted. */
     fun deleteDraft(invoiceId: String) {
         val invoice = requireInvoice(invoiceId)

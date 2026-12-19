@@ -167,6 +167,7 @@ fun InvoiceDetailScreen(
     val stockName = data.stock.firstOrNull { it.id == invoice.stockId }?.name ?: "Stock item"
     var abn by rememberSaveable { mutableStateOf(invoice.abn) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
+    var showLines by rememberSaveable { mutableStateOf(false) }
     val split = MoneyRules.gstSplit(invoice.totalIncGst())
 
     LedgerBody(
@@ -240,7 +241,20 @@ fun InvoiceDetailScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = { showDelete = true }) { Text("Delete draft") }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                TextButton(onClick = { showLines = true }) { Text("Edit lines") }
+                TextButton(onClick = { showDelete = true }) { Text("Delete draft") }
+            }
+            if (showLines) {
+                InvoiceLinesDialog(
+                    invoice = invoice,
+                    onDismiss = { showLines = false },
+                    onSave = { lines ->
+                        container.invoices.replaceLines(invoice.id, lines)
+                        showLines = false
+                    },
+                )
+            }
             if (showDelete) {
                 AlertDialog(
                     onDismissRequest = { showDelete = false },

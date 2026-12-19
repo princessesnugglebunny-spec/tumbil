@@ -341,6 +341,21 @@ fun SettingsScreen(container: AppContainer) {
 
             SectionLabel("Security")
             TumbilCard {
+                val blockShots by container.deviceSettings.blockScreenshots.collectAsState()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Block screenshots")
+                        Text(
+                            "Hides the app in screenshots and the recents thumbnail.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = blockShots,
+                        onCheckedChange = { container.deviceSettings.saveBlockScreenshots(it) },
+                    )
+                }
                 val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
                 val lockAvailable = canUseAppLock(context)
                 Row(verticalAlignment = Alignment.CenterVertically) {

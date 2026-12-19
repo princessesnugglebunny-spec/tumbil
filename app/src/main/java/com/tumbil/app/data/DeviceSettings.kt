@@ -68,6 +68,17 @@ class DeviceSettings(context: Context) {
         }.apply()
     }
 
+    private val blockShots = MutableStateFlow(prefs.getBoolean(KEY_BLOCK_SHOTS, false))
+
+    /** Whether screenshots and the recents thumbnail are blocked. */
+    val blockScreenshots: StateFlow<Boolean> = blockShots
+
+    /** Enables or disables screenshot blocking. */
+    fun saveBlockScreenshots(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BLOCK_SHOTS, enabled).apply()
+        blockShots.value = enabled
+    }
+
     /** Whether a daily automatic backup is on. */
     val autoBackupEnabled: StateFlow<Boolean> = autoBackup
 
@@ -145,6 +156,7 @@ class DeviceSettings(context: Context) {
         const val KEY_LIVE_BACKGROUND = "live_background"
         const val KEY_AUTO_BACKUP = "auto_backup"
         const val KEY_PRO_UNTIL = "pro_until"
+        const val KEY_BLOCK_SHOTS = "block_screenshots"
         const val KEY_DISMISSED_SKILLS = "dismissed_skills"
         const val KEY_LAST_BACKUP = "last_backup"
         const val KEY_WEATHER = "weather"

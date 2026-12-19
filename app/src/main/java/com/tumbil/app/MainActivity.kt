@@ -2,9 +2,11 @@ package com.tumbil.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentActivity
@@ -30,6 +32,14 @@ class MainActivity : FragmentActivity() {
         handleDeepLink(intent)
         setContent {
             val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
+            val blockShots by container.deviceSettings.blockScreenshots.collectAsState()
+            LaunchedEffect(blockShots) {
+                if (blockShots) {
+                    window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
             val relockKey by container.deviceSettings.relockKey.collectAsState()
             val onboardingSeen by container.deviceSettings.onboardingSeen.collectAsState()
             TumbilTheme {

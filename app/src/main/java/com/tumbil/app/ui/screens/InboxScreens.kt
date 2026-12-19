@@ -69,6 +69,9 @@ import androidx.compose.ui.text.AnnotatedString
 import com.tumbil.core.rules.ChatFacts
 import com.tumbil.core.rules.ReplyDraft
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.DealStage
+import com.tumbil.core.rules.BuyerReliabilityRules
+import com.tumbil.core.rules.BuyerRisk
 import com.tumbil.core.agent.AgentSnapshot
 import com.tumbil.core.model.ConversationStatus
 import com.tumbil.core.model.Message
@@ -279,6 +282,36 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onDelete
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
+        val customer = data.customers.firstOrNull { it.name.equals(conversation.customerName, true) }
+        val reliability = BuyerReliabilityRules.assess(
+            completedDeals = data.deals.count {
+                it.buyerName.equals(conversation.customerName, true) && it.stage == DealStage.SOLD
+            },
+            noShows = customer?.noShowCount ?: 0,
+            messages = messages.count { it.direction == MessageDirection.INBOUND },
+            replies = messages.count { it.direction == MessageDirection.OUTBOUND },
+        )
+        Row(
+            Modifier.padding(horizontal = Space.lg, vertical = Space.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatusPill(
+                reliability.risk.name.lowercase(),
+                when (reliability.risk) {
+                    BuyerRisk.TRUSTED -> MaterialTheme.tumbilColors().success
+                    BuyerRisk.OK -> MaterialTheme.tumbilColors().info
+                    BuyerRisk.CAUTION -> MaterialTheme.tumbilColors().warning
+                    BuyerRisk.RISK -> MaterialTheme.tumbilColors().danger
+                },
+            )
+            Spacer(Modifier.padding(horizontal = Space.xs))
+            Text(
+                "${reliability.score} \u00b7 ${reliability.reasons.joinToString(", ")}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
         when {
             sla.needsStaffReply -> StatusBanner("Buyer is waiting \u2014 reply now", MaterialTheme.tumbilColors().warning)
             sla.needsCustomerNudge -> StatusBanner("Buyer has gone quiet \u2014 nudge due", MaterialTheme.tumbilColors().info)

@@ -25,10 +25,10 @@ jobs:
         run: ./gradlew :core:test --no-daemon
 
       - name: App unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        run: ./gradlew :app:testGithubDebugUnitTest --no-daemon
 
       - name: Android Lint
-        run: ./gradlew :app:lintDebug --no-daemon || (cat app/build/reports/lint-results-debug.txt; exit 1)
+        run: ./gradlew :app:lintGithubDebug --no-daemon || (cat app/build/reports/lint-results-githubDebug.txt; exit 1)
 
       - name: Detekt
         run: ./gradlew :core:detekt :app:detekt --no-daemon
@@ -38,27 +38,28 @@ jobs:
           TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}
           TUMBIL_KEYSTORE_PASSWORD: ${{ secrets.TUMBIL_KEYSTORE_PASSWORD }}
           TUMBIL_KEY_ALIAS: ${{ secrets.TUMBIL_KEY_ALIAS }}
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleGithubDebug --no-daemon
 
-      - name: Build release APK
+      - name: Build release APK and Play bundle
         env:
           TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}
           TUMBIL_KEYSTORE_PASSWORD: ${{ secrets.TUMBIL_KEYSTORE_PASSWORD }}
           TUMBIL_KEY_ALIAS: ${{ secrets.TUMBIL_KEY_ALIAS }}
-        run: ./gradlew :app:assembleRelease --no-daemon
+        run: ./gradlew :app:assembleGithubRelease :app:bundlePlayRelease --no-daemon
 
       - name: Signing certificate
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER=$(find "$SDK/build-tools" -name apksigner | sort | tail -1)
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep SHA-256
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/github/debug/app-github-debug.apk | grep SHA-256
 
       - uses: actions/upload-artifact@v4
         with:
           name: tumbil-apks
           path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/github/debug/*.apk
+            app/build/outputs/apk/github/release/*.apk
+            app/build/outputs/bundle/playRelease/*.aab
           if-no-files-found: error
 
       - name: Publish rolling release
@@ -70,8 +71,8 @@ jobs:
           body: Debug and release APKs from main build ${{ github.run_number }}.
           prerelease: true
           files: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/github/debug/app-github-debug.apk
+            app/build/outputs/apk/github/release/app-github-release.apk
 
   ui-test:
     runs-on: ubuntu-latest
@@ -100,11 +101,11 @@ jobs:
           profile: pixel_5
           disable-animations: true
           script: |
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon
+            ./gradlew :app:connectedGithubDebugAndroidTest --no-daemon
             mkdir -p artifacts
             adb pull /sdcard/Android/data/com.tumbil.app/files/dashboard.png artifacts/dashboard.png || true
-            ./gradlew :app:assembleRelease --no-daemon
-            adb install -r app/build/outputs/apk/release/app-release.apk
+            ./gradlew :app:assembleGithubRelease --no-daemon
+            adb install -r app/build/outputs/apk/github/release/app-github-release.apk
             adb shell am start -W -n com.tumbil.app/.MainActivity
             sleep 8
             test -n "$(adb shell pidof com.tumbil.app)"

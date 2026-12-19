@@ -8,6 +8,7 @@ import com.tumbil.core.backup.PassphraseBackup
 
 import android.content.Context
 import com.tumbil.app.agent.AgentSettings
+import com.tumbil.app.billing.Subscription
 import com.tumbil.app.agent.SkillCatalog
 import com.tumbil.app.agent.LlmClient
 import com.tumbil.app.data.AndroidBackupKey
@@ -94,6 +95,9 @@ class AppContainer(context: Context) {
 
     /** Cached Open-Meteo weather for the live background (built on first use). */
     val weather: WeatherStore by lazy { WeatherStore(appContext, deviceSettings) }
+
+    /** Play subscription, when this build allows billing. */
+    val subscription: Subscription by lazy { Subscription(appContext) }
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

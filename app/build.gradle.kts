@@ -12,6 +12,20 @@ android {
     namespace = "com.tumbil.app"
     compileSdk = 35
 
+    flavorDimensions += "dist"
+    productFlavors {
+        create("github") {
+            dimension = "dist"
+            buildConfigField("String", "DISTRIBUTION", "\"github\"")
+            buildConfigField("boolean", "ENABLE_BILLING", "false")
+        }
+        create("play") {
+            dimension = "dist"
+            buildConfigField("String", "DISTRIBUTION", "\"play\"")
+            buildConfigField("boolean", "ENABLE_BILLING", "true")
+        }
+    }
+
     defaultConfig {
         applicationId = "com.tumbil.app"
         minSdk = 28
@@ -94,6 +108,7 @@ dependencies {
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.billing)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.datetime)

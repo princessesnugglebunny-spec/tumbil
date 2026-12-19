@@ -252,20 +252,22 @@ fun SettingsScreen(container: AppContainer) {
                         openNotificationSettings(context)
                     }
                 }) { Text("Notifications") }
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Button(onClick = {
-                        runCatching {
-                            ContextCompat.startForegroundService(
-                                context,
-                                Intent(context, OverlayService::class.java),
-                            )
-                        }.onFailure { error ->
-                            scope.launch { snackbar.showSnackbar(error.message ?: "Could not start the assistant") }
-                        }
-                    }) { Text("Start assistant") }
-                    OutlinedButton(onClick = {
-                        context.stopService(Intent(context, OverlayService::class.java))
-                    }) { Text("Stop") }
+                if (BuildConfig.DISTRIBUTION != "play") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        Button(onClick = {
+                            runCatching {
+                                ContextCompat.startForegroundService(
+                                    context,
+                                    Intent(context, OverlayService::class.java),
+                                )
+                            }.onFailure { error ->
+                                scope.launch { snackbar.showSnackbar(error.message ?: "Could not start the assistant") }
+                            }
+                        }) { Text("Start assistant") }
+                        OutlinedButton(onClick = {
+                            context.stopService(Intent(context, OverlayService::class.java))
+                        }) { Text("Stop") }
+                    }
                 }
             }
 
@@ -466,6 +468,31 @@ fun SettingsScreen(container: AppContainer) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+
+            if (BuildConfig.ENABLE_BILLING) {
+                SectionLabel("Subscription")
+                TumbilCard {
+                    Text("Tumbil Pro", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Monthly or yearly, managed by Google Play. Your data stays readable and exportable without it.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        Button(onClick = {
+                            val activity = context as? android.app.Activity
+                            if (activity == null) {
+                                scope.launch { snackbar.showSnackbar("Subscriptions need the app window") }
+                            } else {
+                                container.subscription.subscribe(activity) { message ->
+                                    scope.launch { snackbar.showSnackbar(message) }
+                                }
+                            }
+                        }) { Text("Subscribe") }
+                        OutlinedButton(onClick = { container.subscription.manage() }) { Text("Manage") }
+                    }
+                }
             }
 
             SectionLabel("About")

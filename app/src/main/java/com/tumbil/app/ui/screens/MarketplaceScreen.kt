@@ -488,9 +488,19 @@ fun MarketplaceScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    clipboard.setText(AnnotatedString(lines.joinToString("\n")))
-                }) { Text("Copy") }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    TextButton(onClick = {
+                        clipboard.setText(AnnotatedString(lines.joinToString("\n")))
+                    }) { Text("Copy") }
+                    TextButton(onClick = {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "Tumbil page log")
+                            putExtra(Intent.EXTRA_TEXT, lines.joinToString("\n"))
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Share page log"))
+                    }) { Text("Share") }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { PageLog.clear(); showLog = false }) { Text("Clear") }

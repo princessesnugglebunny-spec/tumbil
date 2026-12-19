@@ -31,6 +31,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         BackupRetentionRules.toDelete(directory.list()?.toList().orEmpty()).forEach { name ->
             File(directory, name).delete()
         }
+        container.mediaGc.clean(container.repositories.data.value)
         container.deviceSettings.saveLastBackup(container.clock.now())
         return Result.success()
     }

@@ -103,6 +103,13 @@ fun PartsScreen(container: AppContainer) {
                                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                if (part.isLowStock()) {
+                                    Text(
+                                        "Order ${(4 - part.stockQty).coerceAtLeast(1)} \u00b7 ${part.leadDays} day lead",
+                                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                                    )
+                                }
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(

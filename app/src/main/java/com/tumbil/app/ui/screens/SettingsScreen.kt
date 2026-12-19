@@ -436,6 +436,10 @@ fun SettingsScreen(container: AppContainer) {
                         },
                     )
                 }
+                TextButton(onClick = {
+                    val removed = container.mediaGc.clean(container.repositories.data.value)
+                    scope.launch { snackbar.showSnackbar("Removed $removed orphaned file${if (removed == 1) "" else "s"}") }
+                }) { Text("Clean media") }
                 container.deviceSettings.lastBackupAt()?.let {
                     Text(
                         "Last backup ${TumbilDates.short(it)}",

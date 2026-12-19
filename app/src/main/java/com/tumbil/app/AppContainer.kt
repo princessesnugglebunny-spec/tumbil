@@ -20,6 +20,7 @@ import com.tumbil.app.ui.AgentBarTitle
 import com.tumbil.app.ui.DeepLinkIntent
 import com.tumbil.app.ui.MarketplaceIntent
 import com.tumbil.app.ui.ResearchIntent
+import com.tumbil.app.media.MediaGc
 import com.tumbil.app.media.PhotoStore
 import com.tumbil.core.agent.AgentService
 import com.tumbil.core.agent.RuleProvider
@@ -102,6 +103,9 @@ class AppContainer(context: Context) {
 
     /** Play subscription, when this build allows billing. */
     val subscription: Subscription by lazy { Subscription(appContext, deviceSettings) }
+
+    /** Orphaned media cleanup. */
+    val mediaGc: MediaGc by lazy { MediaGc(appContext) }
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

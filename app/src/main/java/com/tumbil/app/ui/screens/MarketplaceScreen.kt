@@ -4,6 +4,7 @@ import com.tumbil.app.ui.components.ImportDraftDialog
 
 import com.tumbil.core.rules.ImportDraft
 import com.tumbil.core.rules.MarketplaceRules
+import com.tumbil.core.rules.SniperRules
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -118,6 +119,9 @@ fun MarketplaceScreen(
     var inboxFallbackTried by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<ImportDraft?>(null) }
     var chatsOpen by remember { mutableStateOf(false) }
+    var showSnipe by remember { mutableStateOf(false) }
+    var currentUrl by remember { mutableStateOf("") }
+    var signedIn by remember { mutableStateOf(false) }
     val workspace by container.repositories.data.collectAsState()
     var benchOpen by remember { mutableStateOf(false) }
     var pageLoading by remember { mutableStateOf(false) }
@@ -195,17 +199,14 @@ fun MarketplaceScreen(
                 androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             MarketplaceContextRail(
-                path = currentPath,
+                signedIn = signedIn,
+                onChats = { chatsOpen = true },
                 onHome = { webView?.loadUrl(MarketplacePolicy.HOME) },
                 onRefresh = { webView?.reload() },
+                onSnipe = { showSnipe = true },
                 onTools = { showTools = true },
-                onChats = { chatsOpen = true },
-                onImport = { importListing(webView, scripts, container, scope, snackbar) { pendingImport = it } },
-                onScan = { scanWithSniper(webView, scripts, container, scope, snackbar) },
-                onSync = { syncThreads(webView, scripts, container, scope, snackbar) },
-                onFillDraft = { showDrafts = true },
                 onCopilot = onCopilot,
-                onInbox = onOpenInbox,
+                onLogin = { webView?.loadUrl(MarketplacePolicy.LOGIN) },
                 onBench = { benchOpen = true },
             )
             val error = loadError
@@ -257,9 +258,16 @@ fun MarketplaceScreen(
                             policy = policy,
                             rootUntil = rootUntil,
                             scripts = scripts,
-                            onUrlChanged = { url -> currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath },
+                            onUrlChanged = { url ->
+                                currentUrl = url
+                                currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath
+                            },
                             onLoading = { loading -> pageLoading = loading },
                             onPageReady = { view, url ->
+                                currentUrl = url
+                                signedIn = CookieManager.getInstance()
+                                    .getCookie("https://www.facebook.com")
+                                    ?.contains("c_user=") == true
                                 currentPath = runCatching { URI(url).path }.getOrNull() ?: currentPath
                                 injectPageScripts(view, url, scripts, container, cleanups)
                                 view.evaluateJavascript(
@@ -395,6 +403,53 @@ fun MarketplaceScreen(
         )
     }
 
+    if (showSnipe) {
+        ModalBottomSheet(onDismissRequest = { showSnipe = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm)) {
+                Text("Snipe", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Marketplace actions for this page.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = {
+                    showSnipe = false
+                    scanWithSniper(webView, scripts, container, scope, snackbar)
+                }) { Text("Scan results") }
+                TextButton(onClick = {
+                    showSnipe = false
+                    importListing(webView, scripts, container, scope, snackbar) { pendingImport = it }
+                }) { Text("Import listing") }
+                TextButton(onClick = {
+                    showSnipe = false
+                    syncThreads(webView, scripts, container, scope, snackbar)
+                }) { Text("Sync chats") }
+                TextButton(onClick = {
+                    showSnipe = false
+                    showDrafts = true
+                }) { Text("Fill from draft") }
+                TextButton(onClick = {
+                    showSnipe = false
+                    val seed = SniperRules.searchFromUrl(currentUrl)
+                    if (seed == null) {
+                        scope.launch { snackbar.showSnackbar("Open a Marketplace search or category first") }
+                    } else {
+                        container.sniper.addSearch(seed.name, seed.query, category = seed.category)
+                        scope.launch { snackbar.showSnackbar("Saved \"${seed.name}\"") }
+                    }
+                }) { Text("Save this search") }
+                TextButton(onClick = {
+                    showSnipe = false
+                    cleanups = !cleanups
+                    webView?.reload()
+                }) {
+                    Text(if (cleanups) "Turn page clean-up off" else "Turn page clean-up on (experimental)")
+                }
+                Spacer(Modifier.height(Space.lg))
+            }
+        }
+    }
+
     if (chatsOpen) {
         ModalBottomSheet(onDismissRequest = { chatsOpen = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm)) {
@@ -523,11 +578,6 @@ fun MarketplaceScreen(
                 }) { Text(if (desktop) "Switch to mobile site" else "Switch to desktop site") }
                 TextButton(onClick = {
                     showTools = false
-                    cleanups = !cleanups
-                    webView?.reload()
-                }) { Text(if (cleanups) "Turn page clean-up off" else "Turn page clean-up on (experimental)") }
-                TextButton(onClick = {
-                    showTools = false
                     webView?.let { view ->
                         if (pageLoading) selfTestPending = true else captureSelfTest(view)
                     }
@@ -590,17 +640,14 @@ private const val VIEWER_CHECK_JS =
 /** Context actions for whatever Marketplace page is open. */
 @Composable
 private fun MarketplaceContextRail(
-    path: String,
+    signedIn: Boolean,
+    onChats: () -> Unit,
     onHome: () -> Unit,
     onRefresh: () -> Unit,
+    onSnipe: () -> Unit,
     onTools: () -> Unit,
-    onChats: () -> Unit,
-    onImport: () -> Unit,
-    onScan: () -> Unit,
-    onSync: () -> Unit,
-    onFillDraft: () -> Unit,
     onCopilot: () -> Unit,
-    onInbox: () -> Unit,
+    onLogin: () -> Unit,
     onBench: () -> Unit,
 ) {
     Row(
@@ -613,25 +660,11 @@ private fun MarketplaceContextRail(
         AssistChip(onClick = onChats, label = { Text("Chats") })
         AssistChip(onClick = onHome, label = { Text("Home") })
         AssistChip(onClick = onRefresh, label = { Text("Refresh") })
+        AssistChip(onClick = onSnipe, label = { Text("Snipe") })
         AssistChip(onClick = onTools, label = { Text("Tools") })
-        when {
-            path.startsWith("/marketplace/create") -> {
-                AssistChip(onClick = onFillDraft, label = { Text("Fill from draft") })
-                AssistChip(onClick = onCopilot, label = { Text("Ask") })
-            }
-            path.startsWith("/marketplace/item") -> {
-                AssistChip(onClick = onImport, label = { Text("Import") })
-                AssistChip(onClick = onCopilot, label = { Text("Ask") })
-            }
-            path.startsWith("/marketplace") -> {
-                AssistChip(onClick = onScan, label = { Text("Scan results") })
-                AssistChip(onClick = onCopilot, label = { Text("Ask") })
-            }
-            path.startsWith("/messages") || path.startsWith("/messenger") -> {
-                AssistChip(onClick = onSync, label = { Text("Sync chats") })
-                AssistChip(onClick = onInbox, label = { Text("Open inbox") })
-            }
-            else -> AssistChip(onClick = onCopilot, label = { Text("Ask Tumbil") })
+        AssistChip(onClick = onCopilot, label = { Text("Ask") })
+        if (!signedIn) {
+            AssistChip(onClick = onLogin, label = { Text("Log in") })
         }
         AssistChip(onClick = onBench, label = { Text("Bench") })
     }

@@ -4,6 +4,13 @@ import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.MarketplaceCard
 import com.tumbil.core.model.SniperSearch
 
+/** A Sniper search derived from a Marketplace URL. */
+data class SearchSeed(
+    val name: String,
+    val query: String,
+    val category: ApplianceCategory?,
+)
+
 /**
  * Deterministic relevance scoring for Sniper matches.
  *
@@ -45,5 +52,32 @@ object SniperRules {
         if (price != null && search.maxPrice != null && price <= search.maxPrice) score += 5
         if (distanceKm != null && search.radiusKm != null) score += 5
         return score.coerceIn(0, 100)
+    }
+
+    /**
+     * Reads a Marketplace search or category URL into a search seed.
+     *
+     * Returns null when the URL names neither a query nor a category.
+     */
+    fun searchFromUrl(url: String): SearchSeed? {
+        val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return null
+        val path = uri.path.orEmpty()
+        if (!path.startsWith("/marketplace")) return null
+        val query = uri.rawQuery
+            ?.split('&')
+            ?.firstOrNull { it.startsWith("query=") }
+            ?.substringAfter('=')
+            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+            ?.takeIf { it.isNotBlank() }
+        val slug = path.substringAfter("/marketplace/category/", "")
+            .substringBefore('/')
+            .takeIf { it.isNotBlank() }
+        val text = query ?: slug?.replace('-', ' ')?.replace('_', ' ') ?: return null
+        return SearchSeed(
+            name = text.replaceFirstChar { it.uppercase() }.take(30),
+            query = text,
+            category = MarketplaceRules.categoryFromTitle(text)
+                .takeIf { it != ApplianceCategory.GENERIC },
+        )
     }
 }

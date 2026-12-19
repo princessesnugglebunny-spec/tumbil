@@ -63,4 +63,24 @@ class SniperRulesTest {
         val wanted = SniperRules.score(search, card, setOf(ApplianceCategory.FRIDGE))!!
         assertEquals(plain + 10, wanted)
     }
+
+    @Test
+    fun `a marketplace url becomes a search`() {
+        val search = SniperRules.searchFromUrl(
+            "https://www.facebook.com/marketplace/search/?query=bosch%20washer",
+        )!!
+        assertEquals("bosch washer", search.query)
+        assertEquals(ApplianceCategory.WASHER, search.category)
+
+        val category = SniperRules.searchFromUrl("https://www.facebook.com/marketplace/category/fridges")!!
+        assertEquals("fridges", category.query)
+        assertEquals(ApplianceCategory.FRIDGE, category.category)
+    }
+
+    @Test
+    fun `urls without a query or category are ignored`() {
+        assertNull(SniperRules.searchFromUrl("https://www.facebook.com/marketplace/item/1"))
+        assertNull(SniperRules.searchFromUrl("https://www.facebook.com/messages/"))
+        assertNull(SniperRules.searchFromUrl("nonsense"))
+    }
 }

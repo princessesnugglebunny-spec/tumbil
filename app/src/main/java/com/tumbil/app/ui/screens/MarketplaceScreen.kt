@@ -281,6 +281,9 @@ fun MarketplaceScreen(
                                         view.reload()
                                     }
                                 }
+                                if (container.marketplaceIntent.consumeImport()) {
+                                    importListing(view, scripts, container, scope, snackbar) { pendingImport = it }
+                                }
                                 val draft = pendingPublish
                                 if (draft != null && url.contains("/marketplace/create")) {
                                     pendingPublish = null

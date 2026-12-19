@@ -38,7 +38,9 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
     val data by container.repositories.data.collectAsState()
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var showManage by rememberSaveable { mutableStateOf(false) }
+    var hideText by rememberSaveable { mutableStateOf("") }
     val matches = data.sniperMatches.filter { !it.dismissed }
+    val visible = matches.filter { hideText.isBlank() || !it.title.contains(hideText, ignoreCase = true) }
 
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -82,9 +84,20 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                 }
             }
             item {
-                Text("Matches", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Matches", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { hideText = "" }) { Text("Clear") }
+                }
+                OutlinedTextField(
+                    value = hideText,
+                    onValueChange = { hideText = it },
+                    placeholder = { Text("Hide listings containing\u2026") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            if (matches.isEmpty()) {
+            if (visible.isEmpty()) {
                 item {
                     EmptyState(
                         title = "Nothing matched yet",
@@ -92,7 +105,7 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                     )
                 }
             }
-            items(matches, key = { it.id }) { match ->
+            items(visible, key = { it.id }) { match ->
                 TicketCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -106,6 +119,10 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                         Stamp("${match.score}", rotate = -4f)
                     }
                     Row {
+                        TextButton(onClick = {
+                            container.marketplaceIntent.open(match.url, importAfterLoad = true)
+                            onScan()
+                        }) { Text("Import") }
                         TextButton(onClick = {
                             container.marketplaceIntent.open(match.url)
                             onScan()
@@ -126,6 +143,7 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
         var query by rememberSaveable { mutableStateOf("") }
         var maxPrice by rememberSaveable { mutableStateOf("") }
         var keywords by rememberSaveable { mutableStateOf("") }
+        var excludeKeywords by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAdd = false },
             title = { Text("New Sniper search") },
@@ -135,6 +153,7 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                     OutlinedTextField(query, { query = it }, label = { Text("Query") }, singleLine = true)
                     OutlinedTextField(maxPrice, { maxPrice = it }, label = { Text("Max price (optional)") }, singleLine = true)
                     OutlinedTextField(keywords, { keywords = it }, label = { Text("Required keywords, comma separated") }, singleLine = true)
+                    OutlinedTextField(excludeKeywords, { excludeKeywords = it }, label = { Text("Exclude keywords, comma separated") }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -144,6 +163,7 @@ fun SniperScreen(container: AppContainer, onScan: () -> Unit) {
                         query = query.trim(),
                         maxPrice = Money.parse(maxPrice),
                         keywords = keywords.split(',').map { it.trim() }.filter { it.isNotEmpty() },
+                        excludeKeywords = excludeKeywords.split(',').map { it.trim() }.filter { it.isNotEmpty() },
                     )
                     showAdd = false
                 }) { Text("Save") }

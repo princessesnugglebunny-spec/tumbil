@@ -11,9 +11,21 @@ class MarketplaceIntent {
     var pendingUrl by mutableStateOf<String?>(null)
         private set
 
-    /** Asks the browser to open [url]. */
-    fun open(url: String) {
+    /** Whether the page should be imported once it loads. */
+    var pendingImport by mutableStateOf(false)
+        private set
+
+    /** Asks the browser to open [url], optionally importing it after load. */
+    fun open(url: String, importAfterLoad: Boolean = false) {
         pendingUrl = url
+        pendingImport = importAfterLoad
+    }
+
+    /** Takes and clears the import flag. */
+    fun consumeImport(): Boolean {
+        val value = pendingImport
+        pendingImport = false
+        return value
     }
 
     /** Takes the pending URL and clears it. */

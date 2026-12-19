@@ -141,7 +141,7 @@ fun CopilotSheet(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { granted -> if (granted) listen() else hint = "Microphone permission is needed" }
     DisposableEffect(Unit) {
-        onDispose { voice.shutdown() }
+        onDispose { runCatching { voice.shutdown() } }
     }
     LaunchedEffect(lines.size, speakReplies) {
         val last = lines.lastOrNull() ?: return@LaunchedEffect

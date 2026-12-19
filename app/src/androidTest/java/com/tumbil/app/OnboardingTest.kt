@@ -25,6 +25,7 @@ class OnboardingTest {
         compose.onNodeWithText("Marketplace in.", substring = true).assertIsDisplayed()
         repeat(5) { compose.onNodeWithText("Next").performClick() }
         compose.onNodeWithText("Start on the bench").performClick()
+        repeat(4) { compose.onNodeWithText("Skip this step").performClick() }
         compose.onNodeWithText("MARKET").assertIsDisplayed()
     }
 }

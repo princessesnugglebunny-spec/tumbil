@@ -112,8 +112,15 @@ fun OnboardingScreen(container: AppContainer) {
     val step = steps[index]
     val last = index == steps.lastIndex
 
+    var showingSetup by rememberSaveable { mutableStateOf(false) }
+
     fun finish() {
-        container.deviceSettings.saveOnboardingSeen(true)
+        showingSetup = true
+    }
+
+    if (showingSetup) {
+        OnboardingSetup(container)
+        return
     }
 
     Column(

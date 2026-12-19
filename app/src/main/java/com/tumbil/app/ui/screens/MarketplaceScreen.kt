@@ -408,6 +408,18 @@ fun MarketplaceScreen(
                 }) { Text("Your listings (Marketplace chats)") }
                 TextButton(onClick = {
                     chatsOpen = false
+                    PageLog.record("CHATS", "requested messenger mobile")
+                    webView?.let { view ->
+                        if (desktop) {
+                            desktop = false
+                            view.settings.userAgentString = mobileUa
+                            applyClientHints(view, mobile = true)
+                        }
+                        view.loadUrl(MarketplaceMode.mobileMessagesUrl())
+                    }
+                }) { Text("Messages (mobile)") }
+                TextButton(onClick = {
+                    chatsOpen = false
                     PageLog.record("CHATS", "requested messenger desktop")
                     webView?.let { view ->
                         if (MarketplaceMode.needsDesktopForChats(desktop)) {

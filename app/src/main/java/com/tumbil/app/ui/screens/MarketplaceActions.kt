@@ -69,6 +69,14 @@ internal fun importListing(
             scope.launch { snackbar.showSnackbar("Open a single Marketplace listing first") }
             return@evaluateJavascript
         }
+        val alreadyImported = url.takeIf { it.isNotBlank() }?.let { source ->
+            container.repositories.data.value.stock.firstOrNull { it.sourceListingUrl == source }
+        }
+        if (alreadyImported != null) {
+            PageLog.record("IMPORT", "skipped: already imported as ${alreadyImported.name.take(30)}")
+            scope.launch { snackbar.showSnackbar("Already imported: ${alreadyImported.name.take(30)}") }
+            return@evaluateJavascript
+        }
         val city = text.lines().firstNotNullOfOrNull { MarketplaceRules.parseCity(it) }
         PageLog.record(
             "IMPORT",

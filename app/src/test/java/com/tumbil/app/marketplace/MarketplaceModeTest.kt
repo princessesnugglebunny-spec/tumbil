@@ -17,6 +17,7 @@ class MarketplaceModeTest {
     @Test
     fun `chats always use the desktop inbox`() {
         assertEquals("https://www.facebook.com/messages/", MarketplaceMode.messagesUrl())
+        assertEquals("https://m.facebook.com/messages/", MarketplaceMode.mobileMessagesUrl())
         assertTrue(MarketplaceMode.needsDesktopForChats(desktop = false))
         assertFalse(MarketplaceMode.needsDesktopForChats(desktop = true))
         assertEquals("https://www.facebook.com/marketplace/you/selling/", MarketplaceMode.sellingUrl())

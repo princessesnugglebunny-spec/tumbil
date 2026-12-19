@@ -576,6 +576,11 @@ fun SettingsScreen(container: AppContainer) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text("Version 1.0.0", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    container.workspaceStats(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 var crash by remember { mutableStateOf(container.crashLog.last()) }
                 if (crash != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {

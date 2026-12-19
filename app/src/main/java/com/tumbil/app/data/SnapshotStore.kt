@@ -25,6 +25,17 @@ class SnapshotStore(context: Context) {
     }
     private val pending = AtomicReference<BackupBundle?>(null)
     private val writeLock = Any()
+    private var lastWritten: String? = null
+
+    /** Milliseconds the last real write took. */
+    @Volatile
+    var lastWriteMillis: Long = 0L
+        private set
+
+    /** Characters of the last written snapshot. */
+    @Volatile
+    var lastSizeChars: Int = 0
+        private set
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -39,6 +50,8 @@ class SnapshotStore(context: Context) {
      */
     fun load(): BackupBundle? {
         val text = database.readSnapshot() ?: return null
+        lastWritten = text
+        lastSizeChars = text.length
         return try {
             json.decodeFromString(BackupBundle.serializer(), text)
         } catch (error: SerializationException) {
@@ -74,6 +87,11 @@ class SnapshotStore(context: Context) {
     /** Serialises and stores one bundle; callers hold [writeLock]. */
     private fun writeLocked(bundle: BackupBundle) {
         val text = json.encodeToString(BackupBundle.serializer(), bundle)
+        if (text == lastWritten) return
+        val started = android.os.SystemClock.elapsedRealtime()
         database.writeSnapshot(text, Clock.System.now().toString())
+        lastWriteMillis = android.os.SystemClock.elapsedRealtime() - started
+        lastSizeChars = text.length
+        lastWritten = text
     }
 }

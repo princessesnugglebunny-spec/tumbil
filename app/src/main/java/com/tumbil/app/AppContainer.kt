@@ -219,6 +219,14 @@ class AppContainer(context: Context) {
         backup = BackupService(gateway)
     }
 
+    /** A short line on workspace size and write cost. */
+    fun workspaceStats(): String {
+        val data = repositories.data.value
+        val records = data.stock.size + data.jobs.size + data.deals.size +
+            data.messages.size + data.invoices.size + data.knowledge.size
+        return "$records records \u00b7 ${snapshotStore.lastSizeChars / 1024} KB \u00b7 last save ${snapshotStore.lastWriteMillis} ms"
+    }
+
     /** Writes the current workspace synchronously, e.g. when the app stops. */
     fun flush() {
         snapshotStore.flush(repositories.data.value)

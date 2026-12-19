@@ -40,6 +40,20 @@ class DeviceSettings(context: Context) {
         onboarding.value = prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
     }
 
+    private val dismissedSkills = MutableStateFlow(
+        prefs.getStringSet(KEY_DISMISSED_SKILLS, emptySet()) ?: emptySet(),
+    )
+
+    /** Skill proposals the operator discarded. */
+    val dismissedSkillNames: StateFlow<Set<String>> = dismissedSkills
+
+    /** Stops showing a skill proposal. */
+    fun dismissSkill(name: String) {
+        val next = dismissedSkills.value + name
+        prefs.edit().putStringSet(KEY_DISMISSED_SKILLS, next).apply()
+        dismissedSkills.value = next
+    }
+
     private val autoBackup = MutableStateFlow(prefs.getBoolean(KEY_AUTO_BACKUP, false))
 
     /** Whether a daily automatic backup is on. */
@@ -118,6 +132,7 @@ class DeviceSettings(context: Context) {
         const val KEY_SEEDED = "seeded"
         const val KEY_LIVE_BACKGROUND = "live_background"
         const val KEY_AUTO_BACKUP = "auto_backup"
+        const val KEY_DISMISSED_SKILLS = "dismissed_skills"
         const val KEY_LAST_BACKUP = "last_backup"
         const val KEY_WEATHER = "weather"
         const val KEY_WEATHER_AT = "weather_at"

@@ -429,6 +429,8 @@ fun SettingsScreen(container: AppContainer) {
                 }
             }
 
+            LearningSection(container)
+
             QuickSetupSection(container)
 
             SectionLabel("Appearance")

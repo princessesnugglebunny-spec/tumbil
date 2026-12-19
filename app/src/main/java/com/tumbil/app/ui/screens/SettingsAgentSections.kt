@@ -163,6 +163,65 @@ fun AgentMemorySection(container: AppContainer) {
     }
 }
 
+/**
+ * The learning ledger: the agent's retro and the skills it suggests.
+ *
+ * Keeping a proposal saves it as a reusable Copilot prompt; forgetting it
+ * hides it for good.
+ */
+@Composable
+fun LearningSection(container: AppContainer) {
+    val dismissed by container.deviceSettings.dismissedSkillNames.collectAsState()
+    val retro = container.agent.retro()
+    val proposals = container.agent.skillProposals().filter { it.name !in dismissed }
+    SectionLabel("Learning")
+    TumbilCard {
+        Text(retro.headline, style = MaterialTheme.typography.titleMedium)
+        retro.wins.take(2).forEach {
+            Text(
+                "+ $it",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        retro.next.take(1).forEach {
+            Text(
+                "\u2192 $it",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        proposals.take(3).forEach { proposal ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(proposal.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Ran ${proposal.occurrences} times \u00b7 ${proposal.confidence}% confident",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = {
+                    container.promptLibrary.save(
+                        proposal.name,
+                        "Use this plan: " + proposal.toolIds.joinToString(" \u2192 "),
+                    )
+                }) { Text("Keep") }
+                TextButton(onClick = { container.deviceSettings.dismissSkill(proposal.name) }) {
+                    Text("Forget")
+                }
+            }
+        }
+        if (proposals.isEmpty()) {
+            Text(
+                "No repeated workflows yet - a skill is proposed after the same sequence runs three times.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 /** Fills obvious settings from a few words. */
 @Composable
 fun QuickSetupSection(container: AppContainer) {

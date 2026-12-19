@@ -11,6 +11,7 @@ import com.tumbil.app.agent.AgentSettings
 import com.tumbil.app.billing.Subscription
 import com.tumbil.app.agent.SkillCatalog
 import com.tumbil.app.agent.LlmClient
+import com.tumbil.app.crash.CrashLog
 import com.tumbil.app.data.AndroidBackupKey
 import com.tumbil.app.data.DeviceSettings
 import com.tumbil.app.data.LocalRepositories
@@ -106,6 +107,9 @@ class AppContainer(context: Context) {
 
     /** Orphaned media cleanup. */
     val mediaGc: MediaGc by lazy { MediaGc(appContext) }
+
+    /** The last crash, for sharing. */
+    val crashLog: CrashLog by lazy { CrashLog(appContext) }
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

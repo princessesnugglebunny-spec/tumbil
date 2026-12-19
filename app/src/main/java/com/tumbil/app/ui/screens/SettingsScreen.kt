@@ -561,6 +561,23 @@ fun SettingsScreen(container: AppContainer) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text("Version 1.0.0", style = MaterialTheme.typography.labelSmall)
+                var crash by remember { mutableStateOf(container.crashLog.last()) }
+                if (crash != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        TextButton(onClick = {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Tumbil crash")
+                                putExtra(Intent.EXTRA_TEXT, crash)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share crash"))
+                        }) { Text("Share last crash") }
+                        TextButton(onClick = {
+                            container.crashLog.clear()
+                            crash = null
+                        }) { Text("Clear") }
+                    }
+                }
                 TextButton(onClick = { container.deviceSettings.saveOnboardingSeen(false) }) {
                     Text("Replay tutorial")
                 }

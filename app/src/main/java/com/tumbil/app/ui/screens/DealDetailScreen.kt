@@ -68,7 +68,6 @@ import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.DealStage
-import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.Money
 import kotlinx.coroutines.launch
 

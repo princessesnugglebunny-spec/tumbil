@@ -56,6 +56,18 @@ class DeviceSettings(context: Context) {
 
     private val autoBackup = MutableStateFlow(prefs.getBoolean(KEY_AUTO_BACKUP, false))
 
+    /** When the local Pro entitlement ends, or null. */
+    fun proUntil(): Instant? = prefs.getString(KEY_PRO_UNTIL, null)?.let {
+        runCatching { Instant.parse(it) }.getOrNull()
+    }
+
+    /** Stores the local Pro entitlement. */
+    fun saveProUntil(at: Instant?) {
+        prefs.edit().apply {
+            if (at == null) remove(KEY_PRO_UNTIL) else putString(KEY_PRO_UNTIL, at.toString())
+        }.apply()
+    }
+
     /** Whether a daily automatic backup is on. */
     val autoBackupEnabled: StateFlow<Boolean> = autoBackup
 
@@ -132,6 +144,7 @@ class DeviceSettings(context: Context) {
         const val KEY_SEEDED = "seeded"
         const val KEY_LIVE_BACKGROUND = "live_background"
         const val KEY_AUTO_BACKUP = "auto_backup"
+        const val KEY_PRO_UNTIL = "pro_until"
         const val KEY_DISMISSED_SKILLS = "dismissed_skills"
         const val KEY_LAST_BACKUP = "last_backup"
         const val KEY_WEATHER = "weather"

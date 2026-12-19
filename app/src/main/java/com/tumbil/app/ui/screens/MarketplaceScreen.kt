@@ -40,6 +40,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -224,10 +225,17 @@ fun MarketplaceScreen(
                     }
                 }
             }
-            AndroidView(
+            PullToRefreshBox(
+                isRefreshing = pageLoading,
+                onRefresh = { webView?.reload() },
                 modifier = Modifier.weight(1f),
+            ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
+                        isNestedScrollingEnabled = true
+                        overScrollMode = android.view.View.OVER_SCROLL_NEVER
                         with(settings) {
                             javaScriptEnabled = true
                             domStorageEnabled = true
@@ -343,6 +351,7 @@ fun MarketplaceScreen(
                 update = { view -> webView = view },
                 onRelease = { view -> view.destroy() },
             )
+            }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }

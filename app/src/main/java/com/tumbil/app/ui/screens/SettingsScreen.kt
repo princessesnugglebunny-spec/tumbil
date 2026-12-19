@@ -414,6 +414,7 @@ fun SettingsScreen(container: AppContainer) {
                     }
                     Switch(
                         checked = autoBackup,
+                        enabled = container.subscription.isPro(),
                         onCheckedChange = {
                             container.deviceSettings.saveAutoBackupEnabled(it)
                             if (it) AutoBackupScheduler.schedule(context) else AutoBackupScheduler.cancel(context)
@@ -504,6 +505,13 @@ fun SettingsScreen(container: AppContainer) {
                 SectionLabel("Subscription")
                 TumbilCard {
                     Text("Tumbil Pro", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        container.subscription.proDaysLeft()?.let {
+                            "Pro for $it more day${if (it == 1L) "" else "s"}"
+                        } ?: "Not subscribed",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         "Monthly or yearly, managed by Google Play. Your data stays readable and exportable without it.",
                         style = MaterialTheme.typography.bodyMedium,

@@ -154,8 +154,9 @@ fun McpScreen(container: AppContainer) {
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
             )
+            val pro = container.subscription.isPro()
             Button(
-                enabled = newUrl.isNotBlank() && !running,
+                enabled = newUrl.isNotBlank() && !running && (pro || servers.isEmpty()),
                 onClick = {
                     servers = container.agentSettings.addMcpServer(newName, newUrl, newToken)
                     newName = ""
@@ -163,6 +164,13 @@ fun McpScreen(container: AppContainer) {
                     newToken = ""
                 },
             ) { Text("Add server") }
+            if (!pro && servers.isNotEmpty()) {
+                Text(
+                    "One MCP server on the free plan - subscribe for more.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         if (connected != null) {

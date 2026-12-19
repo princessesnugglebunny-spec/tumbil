@@ -101,7 +101,7 @@ class AppContainer(context: Context) {
     val weather: WeatherStore by lazy { WeatherStore(appContext, deviceSettings) }
 
     /** Play subscription, when this build allows billing. */
-    val subscription: Subscription by lazy { Subscription(appContext) }
+    val subscription: Subscription by lazy { Subscription(appContext, deviceSettings) }
 
     /** Device-local settings such as the app lock. */
     val deviceSettings = DeviceSettings(appContext)

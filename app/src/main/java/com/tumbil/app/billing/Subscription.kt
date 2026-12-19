@@ -13,6 +13,10 @@ import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.tumbil.app.BuildConfig
+import com.tumbil.app.data.DeviceSettings
+import kotlin.time.Duration.Companion.days
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 
 /**
  * The Tumbil Pro subscription through Google Play.
@@ -20,10 +24,18 @@ import com.tumbil.app.BuildConfig
  * Only the Play build enables billing; the GitHub build reports that there
  * is nothing to manage. Prices and plans live in the Play Console.
  */
-class Subscription(private val context: Context) {
+class Subscription(private val context: Context, private val settings: DeviceSettings) {
 
     /** True when this build sells through Google Play. */
     fun isAvailable(): Boolean = BuildConfig.ENABLE_BILLING
+
+    /** True when Pro conveniences are unlocked (always in the sideloaded build). */
+    fun isPro(now: Instant = Clock.System.now()): Boolean =
+        !BuildConfig.ENABLE_BILLING || (settings.proUntil()?.let { it > now } ?: false)
+
+    /** Days left of Pro, or null when not subscribed. */
+    fun proDaysLeft(now: Instant = Clock.System.now()): Long? =
+        settings.proUntil()?.let { until -> (until - now).inWholeDays.takeIf { it >= 0 } }
 
     /** Opens the Play subscription management page. */
     fun manage() {
@@ -57,13 +69,12 @@ class Subscription(private val context: Context) {
                         .setPurchaseToken(purchase.purchaseToken)
                         .build()
                     client.acknowledgePurchase(params) { acknowledged ->
-                        report(
-                            if (acknowledged.responseCode == BillingClient.BillingResponseCode.OK) {
-                                "Subscribed"
-                            } else {
-                                "Could not finish the purchase (${acknowledged.responseCode})"
-                            },
-                        )
+                        if (acknowledged.responseCode == BillingClient.BillingResponseCode.OK) {
+                            settings.saveProUntil(Clock.System.now() + 30.days)
+                            report("Subscribed")
+                        } else {
+                            report("Could not finish the purchase (${acknowledged.responseCode})")
+                        }
                     }
                 }
             }

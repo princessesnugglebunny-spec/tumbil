@@ -4,92 +4,72 @@
 
 | Surface | Input | Capability | Gate |
 |---|---|---|---|
-| Copilot | text/voice | CRM data and tools | approval queue |
+| Copilot | text/voice | CRM data, skills, MCP tools | approval queue |
 | Assistant overlay | text/voice | control the phone | per-step confirmation |
 
-Both use the same provider settings and the same safety rule: the agent proposes, the
-operator disposes.
+Both use the same provider settings and the same rule: the agent proposes, the operator
+disposes.
 
 ## Providers
 
-| Provider | API | Notes |
-|---|---|---|
-| OpenAI | OpenAI-compatible | base URL + key + model |
-| Groq | OpenAI-compatible | fast hosted models |
-| OpenRouter | OpenAI-compatible | many models |
-| Ollama | OpenAI-compatible | local/LAN server |
-| Custom | OpenAI-compatible | any endpoint |
-| Anthropic | Messages API | `x-api-key`, `anthropic-version` |
-| Gemini | `generateContent` | key in query string |
-
-Keys are stored with `EncryptedSharedPreferences` and never enter the workspace snapshot or
-a backup. Without a configured provider, Copilot runs the deterministic rule agent.
+OpenAI, Groq, OpenRouter, Ollama and Custom (OpenAI-compatible), Anthropic (Messages) and
+Gemini (`generateContent`). Keys live in encrypted preferences and never enter the
+workspace or a backup. Without a provider the deterministic rule agent still answers and
+runs skills.
 
 ## Context
 
-Before an LLM answers, `AgentSnapshot` builds a compact text snapshot of the
-workspace: KPIs, stock, active jobs with margin, deals, inbox threads, invoices,
-low parts, Sniper matches, knowledge hits for the question, and the Marketplace
-page currently open in the WebView (URL + visible text). It is capped at 3000
-characters and is read-only.
+Before an LLM answers, `AgentSnapshot` builds a capped text snapshot: KPIs, stock, active
+jobs with margin, deals, inbox threads, invoices, low parts, Sniper matches, knowledge hits
+for the question, remembered facts, memory-graph links, and the open Marketplace page
+(sanitised by `PromptGuard` as untrusted data).
 
-## CRM tools
+## Tool loop
 
-Read tools (no approval):
+The Copilot runs a bounded loop (three steps):
 
-`stock.search`, `stock.price`, `stock.list`, `job.margin`, `job.list`,
-`deal.list`, `invoice.bas`, `invoice.list`, `inbox.list`, `catalog.list`,
-`knowledge.search`, `sniper.matches`, `dashboard.kpis`, `gamify.state`,
-`listing.copy`.
+1. The model may answer, or call one step.
+2. **Local CRM tools** run inline when read-only; mutating ones become approval tickets,
+   and approving resumes the loop with the result.
+3. **Skills** (`skill.<id>`) return a filled plan.
+4. **MCP tools** (`mcp.<name>`) are discovered from the configured server and always ask in
+   a dialog before running.
 
-Mutating tools (approval):
+A plan card shows each step as waiting, done or failed, and every executed action can be
+undone from the journal.
 
-| Tool | What it does |
-|---|---|
-| `stock.setPrice` | set the asking price |
-| `job.advance` | move a job one stage |
-| `listing.generate` | create a listing draft (photo gate applies) |
-| `inbox.template` | add a reply template |
-| `followup.create` | add a follow-up task |
-| `deal.create` | open a buyer deal |
+## Local tools
 
-Mutating tools become `ActionProposal`s: pending → approved → executed, or rejected.
-Autopilot is opt-in per tool in Settings and off by default.
+Read: `stock.search`, `stock.price`, `stock.list`, `job.margin`, `job.list`, `deal.list`,
+`invoice.bas`, `invoice.list`, `inbox.list`, `catalog.list`, `knowledge.search`,
+`sniper.matches`, `dashboard.kpis`, `price.suggest`, `listing.copy`.
 
-## Device control
-
-The assistant parses a JSON action plan from the model and executes it through Android's
-accessibility service:
-
-`open_app`, `tap`, `tap_coords`, `long_press`, `type`, `swipe`, `scroll`, `press_back`,
-`press_home`, `press_recents`, `wait_for`, `read_screen`.
-
-- Risky actions (`tap`, `tap_coords`, `long_press`, `type`) ask for confirmation per step.
-- The plan is validated; the executor stops at the first failure.
-- The accessibility service is opt-in in Android settings, and the overlay shows while it
-  is active.
-- The service does nothing on its own: no background autonomy.
-
-## Voice
-
-Speech recognition (en-AU) fills the command field; text-to-speech reads results. Both are
-optional and degrade to typing.
+Mutating (approval): `stock.add`, `stock.setPrice`, `job.advance`, `listing.generate`,
+`inbox.template`, `followup.create`, `deal.create`.
 
 ## Memory
 
-Remembered facts (`AgentRepository.memory`) are editable in Settings, included in every
-LLM question through `AgentSnapshot`, and kept in the workspace and its backups. Agent
-runs and proposals are audited the same way. A full memory graph is a documented gap.
+Facts (`AgentRepository.memory`), a memory graph of labelled links, and suggestions
+extracted from your messages ("my labour rate is 30") that wait for Keep/Forget. All of it
+is in the snapshot, so the agent sees it and backups keep it.
 
-## Skills
+## Learning
 
-`SkillEngine` matches a command against bundled trigger phrases (`call *`, `text * to *`,
-`set alarm for *` …). A match fills variables from the wildcards. When no LLM is
-configured, the matched skill's action template runs directly, with a confirmation per
-risky step; when one is, the skill is appended to the prompt as a concrete plan.
+- `PatternLearning` ranks the tools you approve and the intents you ask.
+- `LearningService` turns sold jobs into knowledge documents.
+- `SkillPromotionRules` proposes a skill when a tool sequence repeats.
+- The daily worker researches early-stage jobs, curates learnings and queues
+  `ProactiveRules` proposals (deduplicated).
 
-## Research
+## Safety
 
-`ResearchService` adds `[research]` checklist lines from category safety rules (electrical
-tag, gas licence, recall check, rating label) and matching knowledge-base notes. It runs on
-demand from a job and automatically for early-stage jobs in the daily worker.
+- Device actions that change the screen need confirmation; "Always" trusts that type for the
+  session only.
+- MCP calls are confirmed individually.
+- Approvals never run silently outside autopilot, which is opt-in per tool.
+- A failed tool marks its proposal failed instead of crashing the sheet.
+
+## Voice
+
+Speech recognition (en-AU) fills the command field; text-to-speech reads replies when
+enabled. The overlay speaks the result when the command was spoken.

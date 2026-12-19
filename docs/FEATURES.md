@@ -1,84 +1,89 @@
 # Features
 
-## Marketplace
+## Dashboard
+
+- One global agent bar with the section title, a centred command search, a pending-approval
+  count and the Spark (Copilot).
+- Two-tab rail: **Dashboard** and **Market**.
+- Grouped tool chips: Workshop (jobs, parts, stocktake), Buyers (deals, inbox, customers,
+  bookings), Money (invoices), Market and setup (research, Sniper, knowledge, MCP, settings).
+- Next-action ticket, last-7-days strip (sold, profit, active jobs), stage pipeline chart,
+  KPI tiles, money in play (balance on deals, unpaid invoices), a combined "What needs you"
+  card (agent proposals, nudges, brief) and the Sniper/recent-stock strips.
+- Optional live weather background (Open-Meteo, keyless) that follows the real time of day.
+
+## Marketplace harness
 
 - Marketplace-only WebView: allowlist for Marketplace, search/photo, login/checkpoint/2FA,
-  consent pages and listing chats; everything else bounces home.
-- Login repair: skip the app-handoff interstitial, unclip Facebook's fixed-height login blocks.
-- Page clean-up: hide feed/reels/groups navigation, ads, sponsored cards and suggested sections.
-- Photo viewing: one photo per swipe with snapping.
-- Pull-to-refresh, home shortcut, external links in the system browser, listing-photo upload.
-- Page log for diagnosing blocked or broken pages, desktop-site escape hatch, and an in-browser fallback.
-- Import the open listing into stock (title, price, URL) with AU/NZ price/city parsing.
-- List an item: pick a QA-passed draft and Tumbil pre-fills the Marketplace create form
-  (title, price, description) in the WebView. It stops before Publish; photos are still
-  added by hand.
-- Sniper scan of visible result cards against saved searches, with price history.
+  consent pages and listing chats; everything else bounces home. External links open in the
+  system browser.
+- Login repair: skips the app-handoff interstitial and unclips Facebook's login blocks.
+- Mobile site by default; desktop user agent for chats and for an unsupported-browser page.
+- Optional page clean-up (off by default) and ad/sponsored hiding that works independently.
+- Chats chooser: Marketplace inbox, Messenger desktop, Messages mobile, or the local buyer
+  inbox. Personal-chat notifications are never captured.
+- Import listing: extracts the title (h1, og:title or page title), price and city, refuses
+  generic pages, cannot import the same listing twice, and opens a review sheet where the
+  agent can pre-normalise the fields before you save.
+- Sniper scan reads visible result cards and stores scored matches with price history;
+  matches can be opened, imported, marked bought or dismissed. Saved searches have
+  include/exclude keywords and can be deleted.
+- Listing autofill: from a QA-passed draft, fills title, price and description on the
+  create-listing page and hands the job's QA photos to Facebook's uploader. Never publishes.
+- In-page T panel (import, scan, sync) with a confirmation bridge, page log with repeat
+  collapsing, self-test, and desktop/mobile toggle.
 
-## Stock and refurbishment
+## Stock, jobs and repair
 
-- Stock items with category, condition, serial, location, purchase cost and asking price.
-- A refurb job opens automatically with the category checklist.
-- Eight-stage pipeline (Received → Sold) with guarded one-step advancement.
-- Category checklists: fridge, washer, oven, dishwasher, dryer, freezer, generic.
-- Parts needs (manual or catalogue-backed, with stock decrement and low-stock flags).
-- Labour logging and live margin (sale − purchase − parts − labour at A$25/h).
-- Advisory compliance flags (electrical tag, gas licence, recall check) that never block listing.
-- Jobs list, stage board, and a six-tab job detail.
-- Price it: median suggestion with range and confidence from sold deals and Sniper prices, one tap to apply.
+- Stock items with category, condition, serial, location, asking price and source URL.
+- A refurb job opens with the category checklist; eight guarded stages.
+- Category checklists (fridge, washer, oven, dishwasher, dryer, freezer, generic).
+- Parts needs (manual or catalogue-backed with stock decrement), labour, margin.
+- Advisory compliance flags (electrical tag, gas licence, recall).
+- Photo QA: five required slots, camera or gallery, 1600 px compression, blur/brightness
+  analysis, contrast optimise, listing drafts blocked until the gate passes.
+- Listing copy generation, Facebook preview, copy, and price intelligence (median, range,
+  confidence) with price-drop suggestions for aging stock.
+- QR labels for stock and scan-to-count in the stocktake.
+- Stock, customer and deal editing/deleting with confirmation.
 
-## Photos and listing
+## Deals, sales and handover
 
-- Five-slot QA gate: front, label, interior, controls, damage.
-- Camera or gallery capture, 1600 px compression, blur/brightness analysis, contrast optimise.
-- Listing draft generation is blocked until the gate passes.
-- Marketplace copy, phone-frame preview, copy to clipboard, exported marker.
-
-## Deals and sales
-
-- Buyer deals with wanted category/model/serial, stages, stock linking.
-- Deposits (amount, method, date), pickup/delivery scheduling, status and proof.
-- Sale completion creates the warranty (90 days whiteware, 60 days cooking) and marks stock sold.
-- Per-deal profit breakdown, follow-up tasks, and matching stock to buyers.
-
-## Inbox and customers
-
-- Local conversations and messages, reply templates, SLA clocks (staff reply / buyer nudge),
-  quiet hours, pause, lead capture, and a Today queue.
-- Marketplace/thread sync from the web chat you open: visible thread previews with source labels and dedupe.
-- Reply handoff to Messenger/WhatsApp (Tumbil never sends by itself).
-- Customer records with wants, channel and lifetime spend.
+- Buyer deals with stages, stock links, deposits, deliveries, warranties and follow-ups.
+- Handover dialog: pickup or delivery, address, time, cost with a distance-based estimate,
+  upstairs and remove-old-unit flags.
+- Proof photos, route summary by day, and old-unit trade-in captured automatically on
+  delivery completion.
+- One-tap close-the-sale chain: sell, warranty, GST invoice and a check-in follow-up.
+- Wants matching, buyer reliability and no-show counting, segments, NPS and bookings.
 
 ## Money
 
-- GST invoices with ex/inc split, issue/paid states, ABN, PDF share.
-- BAS summary over issued/paid invoices.
+- GST invoices with ex/inc split, issue/paid states, ABN and a PDF share.
+- BAS summary and export.
+- Deal profit breakdown.
 
-## Workshop operations
+## Inbox and knowledge
 
-- Parts catalogue with restock and low-stock views.
-- Stocktake counts with a pass summary (counted, missing, uncounted, value).
-- Knowledge base with chunking and token-overlap search.
-- JSON backup export/import and CSV-ready data.
-
-## Automations
-
-- Six built-in rules checked once a day: deposit waiting pickup (also creates a follow-up),
-  warranty ending, buyer waiting, low parts, aging stock, delivery due.
-- Each rule is switchable in Settings and stays quiet for a day per item.
-- Notifications use the same permission as reminders; results are recorded in the workspace.
+- Local conversations, messages, templates, SLA clocks, quiet hours and lead capture.
+- Coach: distils a thread into facts (intent, item, offer, budget, suburb, pickup, scam
+  signals, confidence) and drafts a reply with Copy and Use.
+- Knowledge: text and markdown uploads with title/size checks, 50% similarity replacement,
+  search, and a research browser (iFixit, manuals, any web page) that saves pages into it.
+- Memory: facts and a memory graph, with suggestions queued for Keep/Forget review.
 
 ## Agent
 
 See [AGENT.md](AGENT.md).
 
-## Progress
+## Progress and personality
 
-- XP for real actions, levels with titles, streaks, badges, daily/weekly quests and a recap.
-- Fully disableable in Progress or Settings.
+- Onboarding tour, quick setup ("whiteware in Traralgon, fridges and washers" fills the
+  centre city and Sniper searches), nudges and a weekly review digest.
+- No gamification: no XP, levels or badges.
 
-## Copilot
+## Updates, backup and security
 
-- Bottom-sheet Copilot on every screen: ask about stock, deals, margin, next actions.
-- Uses the configured LLM when present, otherwise the deterministic rule agent with the same
-  CRM tools and approval queue.
+- In-app update check against the rolling GitHub release.
+- Backup export/import: plain JSON, Keystore-encrypted (this install), or passphrase (any
+  phone). App lock with biometrics/device PIN and re-lock after five minutes.

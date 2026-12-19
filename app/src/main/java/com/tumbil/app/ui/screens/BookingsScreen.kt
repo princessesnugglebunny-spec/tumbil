@@ -20,6 +20,8 @@ import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.model.DeliveryStatus
+import com.tumbil.core.model.Money
 import com.tumbil.core.rules.BookingRules
 
 /** Upcoming handovers and follow-ups for the next fortnight. */
@@ -31,6 +33,11 @@ fun BookingsScreen(container: AppContainer) {
         deliveries = data.deliveries,
         followUps = data.followUps,
     )
+    val route = data.deliveries
+        .filter { it.status == DeliveryStatus.SCHEDULED }
+        .mapNotNull { delivery -> delivery.scheduledAt?.let { at -> at to delivery } }
+        .sortedBy { it.first }
+        .groupBy { (at, _) -> at.toString().take(10) }
     Column(Modifier.fillMaxSize()) {
         if (bookings.isEmpty()) {
             EmptyState(
@@ -42,6 +49,42 @@ fun BookingsScreen(container: AppContainer) {
                 contentPadding = PaddingValues(Space.lg),
                 verticalArrangement = Arrangement.spacedBy(Space.sm),
             ) {
+                if (route.isNotEmpty()) {
+                    item {
+                        TumbilCard {
+                            Text("Route", style = MaterialTheme.typography.titleMedium)
+                            route.forEach { (day, entries) ->
+                                Row(
+                                    Modifier.padding(top = Space.sm),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        day,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        entries.fold(Money.ZERO) { sum, entry -> sum + entry.second.cost }.aud(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                entries.forEach { (at, delivery) ->
+                                    Text(
+                                        "${at.toString().substringAfter('T').take(5)} \u00b7 ${delivery.method.label}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(
+                                        delivery.address ?: "No address",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 items(bookings) { booking ->
                     TumbilCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {

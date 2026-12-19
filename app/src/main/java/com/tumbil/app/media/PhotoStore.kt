@@ -78,6 +78,14 @@ class PhotoStore(context: Context) {
         return StoredPhoto(file, scaled.width, scaled.height, analyse(scaled))
     }
 
+    /** Saves an arbitrary image (delivery proof, receipt) and returns the file. */
+    fun saveImage(bitmap: Bitmap, prefix: String): File {
+        val scaled = scale(bitmap)
+        val file = File(directory, "$prefix-${System.currentTimeMillis()}.jpg")
+        FileOutputStream(file).use { scaled.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        return file
+    }
+
     /** Loads a downsampled bitmap for a thumbnail of at most [maxSize] px. */
     fun load(path: String, maxSize: Int = 800): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

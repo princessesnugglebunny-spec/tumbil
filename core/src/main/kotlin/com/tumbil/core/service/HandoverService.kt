@@ -4,6 +4,8 @@ import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.Customer
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.Delivery
+import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.IdGenerator
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockItem
@@ -41,6 +43,31 @@ class HandoverService(
         )
         sales.saveDeal(deal.copy(tradeInStockId = item.id))
         return item
+    }
+
+    /**
+     * Marks a delivery delivered.
+     *
+     * When the run was to remove the old unit and the deal has no trade-in
+     * yet, the old unit is taken in as $0 stock and linked to the deal.
+     */
+    fun completeDelivery(deliveryId: String): Delivery {
+        val delivery = sales.findDelivery(deliveryId)
+            ?: throw IllegalArgumentException("Unknown delivery $deliveryId")
+        val delivered = delivery.copy(status = DeliveryStatus.DELIVERED)
+        sales.saveDelivery(delivered)
+        if (delivery.removeOldUnit) {
+            val deal = sales.findDeal(delivery.dealId)
+            if (deal != null && deal.tradeInStockId == null) {
+                val item = stockService.add(
+                    name = "Old unit from ${deal.buyerName}",
+                    purchaseCost = Money.ZERO,
+                    notes = "Removed on delivery ${delivery.id}",
+                )
+                sales.saveDeal(deal.copy(tradeInStockId = item.id))
+            }
+        }
+        return delivered
     }
 
     /** Records one claim against a warranty. */

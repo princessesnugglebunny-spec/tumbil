@@ -3,6 +3,8 @@ package com.tumbil.core.service
 import com.tumbil.core.TestWorld
 import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.DeliveryMethod
+import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.WarrantyStatus
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -51,6 +53,27 @@ class HandoverServiceTest {
         assertEquals(1, customer.noShowCount)
         world.handover.markNoShow(deal.id)
         assertEquals(2, world.customerRepo.all().single().noShowCount)
+    }
+
+    @Test
+    fun `completing a delivery with old-unit removal takes it in once`() {
+        val deal = world.deals.create("Sam")
+        val delivery = world.deals.scheduleDelivery(deal.id, DeliveryMethod.DELIVERY, removeOldUnit = true)
+        val done = world.handover.completeDelivery(delivery.id)
+        assertEquals(DeliveryStatus.DELIVERED, done.status)
+        val tradeIn = world.deals.find(deal.id)!!.tradeInStockId
+        assertEquals(true, tradeIn != null)
+        assertEquals(1, world.stockRepo.all().count { it.name.contains("Old unit") })
+        world.handover.completeDelivery(delivery.id)
+        assertEquals(1, world.stockRepo.all().count { it.name.contains("Old unit") })
+    }
+
+    @Test
+    fun `no old unit without the flag`() {
+        val deal = world.deals.create("Sam")
+        val delivery = world.deals.scheduleDelivery(deal.id)
+        world.handover.completeDelivery(delivery.id)
+        assertEquals(null, world.deals.find(deal.id)!!.tradeInStockId)
     }
 
     @Test

@@ -1,7 +1,11 @@
 package com.tumbil.app.ui.screens
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import androidx.core.content.FileProvider
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import com.tumbil.app.media.WarrantyCardRenderer
 import com.tumbil.core.rules.WarrantyCardRules
@@ -64,6 +68,7 @@ import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.Money
 import kotlinx.coroutines.launch
 
@@ -102,6 +107,19 @@ fun DealDetailScreen(
     var showTradeIn by rememberSaveable { mutableStateOf(false) }
     var showClaim by rememberSaveable { mutableStateOf(false) }
     var showDelivery by rememberSaveable { mutableStateOf(false) }
+    var proofFor by remember { mutableStateOf<String?>(null) }
+    val proofPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        val deliveryId = proofFor
+        proofFor = null
+        if (uri == null || deliveryId == null) return@rememberLauncherForActivityResult
+        val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        if (bitmap != null) {
+            val file = container.photoStore.saveImage(bitmap, "proof")
+            container.deals.attachProof(deliveryId, file.absolutePath)
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         LedgerBody(
@@ -230,11 +248,21 @@ fun DealDetailScreen(
                                 )
                             }
                         }
+                        TextButton(onClick = {
+                            proofFor = delivery.id
+                            proofPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        }) { Text(if (delivery.proofPath != null) "Proof" else "Add proof") }
                         val next = nextDelivery(delivery.status)
                         if (next != null) {
-                            TextButton(onClick = { container.deals.updateDelivery(delivery.id, next) }) {
-                                Text(next.label)
-                            }
+                            TextButton(onClick = {
+                                if (next == DeliveryStatus.DELIVERED) {
+                                    container.handover.completeDelivery(delivery.id)
+                                } else {
+                                    container.deals.updateDelivery(delivery.id, next)
+                                }
+                            }) { Text(next.label) }
                         }
                     }
                 }

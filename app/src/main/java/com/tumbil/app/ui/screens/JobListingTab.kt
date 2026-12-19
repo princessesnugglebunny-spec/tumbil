@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
@@ -31,11 +32,15 @@ import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.MoneyText
+import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TumbilCard
+import com.tumbil.app.ui.theme.tumbilColors
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.ListingDraft
+import com.tumbil.core.rules.ListingQualityRules
 import com.tumbil.core.rules.PhotoQaException
+import com.tumbil.core.rules.PhotoQaRules
 import kotlinx.coroutines.launch
 
 /** Listing tab: gated draft generation, copy, and a phone preview. */
@@ -50,6 +55,20 @@ fun JobListingTab(
     val scope = rememberCoroutineScope()
     val drafts = data.listingDrafts.filter { it.jobId == job.id }.sortedByDescending { it.createdAt }
     val latest = drafts.firstOrNull()
+    val photos = data.photos.filter { it.jobId == job.id }
+    val qa = PhotoQaRules.evaluate(photos)
+    val quality = latest?.let { draft ->
+        ListingQualityRules.score(
+            photoCount = photos.count { it.validated },
+            qaPassed = qa.passed,
+            title = draft.title,
+            description = draft.description,
+            price = draft.price,
+            comparableMedian = runCatching {
+                container.pricing.suggestFor(job.stockItemId)
+            }.getOrNull()?.takeIf { it.sampleSize > 0 }?.suggested,
+        )
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.lg),
@@ -76,6 +95,41 @@ fun JobListingTab(
                 body = "Tumbil builds the title and description from the checklist, parts and labour once the five photo slots are ready.",
             )
         } else {
+            val score = quality
+            if (score != null) {
+                TumbilCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Listing quality", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.weight(1f))
+                        StatusPill(
+                            "${score.score}",
+                            when {
+                                score.ready -> MaterialTheme.tumbilColors().success
+                                score.score >= 60 -> MaterialTheme.tumbilColors().warning
+                                else -> MaterialTheme.tumbilColors().danger
+                            },
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { score.score / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    score.issues.forEach {
+                        Text(
+                            "\u2013 $it",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (score.ready) {
+                        Text(
+                            "Ready to publish",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.tumbilColors().success,
+                        )
+                    }
+                }
+            }
             TumbilCard {
                 Text("Marketplace copy", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Space.sm))

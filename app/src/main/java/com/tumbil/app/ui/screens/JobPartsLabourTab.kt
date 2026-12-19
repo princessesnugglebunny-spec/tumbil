@@ -21,6 +21,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.os.SystemClock
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -179,10 +182,50 @@ private fun AddPartDialog(onDismiss: () -> Unit, onAdd: (String, Money) -> Unit)
 /** Labour tab: logged minutes and quick logging. */
 @Composable
 fun JobLabourTab(job: Job, container: AppContainer) {
+    var startedAt by rememberSaveable { mutableStateOf<Long?>(null) }
+    var elapsed by remember { mutableStateOf(0L) }
+    LaunchedEffect(startedAt) {
+        val start = startedAt
+        if (start == null) {
+            elapsed = 0L
+            return@LaunchedEffect
+        }
+        while (true) {
+            elapsed = SystemClock.elapsedRealtime() - start
+            delay(1_000)
+        }
+    }
     Column(
         modifier = Modifier.fillMaxSize().padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
+        TumbilCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Bench timer", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        formatTimer(elapsed),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = if (startedAt != null) {
+                            MaterialTheme.tumbilColors().accent
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                Button(onClick = {
+                    val start = startedAt
+                    if (start == null) {
+                        startedAt = SystemClock.elapsedRealtime()
+                    } else {
+                        val minutes = ((SystemClock.elapsedRealtime() - start) / 60_000).toInt()
+                            .coerceAtLeast(1)
+                        container.jobs.logLabour(job.id, minutes)
+                        startedAt = null
+                    }
+                }) { Text(if (startedAt == null) "Start" else "Stop") }
+            }
+        }
         TumbilCard {
             Text("Labour logged", style = MaterialTheme.typography.labelSmall)
             Text("${job.laborMinutes} min", style = MaterialTheme.typography.displaySmall)
@@ -208,5 +251,18 @@ fun JobLabourTab(job: Job, container: AppContainer) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** A duration as m:ss (or h:mm:ss past an hour). */
+private fun formatTimer(millis: Long): String {
+    val total = millis / 1000
+    val hours = total / 3600
+    val minutes = (total % 3600) / 60
+    val seconds = total % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%d:%02d".format(minutes, seconds)
     }
 }

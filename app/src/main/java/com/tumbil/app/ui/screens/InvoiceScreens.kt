@@ -42,6 +42,10 @@ import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import java.io.File
 import com.tumbil.core.model.InvoiceStatus
 import com.tumbil.core.rules.MoneyRules
 
@@ -49,6 +53,7 @@ import com.tumbil.core.rules.MoneyRules
 @Composable
 fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit) {
     val data by container.repositories.data.collectAsState()
+    val context = LocalContext.current
     val bas = MoneyRules.basSummary(data.invoices)
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -77,6 +82,37 @@ fun InvoicesScreen(container: AppContainer, onOpenInvoice: (String) -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    TextButton(onClick = {
+                        val rows = buildList {
+                            add("Invoice,Buyer,Issued,Total inc GST,GST,Ex GST")
+                            data.invoices
+                                .filter { it.status == InvoiceStatus.ISSUED || it.status == InvoiceStatus.PAID }
+                                .forEach { invoice ->
+                                    val split = MoneyRules.gstSplit(invoice.totalIncGst())
+                                    add(
+                                        listOf(
+                                            invoice.number,
+                                            invoice.buyerName.replace(',', ' '),
+                                            invoice.issuedAt?.toString()?.take(10).orEmpty(),
+                                            invoice.totalIncGst().plain(),
+                                            split.gst.plain(),
+                                            split.exGst.plain(),
+                                        ).joinToString(","),
+                                    )
+                                }
+                            add("TOTAL,,,${bas.totalIncGst.plain()},${bas.gstOnSales.plain()},${bas.salesExGst.plain()}")
+                        }
+                        val directory = File(context.cacheDir, "shared").apply { mkdirs() }
+                        val file = File(directory, "bas-summary.csv")
+                        file.writeText(rows.joinToString("\n"))
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/csv"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Export BAS"))
+                    }) { Text("Export CSV") }
                 }
             }
             if (data.invoices.isEmpty()) {

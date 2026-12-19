@@ -61,6 +61,16 @@ The WebView is the only network surface for browsing:
   declutter (text rules), extraction for import/Sniper;
 - login is Facebook's own; Tumbil only reads the `c_user` cookie to know you're signed in.
 
+## Distribution flavours
+
+`app` builds two flavours:
+
+- **github** - the full harness (accessibility assistant, floating overlay) for sideloading.
+- **play** - the accessibility service, the overlay and its permission are removed from the
+  manifest; Play Billing (`Subscription`) is enabled instead.
+
+CI builds the GitHub APKs and the Play bundle (`:app:bundlePlayRelease`) on every push.
+
 ## Safety model
 
 1. No password handling.

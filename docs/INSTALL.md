@@ -2,11 +2,13 @@
 
 ## Get the APK
 
-Download `app-debug.apk` from the rolling release:
+Download `app-github-debug.apk` or `app-github-release.apk` from the rolling release:
 
 **https://github.com/princessesnugglebunny-spec/tumbil/releases/tag/latest**
 
-Do not install the Actions artifact ZIP: it contains the APK and must be unzipped first.
+Do not install the Actions artifact ZIP: it contains the APKs (and the Play bundle) and must
+be unzipped first. The `play` flavour is not installable from here - it is uploaded to
+Google Play as an AAB (see [PLAY.md](PLAY.md)).
 
 ## First install
 

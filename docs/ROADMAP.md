@@ -91,21 +91,25 @@ learns from use.
 
 ## Now / Next / Later
 
+**Done since this roadmap was first written**
+- Memory suggestions with a review queue.
+- Swipe actions with haptics (jobs, inbox).
+- Chat distillation UI (Coach) and the deterministic close-the-sale chain.
+- Price-drop suggestions and a delivery dialog with a fee estimate.
+- iFixit research links, knowledge uploads with similarity replacement, the research browser.
+- Prompt-injection guard, proactive proposals, golden tests, session trust, undo journal.
+- Play flavour and subscription scaffold.
+
 **Now**
-- Chats device log and fix.
+- Chats and Import device log.
 - Confirm the tool loop on the device.
-- Memory auto-extraction with review.
-- Swipe actions and haptics (click UI).
 
 **Next**
-- Chat distillation into deal fields.
-- Deterministic close-the-sale chain.
-- Learned skills.
-- Price-drop engine and delivery fees.
-- Listing quality score.
+- Snipe sheet consolidation (the remaining Marketplace UX item).
+- Learned-skill promotion UI.
+- Listing quality score in the UI and BAS export.
 
 **Later**
-- Nightly background agent.
 - Tablet layouts, screenshot tests, snapshot paging.
 - Agent retro and usage-driven automations.
 

@@ -17,8 +17,9 @@ Tumbil includes a Model Context Protocol client for **Streamable HTTP** servers.
 - **stdio** servers: a phone app has no shell to spawn them, so a stdio server must be
   bridged to HTTP (for example with a small proxy on a computer or in Termux).
 - OAuth flows: only a bearer token is supported.
-- Automatic tool use by the agent: tools are listed and run by you, and the Copilot's tool
-  loop uses the built-in CRM tools, not remote MCP tools.
+- Automatic tool use is operator-gated: the Copilot's tool loop can call MCP tools
+  (`mcp.<name>`) alongside the built-in CRM tools and skills, but every MCP call asks in a
+  confirmation dialog before it runs.
 
 ## Example: a Marketplace MCP server
 

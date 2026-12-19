@@ -192,6 +192,7 @@ internal fun loadScripts(context: Context): Map<String, String> = listOf(
     "sync_threads",
     "publish_fill",
     "panel",
+    "badges",
 ).associateWith { name ->
     context.assets.open("marketplace/$name.js").bufferedReader().use { it.readText() }
 }

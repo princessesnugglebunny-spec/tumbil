@@ -652,6 +652,19 @@ private fun injectPageScripts(
             view.evaluateJavascript(scripts.getValue("zoom"), null)
         }
         view.evaluateJavascript(scripts.getValue("panel"), null)
+        val workspace = container.repositories.data.value
+        val owned = workspace.stock.mapNotNull { item ->
+            item.sourceListingUrl?.let(MarketplaceRules::itemIdFrom)
+        }
+        val wanted = workspace.deals
+            .filter { it.stage != com.tumbil.core.model.DealStage.SOLD && it.stage != com.tumbil.core.model.DealStage.LOST }
+            .map { it.wantedCategory.label }
+            .distinct()
+        view.evaluateJavascript(
+            "window.__tbOwnedIds = ${JSONArray(owned)}; window.__tbWanted = ${JSONArray(wanted)};",
+            null,
+        )
+        view.evaluateJavascript(scripts.getValue("badges"), null)
         val filters = container.repositories.settings.filterSettings()
         val wantsFilter = filters.hideAds || filters.hideSponsored || filters.hideShipping ||
             filters.blockedWords.isNotEmpty()

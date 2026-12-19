@@ -54,6 +54,7 @@ import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.MoneyText
 import com.tumbil.app.ui.components.StatusPill
+import com.tumbil.app.ui.components.DeliveryScheduleDialog
 import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.runAction
 import com.tumbil.app.ui.components.TicketCard
@@ -100,8 +101,7 @@ fun DealDetailScreen(
     var showDeleteDeal by rememberSaveable { mutableStateOf(false) }
     var showTradeIn by rememberSaveable { mutableStateOf(false) }
     var showClaim by rememberSaveable { mutableStateOf(false) }
-    var stairs by rememberSaveable { mutableStateOf(false) }
-    var removeOldUnit by rememberSaveable { mutableStateOf(false) }
+    var showDelivery by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         LedgerBody(
@@ -238,31 +238,7 @@ fun DealDetailScreen(
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Upstairs", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(checked = stairs, onCheckedChange = { stairs = it })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Remove old unit", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(checked = removeOldUnit, onCheckedChange = { removeOldUnit = it })
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    OutlinedButton(onClick = {
-                        scope.runAction(snackbar) {
-                            container.deals.scheduleDelivery(deal.id, DeliveryMethod.PICKUP)
-                        }
-                    }) { Text("Schedule pickup") }
-                    OutlinedButton(onClick = {
-                        scope.runAction(snackbar) {
-                            container.deals.scheduleDelivery(
-                                deal.id,
-                                DeliveryMethod.DELIVERY,
-                                stairs = stairs,
-                                removeOldUnit = removeOldUnit,
-                            )
-                        }
-                    }) { Text("Schedule delivery") }
-                }
+                TextButton(onClick = { showDelivery = true }) { Text("Schedule handover") }
                 TextButton(onClick = { showTradeIn = true }) { Text("Trade-in received") }
                 deal.tradeInStockId?.let { id ->
                     data.stock.firstOrNull { it.id == id }?.let { item ->
@@ -347,6 +323,27 @@ fun DealDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDeal = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showDelivery) {
+        DeliveryScheduleDialog(
+            centreCity = data.centerCity,
+            onDismiss = { showDelivery = false },
+            onSchedule = { method, address, scheduledAt, cost, stairsFlag, removeOld ->
+                scope.runAction(snackbar) {
+                    container.deals.scheduleDelivery(
+                        deal.id,
+                        method,
+                        address,
+                        scheduledAt,
+                        cost,
+                        stairsFlag,
+                        removeOld,
+                    )
+                }
+                showDelivery = false
             },
         )
     }

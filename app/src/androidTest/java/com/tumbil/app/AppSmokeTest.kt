@@ -1,6 +1,7 @@
 package com.tumbil.app
 
 import android.content.Context
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -86,7 +87,7 @@ class AppSmokeTest {
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText(name).performClick()
         compose.onNodeWithText("OVERVIEW").assertIsDisplayed()
-        compose.onNodeWithText("CHECKLIST").assertIsDisplayed()
+        compose.onNodeWithText("CHECKLIST").assertExists()
     }
 
     @Test

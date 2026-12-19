@@ -39,6 +39,7 @@ import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.SectionTitle
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.app.ui.theme.tumbilColors
 import com.tumbil.core.model.Job
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.MoneyRules

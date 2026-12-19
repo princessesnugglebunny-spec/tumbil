@@ -42,9 +42,6 @@ import com.tumbil.app.ui.components.StatusPill
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
-import android.content.Intent
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
 import java.io.File
 import com.tumbil.core.model.InvoiceStatus
 import com.tumbil.core.rules.MoneyRules

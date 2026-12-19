@@ -9,6 +9,7 @@ import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.tumbil.app.BuildConfig
@@ -66,7 +67,9 @@ class Subscription(private val context: Context) {
                     }
                 }
             }
-            .enablePendingPurchases()
+            .enablePendingPurchases(
+                PendingPurchasesParams.newBuilder().enableOneTimeProducts().build(),
+            )
             .build()
 
         client.startConnection(object : BillingClientStateListener {
@@ -87,8 +90,8 @@ class Subscription(private val context: Context) {
                         ),
                     )
                     .build()
-                client.queryProductDetailsAsync(query) { queryResult: BillingResult, productDetails ->
-                    val product = productDetails.firstOrNull()
+                client.queryProductDetailsAsync(query) { queryResult: BillingResult, details ->
+                    val product = details.productDetailsList.firstOrNull()
                     if (queryResult.responseCode != BillingClient.BillingResponseCode.OK || product == null) {
                         report("This subscription is not set up yet")
                         return@queryProductDetailsAsync
@@ -98,6 +101,11 @@ class Subscription(private val context: Context) {
                             listOf(
                                 BillingFlowParams.ProductDetailsParams.newBuilder()
                                     .setProductDetails(product)
+                                    .apply {
+                                        product.subscriptionOfferDetails?.firstOrNull()?.let {
+                                            setOfferToken(it.offerToken)
+                                        }
+                                    }
                                     .build(),
                             ),
                         )

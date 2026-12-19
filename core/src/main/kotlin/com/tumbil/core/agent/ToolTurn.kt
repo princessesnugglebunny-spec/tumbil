@@ -44,11 +44,23 @@ object ToolTurnParser {
     private val fence = Regex("```(?:json)?\\s*(.*?)\\s*```", RegexOption.DOT_MATCHES_ALL)
     private val argumentKeys = listOf("arguments", "args", "parameters", "input")
 
-    /** Returns the step for [reply] against [registry]. */
+    /**
+     * Returns the step for [reply] against [registry].
+     *
+     * Namespaced steps (`skill.` and `mcp.`) are valid even though they are
+     * not in the local registry: skills are read-only plans and MCP calls are
+     * remote, so both are routed by prefix.
+     */
     fun step(reply: String, registry: ToolRegistry): ToolStep {
         val call = parse(reply) ?: return ToolStep.Answer(reply.trim())
-        val tool = registry.get(call.name) ?: return ToolStep.Answer(reply.trim())
-        return ToolStep.Call(call, tool.mutating)
+        return when (ToolRouter.kindOf(call.name)) {
+            StepKind.SKILL -> ToolStep.Call(call, mutating = false)
+            StepKind.MCP -> ToolStep.Call(call, mutating = true)
+            StepKind.LOCAL -> {
+                val tool = registry.get(call.name) ?: return ToolStep.Answer(reply.trim())
+                ToolStep.Call(call, tool.mutating)
+            }
+        }
     }
 
     /** Parses the first tool call in [reply], or null. */

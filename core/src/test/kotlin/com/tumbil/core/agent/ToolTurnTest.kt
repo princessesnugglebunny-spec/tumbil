@@ -95,4 +95,18 @@ class ToolTurnTest {
         val call = ToolTurnParser.parse("""{"tool":"mcp.x","arguments":{"filter":{"max":10}}}""")!!
         assertEquals("""{"max":10}""", call.arguments["filter"])
     }
+
+    @Test
+    fun `skills and mcp calls are routed without being local tools`() {
+        val skill = ToolTurnParser.step("""{"tool":"skill.call-contact","arguments":{"contact":"Sam"}}""", world.tools)
+        assertTrue(skill is ToolStep.Call && !skill.mutating)
+        val mcp = ToolTurnParser.step("""{"tool":"mcp.search-actors","arguments":{"keywords":"Facebook Marketplace"}}""", world.tools)
+        assertTrue(mcp is ToolStep.Call && mcp.mutating)
+        assertEquals("search-actors", (mcp as ToolStep.Call).call.name.removePrefix("mcp."))
+    }
+
+    @Test
+    fun `an unknown local tool is still an answer`() {
+        assertTrue(ToolTurnParser.step("""{"tool":"nope","arguments":{}}""", world.tools) is ToolStep.Answer)
+    }
 }

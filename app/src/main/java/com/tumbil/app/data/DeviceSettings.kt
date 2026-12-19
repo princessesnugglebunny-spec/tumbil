@@ -40,6 +40,27 @@ class DeviceSettings(context: Context) {
         onboarding.value = prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
     }
 
+    private val autoBackup = MutableStateFlow(prefs.getBoolean(KEY_AUTO_BACKUP, false))
+
+    /** Whether a daily automatic backup is on. */
+    val autoBackupEnabled: StateFlow<Boolean> = autoBackup
+
+    /** Enables or disables the daily backup. */
+    fun saveAutoBackupEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_BACKUP, enabled).apply()
+        autoBackup.value = enabled
+    }
+
+    /** When the last automatic backup ran, or null. */
+    fun lastBackupAt(): Instant? = prefs.getString(KEY_LAST_BACKUP, null)?.let {
+        runCatching { Instant.parse(it) }.getOrNull()
+    }
+
+    /** Records an automatic backup. */
+    fun saveLastBackup(at: Instant) {
+        prefs.edit().putString(KEY_LAST_BACKUP, at.toString()).apply()
+    }
+
     /** Whether the animated weather background is on. */
     val liveBackgroundEnabled: StateFlow<Boolean> = liveBackground
 
@@ -96,6 +117,8 @@ class DeviceSettings(context: Context) {
         const val KEY_ONBOARDING_SEEN = "onboarding_seen"
         const val KEY_SEEDED = "seeded"
         const val KEY_LIVE_BACKGROUND = "live_background"
+        const val KEY_AUTO_BACKUP = "auto_backup"
+        const val KEY_LAST_BACKUP = "last_backup"
         const val KEY_WEATHER = "weather"
         const val KEY_WEATHER_AT = "weather_at"
     }

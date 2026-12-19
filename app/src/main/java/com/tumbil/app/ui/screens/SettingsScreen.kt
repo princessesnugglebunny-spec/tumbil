@@ -1,5 +1,8 @@
 package com.tumbil.app.ui.screens
 
+import com.tumbil.app.notify.AutoBackupScheduler
+import com.tumbil.app.ui.format.TumbilDates
+
 import android.os.Build
 
 import com.tumbil.core.update.UpdateRules
@@ -399,6 +402,31 @@ fun SettingsScreen(container: AppContainer) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val autoBackup by container.deviceSettings.autoBackupEnabled.collectAsState()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Daily automatic backup")
+                        Text(
+                            "Keeps the seven newest in the app's backups folder.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = autoBackup,
+                        onCheckedChange = {
+                            container.deviceSettings.saveAutoBackupEnabled(it)
+                            if (it) AutoBackupScheduler.schedule(context) else AutoBackupScheduler.cancel(context)
+                        },
+                    )
+                }
+                container.deviceSettings.lastBackupAt()?.let {
+                    Text(
+                        "Last backup ${TumbilDates.short(it)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             QuickSetupSection(container)

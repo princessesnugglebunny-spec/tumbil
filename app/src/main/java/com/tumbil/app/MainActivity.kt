@@ -13,6 +13,7 @@ import com.tumbil.app.ui.onboarding.OnboardingScreen
 import com.tumbil.app.ui.TumbilApp
 import com.tumbil.app.ui.theme.TumbilTheme
 import com.tumbil.core.model.Money
+import com.tumbil.core.rules.DeepLinkRules
 import com.tumbil.core.rules.MarketplaceRules
 
 /** The single activity hosting the Compose application. */
@@ -26,6 +27,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         container.deviceSettings.refresh()
         handleShare(intent)
+        handleDeepLink(intent)
         setContent {
             val lockEnabled by container.deviceSettings.appLockEnabled.collectAsState()
             val relockKey by container.deviceSettings.relockKey.collectAsState()
@@ -55,6 +57,16 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShare(intent)
+        handleDeepLink(intent)
+    }
+
+    /** Opens a `tumbil://` record link and consumes it. */
+    private fun handleDeepLink(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data?.toString() ?: return
+        val link = DeepLinkRules.parse(uri) ?: return
+        container.deepLinkIntent.open(link)
+        intent.data = null
     }
 
     override fun onStop() {

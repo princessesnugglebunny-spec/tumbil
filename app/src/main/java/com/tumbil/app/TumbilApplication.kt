@@ -1,6 +1,7 @@
 package com.tumbil.app
 
 import android.app.Application
+import com.tumbil.app.notify.AutoBackupScheduler
 import com.tumbil.app.notify.AutomationScheduler
 import com.tumbil.app.notify.ReminderScheduler
 import com.tumbil.app.notify.WeeklyDigestScheduler
@@ -16,5 +17,8 @@ class TumbilApplication : Application() {
         ReminderScheduler.schedule(this)
         AutomationScheduler.schedule(this)
         WeeklyDigestScheduler.schedule(this)
+        if (container.deviceSettings.autoBackupEnabled.value) {
+            AutoBackupScheduler.schedule(this)
+        }
     }
 }

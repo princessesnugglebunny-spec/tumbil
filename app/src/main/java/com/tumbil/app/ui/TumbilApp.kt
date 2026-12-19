@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.tumbil.core.model.ProposalStatus
+import com.tumbil.core.rules.DeepLinkKind
 import com.tumbil.core.weather.SkyRules
 import com.tumbil.core.weather.WeatherCondition
 import androidx.navigation.NavType
@@ -82,6 +83,17 @@ fun TumbilApp(container: AppContainer) {
         BottomDestination(Routes.MARKETPLACE, "Market", Icons.Outlined.Storefront),
     )
     val barTitle = container.agentBarTitle
+    val pendingLink = container.deepLinkIntent.pending
+    LaunchedEffect(pendingLink, data) {
+        val link = container.deepLinkIntent.consume() ?: return@LaunchedEffect
+        val target = when (link.kind) {
+            DeepLinkKind.DEAL -> Routes.deal(link.id)
+            DeepLinkKind.JOB -> Routes.job(link.id)
+            DeepLinkKind.INVOICE -> Routes.invoice(link.id)
+            DeepLinkKind.STOCK -> data.jobs.firstOrNull { it.stockItemId == link.id }?.let { Routes.job(it.id) }
+        }
+        if (target != null) nav.navigate(target)
+    }
 
     Scaffold(
         topBar = {

@@ -17,6 +17,7 @@ import com.tumbil.app.data.LocalRepositories
 import com.tumbil.app.data.SnapshotStore
 import com.tumbil.app.marketplace.MarketplacePageContext
 import com.tumbil.app.ui.AgentBarTitle
+import com.tumbil.app.ui.DeepLinkIntent
 import com.tumbil.app.ui.MarketplaceIntent
 import com.tumbil.app.ui.ResearchIntent
 import com.tumbil.app.media.PhotoStore
@@ -89,6 +90,9 @@ class AppContainer(context: Context) {
 
     /** A URL the research browser should open next. */
     val researchIntent = ResearchIntent()
+
+    /** A record link the app should open next. */
+    val deepLinkIntent = DeepLinkIntent()
 
     /** Checks the rolling release for a newer build. */
     val updateChecker = UpdateChecker()

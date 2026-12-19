@@ -50,6 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.tumbil.app.AppContainer
 import com.tumbil.app.messaging.ReplyShare
@@ -79,10 +85,13 @@ private fun threadColour(status: ConversationStatus): Color = when (status) {
 }
 
 /** Local inbox list, styled as a stack of thread cards. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit) {
     val data by container.repositories.data.collectAsState()
+    val haptic = LocalHapticFeedback.current
     var showNew by rememberSaveable { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<String?>(null) }
     val conversations = data.conversations.sortedByDescending { it.lastMessageAt }
 
     Box(Modifier.fillMaxSize()) {
@@ -101,6 +110,35 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit) {
                 ) {
                     items(conversations, key = { it.id }) { conversation ->
                         val last = data.messages.filter { it.conversationId == conversation.id }.maxByOrNull { it.at }
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                if (value == SwipeToDismissBoxValue.EndToStart) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    deleteTarget = conversation.id
+                                }
+                                false
+                            },
+                        )
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromStartToEnd = false,
+                            backgroundContent = {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.errorContainer)
+                                        .padding(horizontal = Space.lg),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    Text(
+                                        "Delete",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                }
+                            },
+                        ) {
                         TumbilCard(onClick = { onOpenConversation(conversation.id) }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
@@ -130,6 +168,7 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit) {
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -165,6 +204,24 @@ fun InboxScreen(container: AppContainer, onOpenConversation: (String) -> Unit) {
                 ) { Text("Start") }
             },
             dismissButton = { TextButton(onClick = { showNew = false }) { Text("Cancel") } },
+        )
+    }
+
+    val target = deleteTarget
+    if (target != null) {
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete this conversation?") },
+            text = { Text("The thread and its messages are removed. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    container.repositories.inbox.deleteConversation(target)
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text("Cancel") }
+            },
         )
     }
 }

@@ -22,6 +22,7 @@ enum class MessageSource(val label: String) {
     NOTIFICATION("Notification"),
     WEBVIEW("Web"),
     SHARE("Share"),
+    BRIDGE("Bridge"),
 }
 
 /** One message inside a conversation. */

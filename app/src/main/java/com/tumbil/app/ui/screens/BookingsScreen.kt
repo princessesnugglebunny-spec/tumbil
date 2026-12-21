@@ -29,9 +29,11 @@ import androidx.compose.ui.Modifier
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.EmptyState
 import com.tumbil.app.ui.components.Stamp
+import com.tumbil.app.ui.components.DeliveryScheduleDialog
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.DeliveryStatus
+import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.BookingRules
 
@@ -50,6 +52,8 @@ fun BookingsScreen(container: AppContainer) {
         .sortedBy { it.first }
         .groupBy { (at, _) -> at.toString().take(10) }
     var showNew by remember { mutableStateOf(false) }
+    var pickingDeal by remember { mutableStateOf(false) }
+    var deliveryFor by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm),
@@ -61,6 +65,7 @@ fun BookingsScreen(container: AppContainer) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.weight(1f))
+            TextButton(onClick = { pickingDeal = true }) { Text("New handover") }
             TextButton(onClick = { showNew = true }) { Text("New follow-up") }
         }
         if (bookings.isEmpty()) {
@@ -133,6 +138,53 @@ fun BookingsScreen(container: AppContainer) {
                 }
             }
         }
+        if (pickingDeal) {
+            val openDeals = data.deals.filter {
+                it.stage != DealStage.SOLD && it.stage != DealStage.LOST
+            }
+            AlertDialog(
+                onDismissRequest = { pickingDeal = false },
+                title = { Text("Book a handover") },
+                text = {
+                    Column {
+                        if (openDeals.isEmpty()) {
+                            Text("No open deals - open one from Deals first.")
+                        }
+                        openDeals.forEach { deal ->
+                            TextButton(onClick = {
+                                deliveryFor = deal.id
+                                pickingDeal = false
+                            }) { Text("${deal.buyerName} \u00b7 ${deal.stage.label}") }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { pickingDeal = false }) { Text("Cancel") }
+                },
+            )
+        }
+
+        val dealId = deliveryFor
+        if (dealId != null) {
+            DeliveryScheduleDialog(
+                centreCity = data.centerCity,
+                onDismiss = { deliveryFor = null },
+                onSchedule = { method, address, scheduledAt, cost, stairs, removeOldUnit ->
+                    container.deals.scheduleDelivery(
+                        dealId,
+                        method,
+                        address,
+                        scheduledAt,
+                        cost,
+                        stairs,
+                        removeOldUnit,
+                    )
+                    deliveryFor = null
+                },
+            )
+        }
+
         if (showNew) {
             var title by rememberSaveable { mutableStateOf("") }
             AlertDialog(

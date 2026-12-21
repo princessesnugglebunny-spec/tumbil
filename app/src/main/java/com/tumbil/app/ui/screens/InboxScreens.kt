@@ -253,6 +253,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onDelete
     val clipboard = LocalClipboardManager.current
 
     fun suggestReply() {
+        if (!container.aiReady()) return
         val buyer = messages.lastOrNull { it.direction == MessageDirection.INBOUND }?.body ?: return
         suggesting = true
         hint = null
@@ -418,7 +419,7 @@ fun ConversationScreen(container: AppContainer, conversationId: String, onDelete
                     ),
                 )
             }) { Text("Coach") }
-            if (container.llm.isConfigured()) {
+            if (container.aiReady()) {
                 TextButton(enabled = !suggesting, onClick = { suggestReply() }) {
                     Text(if (suggesting) "Drafting\u2026" else "Draft reply")
                 }

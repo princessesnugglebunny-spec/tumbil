@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.launch
+import com.tumbil.app.ui.components.BusyButton
+import com.tumbil.app.mcp.McpClient
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -263,6 +268,68 @@ fun QuickSetupSection(container: AppContainer) {
                 }
             },
         ) { Text("Set up") }
+        result?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * The Tumbil Bridge connection.
+ *
+ * The module runs inside Messenger; this pulls its events into the inbox on
+ * demand until it is proven on the device.
+ */
+@Composable
+fun BridgeSection(container: AppContainer) {
+    var url by rememberSaveable { mutableStateOf(container.agentSettings.bridgeUrl()) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    SectionLabel("Messenger bridge")
+    TumbilCard {
+        Text(
+            "Reads Marketplace buyer messages that the Tumbil Bridge module collects inside Messenger. Manual sync only until it is proven.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = { Text("Bridge URL") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BusyButton(text = "Sync now", busy = busy, onClick = {
+                container.agentSettings.saveBridgeUrl(url)
+                busy = true
+                result = null
+                scope.launch {
+                    val client = McpClient(url.trim(), "")
+                    result = client.initialize().fold(
+                        { name ->
+                            val call = client.callTool("orca.threads", JsonObject(emptyMap()))
+                            val text = call.getOrNull()?.text().orEmpty()
+                            val report = container.bridgeSync.sync(
+                                text.lines(),
+                                container.repositories.data.value.stock.map { it.name },
+                            )
+                            "$name: ${report.summary()}"
+                        },
+                        { error -> "Could not reach the bridge: ${error.message}" },
+                    )
+                    busy = false
+                }
+            })
+            TextButton(onClick = { container.agentSettings.saveBridgeUrl(url); result = "Saved" }) {
+                Text("Save URL")
+            }
+        }
         result?.let {
             Text(
                 it,

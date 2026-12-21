@@ -33,6 +33,7 @@ import com.tumbil.core.service.HandoverService
 import com.tumbil.core.service.JobService
 import com.tumbil.core.service.LearningService
 import com.tumbil.core.service.MemoryGraphService
+import com.tumbil.core.service.BridgeSyncService
 import com.tumbil.core.service.PromptLibrary
 import com.tumbil.core.service.PromptRepository
 import com.tumbil.core.service.KnowledgeRepository
@@ -89,6 +90,7 @@ class TestWorld {
     val memoryGraph = MemoryGraphService(agentRepo)
     val learning = LearningService(jobRepo, stockRepo, knowledge, clock)
     val promptLibrary = PromptLibrary(promptRepo, ids, clock)
+    val bridgeSync = BridgeSyncService(inbox, inboxRepo)
     val dashboard = DashboardService(
         stockRepo, jobRepo, salesRepo, inboxRepo, catalogRepo, agentRepo, deals, clock,
     )

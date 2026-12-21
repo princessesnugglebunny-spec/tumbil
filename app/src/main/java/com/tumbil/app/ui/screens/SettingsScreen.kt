@@ -511,6 +511,7 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
             }
 
             LearningSection(container)
+            BridgeSection(container)
 
             QuickSetupSection(container)
 

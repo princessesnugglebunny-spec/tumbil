@@ -86,6 +86,15 @@ class AgentSettings(context: Context) {
     /** Returns true when a key and model are present. */
     fun isConfigured(): Boolean = apiKey().isNotBlank() && model().isNotBlank()
 
+    /** Returns the bridge MCP URL. */
+    fun bridgeUrl(): String =
+        prefs.getString(KEY_BRIDGE_URL, "").orEmpty().ifBlank { DEFAULT_BRIDGE_URL }
+
+    /** Saves the bridge MCP URL. */
+    fun saveBridgeUrl(url: String) {
+        prefs.edit().putString(KEY_BRIDGE_URL, url.trim()).apply()
+    }
+
     private val mcpJson = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -161,6 +170,10 @@ class AgentSettings(context: Context) {
         const val KEY_TASK_MODEL = "task_model"
         const val KEY_MCP_URL = "mcp_url"
         const val KEY_MCP_SERVERS = "mcp_servers"
+        const val KEY_BRIDGE_URL = "bridge_url"
+
+        /** Loopback default of the bridge module. */
+        const val DEFAULT_BRIDGE_URL = "http://127.0.0.1:38571"
         const val KEY_MCP_TOKEN = "mcp_token"
     }
 }

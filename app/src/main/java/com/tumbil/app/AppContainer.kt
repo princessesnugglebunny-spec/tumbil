@@ -34,6 +34,7 @@ import com.tumbil.core.backup.BackupGateway
 import com.tumbil.core.backup.BackupService
 import com.tumbil.core.model.ReplyTemplate
 import com.tumbil.core.model.UuidIdGenerator
+import com.tumbil.core.service.BridgeSyncService
 import com.tumbil.core.service.CatalogService
 import com.tumbil.core.service.CustomerService
 import com.tumbil.core.service.DashboardService
@@ -137,6 +138,7 @@ class AppContainer(context: Context) {
     val jobs: JobService
     val deals: DealService
     val handover: HandoverService
+    val bridgeSync: BridgeSyncService
     val inbox: InboxService
     val invoices: InvoiceService
     val catalog: CatalogService
@@ -172,6 +174,7 @@ class AppContainer(context: Context) {
         jobs = JobService(repositories.jobs, repositories.stock, repositories.catalog, ids, clock)
         deals = DealService(repositories.sales, repositories.stock, repositories.jobs, ids, clock)
         handover = HandoverService(repositories.sales, repositories.stock, repositories.customers, stock, ids, clock)
+        bridgeSync = BridgeSyncService(inbox, repositories.inbox)
         inbox = InboxService(
             repositories.inbox,
             repositories.customers,

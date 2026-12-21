@@ -3,10 +3,11 @@ package com.tumbil.bridge
 import android.app.Notification
 import android.app.NotificationManager
 import com.tumbil.core.bridge.BridgeHost
-import com.tumbil.core.rules.ThreadPreview
-import com.tumbil.core.rules.ChatFilterRules
+import com.tumbil.core.bridge.ChatMessageEvent
+import com.tumbil.core.bridge.MarketplaceThreadRules
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
+import kotlinx.datetime.Clock
 
 /**
  * Tumbil Bridge.
@@ -32,13 +33,29 @@ class TumbilBridgeModule : XposedModule() {
             val notification = chain.args[1] as? Notification
             val title = notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
             val text = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-            if (ChatFilterRules.isMarketplaceThread(ThreadPreview(title, text))) {
-                NotificationBuffer.add("$title: $text")
+            val marketplace = MarketplaceThreadRules.isMarketplace(title, text)
+            if (marketplace && title.isNotBlank()) {
+                NotificationBuffer.add(
+                    ChatMessageEvent(
+                        host = host,
+                        threadId = threadId(title),
+                        threadTitle = title,
+                        sender = host.name.lowercase(),
+                        body = text,
+                        inbound = true,
+                        marketplace = marketplace,
+                        at = Clock.System.now(),
+                    ),
+                )
             }
             chain.proceed()
         }
         McpService.start(host)
     }
+
+    /** Stable thread key from the title until real thread ids are hooked. */
+    private fun threadId(title: String): String =
+        title.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "unknown" }
 
     private companion object {
         const val ORCA = "com.facebook.orca"

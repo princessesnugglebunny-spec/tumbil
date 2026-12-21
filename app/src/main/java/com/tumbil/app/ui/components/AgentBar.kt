@@ -117,7 +117,7 @@ private fun SearchField(modifier: Modifier = Modifier, onClick: () -> Unit) {
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = modifier.height(36.dp),
+        modifier = modifier.heightIn(min = 36.dp),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp),

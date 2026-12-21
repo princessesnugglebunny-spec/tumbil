@@ -71,7 +71,7 @@ fun TumbilBottomBar(
                     ) {
                         Icon(
                             destination.icon,
-                            contentDescription = destination.label,
+                            contentDescription = null,
                             tint = if (active) {
                                 MaterialTheme.colorScheme.primary
                             } else {

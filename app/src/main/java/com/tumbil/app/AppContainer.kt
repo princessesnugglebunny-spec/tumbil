@@ -219,6 +219,9 @@ class AppContainer(context: Context) {
         backup = BackupService(gateway)
     }
 
+    /** True when an AI call is configured and the operator consented to it. */
+    fun aiReady(): Boolean = llm.isConfigured() && deviceSettings.aiConsentGiven.value
+
     /** A short line on workspace size and write cost. */
     fun workspaceStats(): String {
         val data = repositories.data.value

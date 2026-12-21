@@ -90,7 +90,7 @@ internal fun importListing(
             notes = "Imported from Marketplace",
             sourceUrl = url.ifBlank { null },
         )
-        if (container.llm.isConfigured()) {
+        if (container.aiReady()) {
             scope.launch {
                 val reply = container.llm.extract(
                     "You extract structured listings from Facebook Marketplace pages.",

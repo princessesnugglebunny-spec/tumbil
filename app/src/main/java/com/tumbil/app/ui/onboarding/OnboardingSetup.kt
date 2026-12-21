@@ -83,7 +83,7 @@ fun OnboardingSetup(container: AppContainer) {
         val text = sentence.trim()
         if (text.isEmpty()) return
         val fallback = SetupRules.suggest(text, CityTables.load(context).points.keys)
-        if (!container.llm.isConfigured()) {
+        if (!container.aiReady()) {
             suggestion = fallback
             wanted = fallback.categories.toSet()
             return

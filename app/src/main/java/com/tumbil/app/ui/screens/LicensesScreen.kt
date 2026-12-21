@@ -17,7 +17,6 @@ private data class Credit(val name: String, val licence: String, val note: Strin
 private val upstream = listOf(
     Credit("Open Jarvis", "MIT", "Copyright (c) 2024 TokenArc - agent runtime"),
     Credit("myCRM", "MIT", "CRM core"),
-    Credit("OnlyMarketplace", "No licence", "Marketplace shell - all rights reserved"),
 )
 
 private val libraries = listOf(

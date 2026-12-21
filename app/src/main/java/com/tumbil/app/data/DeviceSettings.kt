@@ -68,6 +68,17 @@ class DeviceSettings(context: Context) {
         }.apply()
     }
 
+    private val aiConsent = MutableStateFlow(prefs.getBoolean(KEY_AI_CONSENT, false))
+
+    /** Whether the operator agreed to send prompts to their AI provider. */
+    val aiConsentGiven: StateFlow<Boolean> = aiConsent
+
+    /** Records the AI consent answer. */
+    fun saveAiConsent(given: Boolean) {
+        prefs.edit().putBoolean(KEY_AI_CONSENT, given).apply()
+        aiConsent.value = given
+    }
+
     private val blockShots = MutableStateFlow(prefs.getBoolean(KEY_BLOCK_SHOTS, false))
 
     /** Whether screenshots and the recents thumbnail are blocked. */
@@ -157,6 +168,7 @@ class DeviceSettings(context: Context) {
         const val KEY_AUTO_BACKUP = "auto_backup"
         const val KEY_PRO_UNTIL = "pro_until"
         const val KEY_BLOCK_SHOTS = "block_screenshots"
+        const val KEY_AI_CONSENT = "ai_consent"
         const val KEY_DISMISSED_SKILLS = "dismissed_skills"
         const val KEY_LAST_BACKUP = "last_backup"
         const val KEY_WEATHER = "weather"

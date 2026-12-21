@@ -1,12 +1,12 @@
 {
   "$schema": "brand-tokens-v1",
   "original": {
-    "name": "OnlyMarketplace",
-    "slug": "onlymarketplace",
-    "org": "alexboydray",
-    "domain": "onlymarketplace.example.com",
-    "package": "com.alex.onlymarketplace",
-    "namespace": "OnlyMarketplace"
+    "name": "Tumbil",
+    "slug": "tumbil",
+    "org": "tumbil",
+    "domain": "tumbil.app",
+    "package": "com.tumbil.app",
+    "namespace": "Tumbil"
   },
   "target": {
     "name": "Tumbil",

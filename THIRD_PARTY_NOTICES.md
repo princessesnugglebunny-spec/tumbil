@@ -28,12 +28,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Marketplace shell
-
-The Marketplace browser derives from **OnlyMarketplace**, which ships no
-licence file. All rights are reserved by its author; redistribution or
-commercial use needs permission.
-
 ## Apache-2.0 libraries
 
 AndroidX (Core, Activity, Lifecycle, Navigation, WorkManager, Biometric,

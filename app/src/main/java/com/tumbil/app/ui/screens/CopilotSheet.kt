@@ -106,6 +106,8 @@ fun CopilotSheet(
     var hint by remember { mutableStateOf<String?>(null) }
     var resume by remember { mutableStateOf<Resume?>(null) }
     var plan by remember { mutableStateOf<List<PlanStep>>(emptyList()) }
+    var pendingSend by remember { mutableStateOf<String?>(null) }
+    var askConsent by remember { mutableStateOf(false) }
     var mcpClients by remember { mutableStateOf<Map<String, McpClient>>(emptyMap()) }
     var mcpTools by remember { mutableStateOf<List<McpTool>>(emptyList()) }
     var mcpPrompt by remember { mutableStateOf<McpPrompt?>(null) }
@@ -264,6 +266,11 @@ fun CopilotSheet(
     fun send(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || busy) return
+        if (container.llm.isConfigured() && !container.deviceSettings.aiConsentGiven.value) {
+            pendingSend = trimmed
+            askConsent = true
+            return
+        }
         container.agent.suggestMemory(trimmed)
         lines = lines + ChatLine(trimmed, true)
         input = ""
@@ -286,6 +293,37 @@ fun CopilotSheet(
 
     LaunchedEffect(Unit) {
         if (!initialPrompt.isNullOrBlank()) send(initialPrompt)
+    }
+
+    if (askConsent) {
+        AlertDialog(
+            onDismissRequest = {
+                askConsent = false
+                pendingSend = null
+            },
+            title = { Text("Send to your AI provider?") },
+            text = {
+                Text(
+                    "Tumbil sends this question, the workspace snapshot and any open page text to " +
+                        "${container.llm.providerLabel()} with your own API key. Nothing goes to a Tumbil server.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    container.deviceSettings.saveAiConsent(true)
+                    askConsent = false
+                    val text = pendingSend
+                    pendingSend = null
+                    if (text != null) send(text)
+                }) { Text("Allow") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    askConsent = false
+                    pendingSend = null
+                }) { Text("Not now") }
+            },
+        )
     }
 
     val confirmPrompt = mcpPrompt

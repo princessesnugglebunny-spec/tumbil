@@ -21,6 +21,7 @@ object Routes {
     const val MCP = "mcp"
     const val BOOKINGS = "bookings"
     const val RESEARCH = "research"
+    const val LICENSES = "licenses"
     const val COPILOT = "copilot"
 
     /** Route for one job detail. */
@@ -55,6 +56,7 @@ object Routes {
         MCP -> "MCP tools"
         BOOKINGS -> "Bookings"
         RESEARCH -> "Research"
+        LICENSES -> "Licences"
         JOB -> "Job"
         DEAL -> "Deal"
         CONVERSATION -> "Conversation"

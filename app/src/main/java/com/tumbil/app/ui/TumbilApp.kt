@@ -46,6 +46,7 @@ import com.tumbil.app.ui.screens.InvoicesScreen
 import com.tumbil.app.ui.screens.JobDetailScreen
 import com.tumbil.app.ui.screens.JobsScreen
 import com.tumbil.app.ui.screens.KnowledgeScreen
+import com.tumbil.app.ui.screens.LicensesScreen
 import com.tumbil.app.ui.screens.MarketplaceScreen
 import com.tumbil.app.ui.screens.McpScreen
 import com.tumbil.app.ui.screens.PartsScreen
@@ -224,10 +225,11 @@ fun TumbilApp(container: AppContainer) {
                     },
                 )
             }
-            composable(Routes.SETTINGS) { SettingsScreen(container) }
+            composable(Routes.SETTINGS) { SettingsScreen(container, onOpen = { nav.navigate(it) }) }
             composable(Routes.MCP) { McpScreen(container) }
             composable(Routes.BOOKINGS) { BookingsScreen(container) }
             composable(Routes.RESEARCH) { ResearchScreen(container) }
+            composable(Routes.LICENSES) { LicensesScreen() }
             }
         }
     }

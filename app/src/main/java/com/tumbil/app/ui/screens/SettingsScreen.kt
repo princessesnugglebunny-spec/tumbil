@@ -75,7 +75,7 @@ import kotlinx.coroutines.launch
 /** Settings: agent provider, autonomy, Marketplace filters, SLA, permissions and backup. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(container: AppContainer) {
+fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
     val context = LocalContext.current
     val data by container.repositories.data.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -601,6 +601,7 @@ fun SettingsScreen(container: AppContainer) {
                 TextButton(onClick = { container.deviceSettings.saveOnboardingSeen(false) }) {
                     Text("Replay tutorial")
                 }
+                TextButton(onClick = { onOpen(Routes.LICENSES) }) { Text("Licences") }
             }
             Spacer(Modifier.padding(bottom = Space.xxl))
         }

@@ -38,7 +38,7 @@ jobs:
           TUMBIL_KEYSTORE_B64: ${{ secrets.TUMBIL_KEYSTORE_B64 }}
           TUMBIL_KEYSTORE_PASSWORD: ${{ secrets.TUMBIL_KEYSTORE_PASSWORD }}
           TUMBIL_KEY_ALIAS: ${{ secrets.TUMBIL_KEY_ALIAS }}
-        run: ./gradlew :app:assembleGithubDebug --no-daemon
+        run: ./gradlew :app:assembleGithubDebug :bridge:assembleDebug --no-daemon
 
       - name: Build release APK and Play bundle
         env:
@@ -60,6 +60,7 @@ jobs:
             app/build/outputs/apk/github/debug/*.apk
             app/build/outputs/apk/github/release/*.apk
             app/build/outputs/bundle/playRelease/*.aab
+            bridge/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Publish rolling release

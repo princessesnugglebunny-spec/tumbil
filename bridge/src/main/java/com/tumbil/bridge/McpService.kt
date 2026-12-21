@@ -1,0 +1,83 @@
+package com.tumbil.bridge
+
+import com.tumbil.core.bridge.BridgeHost
+import com.tumbil.core.bridge.BridgeMcpServer
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+
+/**
+ * The loopback MCP server inside the patched host app.
+ *
+ * Tumbil's MCP client connects to `http://127.0.0.1:38571`. The server is
+ * started once per process and only exposes tools with real handlers.
+ */
+object McpService {
+
+    /** Loopback port. */
+    const val PORT = 38571
+
+    @Volatile
+    private var started = false
+
+    /** Starts the server for [host], once. */
+    fun start(host: BridgeHost) {
+        if (started) return
+        val handlers = when (host) {
+            BridgeHost.ORCA -> mapOf("orca.threads" to { NotificationBuffer.lines().joinToString("\n") })
+            BridgeHost.KATANA -> emptyMap()
+        }
+        if (handlers.isEmpty()) return
+        started = true
+        val server = BridgeMcpServer(handlers)
+        Thread({ serve(server) }, "tumbil-bridge").start()
+    }
+
+    /** Accepts connections forever (until the process dies). */
+    private fun serve(server: BridgeMcpServer) {
+        try {
+            ServerSocket(PORT, 2, InetAddress.getLoopbackAddress()).use { socket ->
+                while (true) {
+                    socket.accept().use { client -> handle(client, server) }
+                }
+            }
+        } catch (error: Exception) {
+            // The host process is going away; nothing to report to.
+        }
+    }
+
+    /** Reads one HTTP request, answers with the JSON-RPC reply. */
+    private fun handle(client: Socket, server: BridgeMcpServer) {
+        val reader = BufferedReader(InputStreamReader(client.getInputStream()))
+        val requestLine = reader.readLine() ?: return
+        if (!requestLine.startsWith("POST")) return
+        var length = 0
+        while (true) {
+            val header = reader.readLine() ?: break
+            if (header.isEmpty()) break
+            if (header.startsWith("Content-Length:", ignoreCase = true)) {
+                length = header.substringAfter(':').trim().toIntOrNull() ?: 0
+            }
+        }
+        if (length <= 0) return
+        val chars = CharArray(length)
+        var read = 0
+        while (read < length) {
+            val count = reader.read(chars, read, length - read)
+            if (count < 0) break
+            read += count
+        }
+        val body = String(chars, 0, read)
+        val reply = server.handle(body) ?: "{}"
+        val bytes = reply.toByteArray(Charsets.UTF_8)
+        val writer = client.getOutputStream()
+        writer.write(
+            ("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" +
+                "Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
+        )
+        writer.write(bytes)
+        writer.flush()
+    }
+}

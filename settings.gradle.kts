@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "Tumbil"
 include(":core")
 include(":app")
+include(":bridge")

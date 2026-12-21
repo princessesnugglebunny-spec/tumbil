@@ -20,6 +20,7 @@ androidxTestRunner = "1.6.2"
 coroutines = "1.9.0"
 biometric = "1.1.0"
 detekt = "1.23.7"
+libxposed = "101"
 billing = "8.0.0"
 
 [libraries]
@@ -51,6 +52,7 @@ okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
+libxposed-api = { module = "io.github.libxposed:api", version.ref = "libxposed" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

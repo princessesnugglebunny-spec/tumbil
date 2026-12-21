@@ -1,0 +1,7 @@
+minApiVersion=101
+targetApiVersion=102
+moduleVersion=1.0.0
+moduleVersionCode=1
+moduleName=Tumbil Bridge
+moduleAuthor=Tumbil
+moduleDescription=Exposes Messenger and Marketplace signals to the Tumbil agent over local MCP.

@@ -3,7 +3,7 @@ package com.tumbil.bridge
 import android.app.Notification
 import android.app.NotificationManager
 import com.tumbil.core.bridge.BridgeHost
-import com.tumbil.core.model.ThreadPreview
+import com.tumbil.core.rules.ThreadPreview
 import com.tumbil.core.rules.ChatFilterRules
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam

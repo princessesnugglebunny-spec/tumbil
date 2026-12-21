@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -176,8 +177,9 @@ fun DashboardScreen(
     }
     var showAddStock by rememberSaveable { mutableStateOf(false) }
 
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth(),
         contentPadding = PaddingValues(bottom = Space.bottomInset),
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
@@ -413,6 +415,7 @@ fun DashboardScreen(
             }
         }
 
+    }
     }
 
     if (showAddStock) {

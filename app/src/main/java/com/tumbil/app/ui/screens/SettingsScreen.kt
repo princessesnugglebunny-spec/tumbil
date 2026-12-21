@@ -70,6 +70,7 @@ import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.model.AutomationKind
 import com.tumbil.core.model.SlaPolicy
 import com.tumbil.core.rules.MarketplaceRules
+import com.tumbil.core.rules.StockCsv
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -92,6 +93,49 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
     var customerMinutes by rememberSaveable { mutableStateOf(data.slaPolicy.customerSilenceMinutes.toString()) }
     var showImport by rememberSaveable { mutableStateOf(false) }
     var showPassphraseExport by rememberSaveable { mutableStateOf(false) }
+
+    val stockCsvImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+        }.getOrNull()
+        if (text == null) {
+            scope.launch { snackbar.showSnackbar("Could not read that file") }
+            return@rememberLauncherForActivityResult
+        }
+        val parsed = StockCsv.parse(text)
+        var added = 0
+        var updated = 0
+        parsed.rows.forEach { row ->
+            val existing = container.repositories.stock.find(row.id)
+            if (existing != null) {
+                container.stock.update(
+                    existing.copy(
+                        name = row.name,
+                        category = row.category,
+                        purchaseCost = row.purchase,
+                        salePrice = row.price,
+                        location = row.location,
+                        serial = row.serial,
+                    ),
+                )
+                updated += 1
+            } else {
+                container.stock.add(
+                    name = row.name,
+                    purchaseCost = row.purchase,
+                    category = row.category,
+                    salePrice = row.price,
+                    location = row.location,
+                    serial = row.serial,
+                )
+                added += 1
+            }
+        }
+        scope.launch {
+            snackbar.showSnackbar("Imported $added, updated $updated, skipped ${parsed.skipped}")
+        }
+    }
 
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -427,6 +471,7 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                     }) { Text("Export encrypted") }
                     OutlinedButton(onClick = { showPassphraseExport = true }) { Text("Export with passphrase") }
                     OutlinedButton(onClick = { showImport = true }) { Text("Import") }
+                    OutlinedButton(onClick = { stockCsvImport.launch(arrayOf("text/*")) }) { Text("Import CSV") }
                 }
                 Text(
                     "Keystore encryption restores on this install only. A passphrase export restores on any phone. The plain export is portable but unencrypted.",

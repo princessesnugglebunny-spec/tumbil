@@ -174,7 +174,6 @@ class AppContainer(context: Context) {
         jobs = JobService(repositories.jobs, repositories.stock, repositories.catalog, ids, clock)
         deals = DealService(repositories.sales, repositories.stock, repositories.jobs, ids, clock)
         handover = HandoverService(repositories.sales, repositories.stock, repositories.customers, stock, ids, clock)
-        bridgeSync = BridgeSyncService(inbox, repositories.inbox)
         inbox = InboxService(
             repositories.inbox,
             repositories.customers,
@@ -182,6 +181,7 @@ class AppContainer(context: Context) {
             clock,
             slaPolicy = { repositories.settings.slaPolicy() },
         )
+        bridgeSync = BridgeSyncService(inbox, repositories.inbox)
         invoices = InvoiceService(repositories.billing, repositories.sales, repositories.stock, ids, clock)
         knowledge = KnowledgeService(repositories.knowledge, ids, clock)
         sniper = SniperService(repositories.sniper, stock, ids, clock)

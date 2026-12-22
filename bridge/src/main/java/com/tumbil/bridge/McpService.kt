@@ -43,18 +43,29 @@ object McpService {
     /** Accepts connections forever (until the process dies). */
     private fun serve(server: BridgeMcpServer) {
         try {
-            ServerSocket(PORT, 2, InetAddress.getLoopbackAddress()).use { socket ->
+            ServerSocket(PORT, 4, InetAddress.getLoopbackAddress()).use { socket ->
                 while (true) {
-                    socket.accept().use { client -> handle(client, server) }
+                    val client = socket.accept()
+                    Thread({ client.use { handle(it, server) } }, "tumbil-bridge-conn").start()
                 }
             }
         } catch (error: Exception) {
-            // The host process is going away; nothing to report to.
+            android.util.Log.w("TumbilBridge", "MCP server stopped", error)
         }
     }
 
     /** Reads one HTTP request, answers with the JSON-RPC reply. */
     private fun handle(client: Socket, server: BridgeMcpServer) {
+        try {
+            client.soTimeout = 10_000
+            answer(client, server)
+        } catch (error: Exception) {
+            android.util.Log.w("TumbilBridge", "MCP request failed", error)
+        }
+    }
+
+    /** Reads one request and writes the reply. */
+    private fun answer(client: Socket, server: BridgeMcpServer) {
         val reader = BufferedReader(InputStreamReader(client.getInputStream()))
         val requestLine = reader.readLine() ?: return
         if (!requestLine.startsWith("POST")) return

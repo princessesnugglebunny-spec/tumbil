@@ -27,12 +27,16 @@ class TumbilBridgeModule : XposedModule() {
             KATANA -> BridgeHost.KATANA
             else -> return
         }
+        // Serve first: a hook failure must not take the bridge down.
+        McpService.start(host) { hostVersion }
+
         val notify = NotificationManager::class.java.getMethod(
             "notify",
             Int::class.javaPrimitiveType,
             Notification::class.java,
         )
-        hook(notify).intercept { chain ->
+        runCatching {
+            hook(notify).intercept { chain ->
             val notification = chain.args[1] as? Notification
             val title = notification?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
             val text = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
@@ -52,7 +56,11 @@ class TumbilBridgeModule : XposedModule() {
                 )
             }
             chain.proceed()
+            }
+        }.onFailure {
+            android.util.Log.w("TumbilBridge", "notification hook failed", it)
         }
+        runCatching {
         val onCreate = android.app.Application::class.java.getMethod("onCreate")
         hook(onCreate).intercept { chain ->
             val app = chain.thisObject as? android.app.Application
@@ -63,7 +71,9 @@ class TumbilBridgeModule : XposedModule() {
             }
             chain.proceed()
         }
-        McpService.start(host) { hostVersion }
+        }.onFailure {
+            android.util.Log.w("TumbilBridge", "version hook failed", it)
+        }
     }
 
     /** Stable thread key from the title until real thread ids are hooked. */

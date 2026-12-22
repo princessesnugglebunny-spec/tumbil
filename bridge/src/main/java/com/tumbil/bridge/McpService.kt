@@ -36,6 +36,7 @@ object McpService {
         }
         if (handlers.isEmpty()) return
         started = true
+        android.util.Log.i("TumbilBridge", "starting MCP for $host")
         val server = BridgeMcpServer(handlers)
         Thread({ serve(server) }, "tumbil-bridge").start()
     }
@@ -44,8 +45,10 @@ object McpService {
     private fun serve(server: BridgeMcpServer) {
         try {
             ServerSocket(PORT, 4, InetAddress.getLoopbackAddress()).use { socket ->
+                android.util.Log.i("TumbilBridge", "MCP listening on $PORT")
                 while (true) {
                     val client = socket.accept()
+                    android.util.Log.i("TumbilBridge", "connection from ${client.inetAddress}")
                     Thread({ client.use { handle(it, server) } }, "tumbil-bridge-conn").start()
                 }
             }
@@ -68,6 +71,7 @@ object McpService {
     private fun answer(client: Socket, server: BridgeMcpServer) {
         val reader = BufferedReader(InputStreamReader(client.getInputStream()))
         val requestLine = reader.readLine() ?: return
+        android.util.Log.i("TumbilBridge", "request: ${requestLine.take(60)}")
         if (!requestLine.startsWith("POST")) return
         var length = 0
         while (true) {
@@ -87,6 +91,7 @@ object McpService {
         }
         val body = String(chars, 0, read)
         val reply = server.handle(body) ?: "{}"
+        android.util.Log.i("TumbilBridge", "replying with ${reply.length} chars")
         val bytes = reply.toByteArray(Charsets.UTF_8)
         val writer = client.getOutputStream()
         writer.write(

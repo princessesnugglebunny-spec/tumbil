@@ -1,6 +1,8 @@
 package com.tumbil.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -46,7 +48,10 @@ fun ImportDraftDialog(
         onDismissRequest = onDismiss,
         title = { Text("Import listing") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
                 Text(
                     "Review before it becomes stock.",
                     style = MaterialTheme.typography.bodyMedium,

@@ -44,7 +44,6 @@ class TumbilBridgeModule : XposedModule() {
     }
 
     override fun onPackageReady(param: PackageReadyParam) {
-        hostVersion = param.applicationInfo.versionName ?: hostVersion
         serveHost(param.packageName)
     }
 
@@ -91,6 +90,21 @@ class TumbilBridgeModule : XposedModule() {
             }
         }.onFailure {
             android.util.Log.w("TumbilBridge", "notification hook failed", it)
+        }
+
+        runCatching {
+            val onCreate = android.app.Application::class.java.getMethod("onCreate")
+            hook(onCreate).intercept { chain ->
+                val app = chain.thisObject as? android.app.Application
+                if (app != null) {
+                    hostVersion = runCatching {
+                        app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
+                    }.getOrDefault("unknown")
+                }
+                chain.proceed()
+            }
+        }.onFailure {
+            android.util.Log.w("TumbilBridge", "version hook failed", it)
         }
     }
 

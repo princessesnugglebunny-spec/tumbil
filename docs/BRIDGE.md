@@ -29,12 +29,34 @@ java -jar npatch.jar -m bridge-debug.apk -k tumbil.jks <storepass> tumbil <keypa
 
 - Local mode (`--manager`, the default) keeps modules in NPatch Manager; `-m`
   embeds them.
+- `-npa` signs with NPatch's built-in key. This NPatch build rejects our stable
+  JKS keystore ("Wrong version of key store"), so keep using `-npa` until that
+  is resolved - consistently, so updates install over each other.
 - Keep the signature bypass enabled.
 - **The patched app has a different signature, so the original must be
   uninstalled first** - that deletes the Messenger session and can trigger a
   Facebook checkpoint. Patch Messenger first, not Facebook, and confirm before
   installing.
 - Every host update means repatching.
+
+## Verify on device
+
+```bash
+adb install -r com.facebook.orca-npatched.apk
+adb shell monkey -p com.facebook.orca -c android.intent.category.LAUNCHER 1
+adb forward tcp:38571 tcp:38571
+curl -s -X POST http://127.0.0.1:38571 -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"orca.diagnostics","arguments":{}}}'
+```
+
+- Check the device-side listener *without* any forward first:
+  `adb shell "cat /proc/net/tcp /proc/net/tcp6" | grep -i 96AB` (`0x96AB` is
+  38571). `adb forward` binds the port on the machine running adb, so a
+  listener there proves nothing about the bridge.
+- The module binds IPv4 `127.0.0.1` explicitly: `getLoopbackAddress()` is `::1`
+  on Android, which the Tumbil client and adb forwarding cannot reach.
+- The loader logs to `/sdcard/Android/media/<host>/npatch/log/`; it proves the
+  framework ran, not what the module did.
 
 ## Connect Tumbil
 

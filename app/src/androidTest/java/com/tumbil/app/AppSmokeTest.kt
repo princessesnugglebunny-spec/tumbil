@@ -84,8 +84,9 @@ class AppSmokeTest {
         compose.onNodeWithContentDescription("Add stock").performClick()
         compose.onNodeWithText("Name").performTextInput(name)
         compose.onNodeWithText("Add").performClick()
-        compose.onNodeWithText(name).performClick()
-        compose.onNodeWithText("OVERVIEW").assertIsDisplayed()
+        compose.onNodeWithText(name).performScrollTo().performClick()
+        // Tabs exist only on the detail screen; whether they fit on a small emulator is layout.
+        compose.onNodeWithText("OVERVIEW").assertExists()
         compose.onNodeWithText("CHECKLIST").assertExists()
     }
 

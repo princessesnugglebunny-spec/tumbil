@@ -22,6 +22,10 @@ object McpService {
     @Volatile
     private var started = false
 
+    /** Whether the notification hook is installed in this process. */
+    @Volatile
+    var hooksInstalled: Boolean = false
+
     /** Starts the server for [host], once. */
     fun start(host: BridgeHost, version: () -> String = { "unknown" }) {
         if (started) return
@@ -29,7 +33,8 @@ object McpService {
             BridgeHost.ORCA -> mapOf(
                 "orca.threads" to { NotificationBuffer.lines().joinToString("\n") },
                 "orca.diagnostics" to {
-                    "host=com.facebook.orca version=${version()} buffered=${NotificationBuffer.lines().size}"
+                    "host=com.facebook.orca version=${version()} hooks=$hooksInstalled " +
+                        "buffered=${NotificationBuffer.lines().size}"
                 },
             )
             BridgeHost.KATANA -> emptyMap()

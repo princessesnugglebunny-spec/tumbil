@@ -64,7 +64,7 @@ class TumbilBridgeModule : XposedModule() {
             Int::class.javaPrimitiveType,
             Notification::class.java,
         )
-        runCatching {
+        val notifyHook = runCatching {
             hook(notify).intercept { chain ->
                 val notification = chain.args[1] as? Notification
                 val title = notification?.extras
@@ -88,7 +88,9 @@ class TumbilBridgeModule : XposedModule() {
                 }
                 chain.proceed()
             }
-        }.onFailure {
+        }
+        McpService.hooksInstalled = notifyHook.isSuccess
+        notifyHook.onFailure {
             android.util.Log.w("TumbilBridge", "notification hook failed", it)
         }
 

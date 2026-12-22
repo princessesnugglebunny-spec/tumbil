@@ -53,8 +53,10 @@ curl -s -X POST http://127.0.0.1:38571 -H 'Content-Type: application/json' \
   `adb shell "cat /proc/net/tcp /proc/net/tcp6" | grep -i 96AB` (`0x96AB` is
   38571). `adb forward` binds the port on the machine running adb, so a
   listener there proves nothing about the bridge.
-- The module binds IPv4 `127.0.0.1` explicitly: `getLoopbackAddress()` is `::1`
-  on Android, which the Tumbil client and adb forwarding cannot reach.
+- The module binds the IPv6 wildcard and serves only loopback peers: Android's
+  JVM opens dual-stack sockets even for an IPv4 address, and an IPv4 connection
+  to a `::ffff:127.0.0.1` bind never completes on the SM-X230. Both `127.0.0.1`
+  and `::1` reach it.
 - The loader logs to `/sdcard/Android/media/<host>/npatch/log/`; it proves the
   framework ran, not what the module did.
 
@@ -66,7 +68,8 @@ Press **Sync now**; Tumbil calls `orca.threads` and imports the events through
 
 ## Limits
 
-- Loopback only; the module binds 127.0.0.1.
+- Loopback only: the socket is dual-stack, but non-loopback peers are closed
+  before a request is read.
 - Notification-derived events have no real thread id yet (the thread title is
   the key) and no thread URL.
 - Deeper hooks (thread list, messages, thread URL, reply draft) need on-device

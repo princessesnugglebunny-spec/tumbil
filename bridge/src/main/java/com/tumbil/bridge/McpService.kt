@@ -44,12 +44,17 @@ object McpService {
     /** Accepts connections forever (until the process dies). */
     private fun serve(server: BridgeMcpServer) {
         try {
-            // Explicit IPv4: getLoopbackAddress() is ::1 on Android, which the
-            // Tumbil client (http://127.0.0.1:38571) cannot reach.
-            ServerSocket(PORT, 4, InetAddress.getByName("127.0.0.1")).use { socket ->
+            // The Android JVM opens dual-stack sockets even for an IPv4 address, and
+            // an IPv4 connection to a ::ffff:127.0.0.1 bind never completes here. The
+            // IPv6 wildcard accepts both families; non-loopback peers are dropped.
+            ServerSocket(PORT, 4, InetAddress.getByName("::")).use { socket ->
                 android.util.Log.i("TumbilBridge", "MCP listening on $PORT")
                 while (true) {
                     val client = socket.accept()
+                    if (!client.inetAddress.isLoopbackAddress) {
+                        client.close()
+                        continue
+                    }
                     android.util.Log.i("TumbilBridge", "connection from ${client.inetAddress}")
                     Thread({ client.use { handle(it, server) } }, "tumbil-bridge-conn").start()
                 }

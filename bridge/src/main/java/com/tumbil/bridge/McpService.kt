@@ -44,7 +44,9 @@ object McpService {
     /** Accepts connections forever (until the process dies). */
     private fun serve(server: BridgeMcpServer) {
         try {
-            ServerSocket(PORT, 4, InetAddress.getLoopbackAddress()).use { socket ->
+            // Explicit IPv4: getLoopbackAddress() is ::1 on Android, which the
+            // Tumbil client (http://127.0.0.1:38571) cannot reach.
+            ServerSocket(PORT, 4, InetAddress.getByName("127.0.0.1")).use { socket ->
                 android.util.Log.i("TumbilBridge", "MCP listening on $PORT")
                 while (true) {
                     val client = socket.accept()

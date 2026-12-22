@@ -33,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -64,7 +63,6 @@ import com.tumbil.app.ui.components.runAction
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
-import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.ApplianceCategory
 import com.tumbil.core.model.DealStage

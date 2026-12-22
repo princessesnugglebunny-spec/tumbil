@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.tumbil.app.ui.components.LedgerBody
 import com.tumbil.app.ui.components.SectionTitle
 import com.tumbil.app.ui.components.TumbilCard

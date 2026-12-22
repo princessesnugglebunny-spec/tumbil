@@ -14,7 +14,6 @@ import com.tumbil.core.model.Job
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.rules.AutomationInputs
 import com.tumbil.core.backup.BackupBundle
-import com.tumbil.core.model.ProposalStatus
 import com.tumbil.core.rules.AutomationRules
 import com.tumbil.core.rules.ProactiveRules
 import java.util.concurrent.TimeUnit

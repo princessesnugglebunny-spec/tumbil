@@ -1,3 +1,4 @@
+import java.util.Base64
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -16,9 +17,32 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        create("stable") {
+            val encoded = System.getenv("TUMBIL_KEYSTORE_B64")
+            if (!encoded.isNullOrBlank()) {
+                val keystore = layout.buildDirectory.file("keystore/tumbil.jks").get().asFile
+                keystore.parentFile?.mkdirs()
+                keystore.writeBytes(java.util.java.util.Base64.getDecoder().decode(encoded))
+                storeFile = keystore
+                storePassword = System.getenv("TUMBIL_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TUMBIL_KEY_ALIAS") ?: "tumbil"
+                keyPassword = System.getenv("TUMBIL_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (!System.getenv("TUMBIL_KEYSTORE_B64").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
+        }
         release {
             isMinifyEnabled = false
+            if (!System.getenv("TUMBIL_KEYSTORE_B64").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
         }
     }
 

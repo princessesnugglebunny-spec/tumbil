@@ -75,6 +75,7 @@ jobs:
           files: |
             app/build/outputs/apk/github/debug/app-github-debug.apk
             app/build/outputs/apk/github/release/app-github-release.apk
+            bridge/build/outputs/apk/debug/*.apk
 
   ui-test:
     runs-on: ubuntu-latest

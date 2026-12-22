@@ -11,6 +11,16 @@ object NotificationBuffer {
 
     private val items = CopyOnWriteArrayList<String>()
 
+    private val seen = java.util.concurrent.atomic.AtomicInteger()
+
+    /** Counts every notification the hook observed, kept or not. */
+    fun noteSeen() {
+        seen.incrementAndGet()
+    }
+
+    /** How many notifications were observed in this process. */
+    fun seenCount(): Int = seen.get()
+
     /** Adds one event, encoded for the wire, dropping the oldest. */
     fun add(event: BridgeEvent) {
         items.add(BridgeCodec.encode(event))

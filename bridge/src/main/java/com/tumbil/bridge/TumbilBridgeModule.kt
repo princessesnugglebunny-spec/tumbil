@@ -59,34 +59,40 @@ class TumbilBridgeModule : XposedModule() {
         if (hooksInstalled) return
         hooksInstalled = true
 
-        val notify = NotificationManager::class.java.getMethod(
-            "notify",
-            Int::class.javaPrimitiveType,
-            Notification::class.java,
+        // Messenger posts through the tagged overloads, not just notify(id, n).
+        val manager = NotificationManager::class.java
+        val notifyTargets = listOf(
+            manager.getMethod("notify", Int::class.javaPrimitiveType, Notification::class.java),
+            manager.getMethod(
+                "notify",
+                String::class.java,
+                Int::class.javaPrimitiveType,
+                Notification::class.java,
+            ),
+            manager.getMethod(
+                "notifyAsPackage",
+                String::class.java,
+                String::class.java,
+                Int::class.javaPrimitiveType,
+                Notification::class.java,
+            ),
         )
         val notifyHook = runCatching {
-            hook(notify).intercept { chain ->
-                val notification = chain.args[1] as? Notification
-                val title = notification?.extras
-                    ?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-                val text = notification?.extras
-                    ?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-                val marketplace = MarketplaceThreadRules.isMarketplace(title, text)
-                if (marketplace && title.isNotBlank()) {
-                    NotificationBuffer.add(
-                        ChatMessageEvent(
-                            host = host,
-                            threadId = threadId(title),
-                            threadTitle = title,
-                            sender = host.name.lowercase(),
-                            body = text,
-                            inbound = true,
-                            marketplace = marketplace,
-                            at = Clock.System.now(),
-                        ),
-                    )
+            notifyTargets.forEach { method ->
+                val tagIndex = when (method.parameterCount) {
+                    3 -> 0 // notify(tag, id, notification)
+                    4 -> 1 // notifyAsPackage(packageName, tag, id, notification)
+                    else -> -1 // notify(id, notification)
                 }
-                chain.proceed()
+                hook(method).intercept { chain ->
+                    val args = chain.args
+                    val notification = args.lastOrNull() as? Notification
+                    val tag = (args.getOrNull(tagIndex) as? String)?.takeIf { it.isNotBlank() }
+                    if (notification != null) {
+                        record(host, tag, notification)
+                    }
+                    chain.proceed()
+                }
             }
         }
         McpService.hooksInstalled = notifyHook.isSuccess
@@ -110,7 +116,30 @@ class TumbilBridgeModule : XposedModule() {
         }
     }
 
-    /** Stable thread key from the title until real thread ids are hooked. */
+    /** Keeps Marketplace-looking notifications, tagged by their thread key. */
+    private fun record(host: BridgeHost, tag: String?, notification: Notification) {
+        NotificationBuffer.noteSeen()
+        val title = notification.extras
+            ?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = notification.extras
+            ?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        val marketplace = MarketplaceThreadRules.isMarketplace(title, text)
+        if (!marketplace || title.isBlank()) return
+        NotificationBuffer.add(
+            ChatMessageEvent(
+                host = host,
+                threadId = tag ?: threadId(title),
+                threadTitle = title,
+                sender = host.name.lowercase(),
+                body = text,
+                inbound = true,
+                marketplace = marketplace,
+                at = Clock.System.now(),
+            ),
+        )
+    }
+
+    /** Stable thread key from the title when the host posts no tag. */
     private fun threadId(title: String): String =
         title.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "unknown" }
 

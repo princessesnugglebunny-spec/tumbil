@@ -76,6 +76,7 @@ object BridgeToolCatalog {
         BridgeTool("orca.threads", "List Marketplace threads", mutating = false),
         BridgeTool("orca.messages", "Read one thread's messages", mutating = false),
         BridgeTool("orca.reply", "Put a reply in the thread draft; the operator sends it", mutating = true),
+        BridgeTool("orca.diagnostics", "Host version, hook state and buffer counts", mutating = false),
     )
 
     /** Facebook tools. */

@@ -18,6 +18,9 @@ import kotlinx.datetime.Clock
  */
 class TumbilBridgeModule : XposedModule() {
 
+    @Volatile
+    private var hostVersion: String = "unknown"
+
     override fun onPackageLoaded(param: PackageLoadedParam) {
         val host = when (param.packageName) {
             ORCA -> BridgeHost.ORCA
@@ -50,7 +53,17 @@ class TumbilBridgeModule : XposedModule() {
             }
             chain.proceed()
         }
-        McpService.start(host)
+        val onCreate = android.app.Application::class.java.getMethod("onCreate")
+        hook(onCreate).intercept { chain ->
+            val app = chain.thisObject as? android.app.Application
+            if (app != null) {
+                hostVersion = runCatching {
+                    app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
+                }.getOrDefault("unknown")
+            }
+            chain.proceed()
+        }
+        McpService.start(host) { hostVersion }
     }
 
     /** Stable thread key from the title until real thread ids are hooked. */

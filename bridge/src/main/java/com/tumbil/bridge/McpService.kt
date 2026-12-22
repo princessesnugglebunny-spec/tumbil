@@ -23,10 +23,15 @@ object McpService {
     private var started = false
 
     /** Starts the server for [host], once. */
-    fun start(host: BridgeHost) {
+    fun start(host: BridgeHost, version: () -> String = { "unknown" }) {
         if (started) return
         val handlers = when (host) {
-            BridgeHost.ORCA -> mapOf("orca.threads" to { NotificationBuffer.lines().joinToString("\n") })
+            BridgeHost.ORCA -> mapOf(
+                "orca.threads" to { NotificationBuffer.lines().joinToString("\n") },
+                "orca.diagnostics" to {
+                    "host=com.facebook.orca version=${version()} buffered=${NotificationBuffer.lines().size}"
+                },
+            )
             BridgeHost.KATANA -> emptyMap()
         }
         if (handlers.isEmpty()) return

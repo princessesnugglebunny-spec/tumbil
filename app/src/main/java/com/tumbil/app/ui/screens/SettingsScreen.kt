@@ -551,10 +551,10 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                             result.onSuccess { release ->
                                 val remote = UpdateRules.buildNumber(release.name)
                                 if (UpdateRules.isNewer(BuildConfig.VERSION_CODE, remote)) {
-                                    updateMessage = "Update available: build $remote"
+                                    updateMessage = "Update available: build $remote (installed ${BuildConfig.VERSION_CODE})"
                                     updateUrl = release.apkUrl ?: Distribution.RELEASE_PAGE
                                 } else {
-                                    updateMessage = "You are on the latest build."
+                                    updateMessage = "You are on the latest build (${BuildConfig.VERSION_CODE})."
                                 }
                             }.onFailure { updateMessage = it.message }
                         }

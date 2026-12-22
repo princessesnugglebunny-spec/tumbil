@@ -31,6 +31,18 @@ class UpdateRulesTest {
     }
 
     @Test
+    fun `the app apk wins over the bridge apk`() {
+        val payload = """
+            {"tag_name":"latest","name":"Latest build \u00b7 233","assets":[
+              {"name":"bridge-debug.apk","browser_download_url":"https://example.test/bridge.apk"},
+              {"name":"app-github-debug.apk","browser_download_url":"https://example.test/debug.apk"},
+              {"name":"app-github-release.apk","browser_download_url":"https://example.test/release.apk"}
+            ]}
+        """.trimIndent()
+        assertEquals("https://example.test/release.apk", UpdateRules.releaseFrom(payload)!!.apkUrl)
+    }
+
+    @Test
     fun `missing fields degrade`() {
         assertNull(UpdateRules.releaseFrom("""{"name":"no tag"}"""))
         assertNull(UpdateRules.releaseFrom("not json"))

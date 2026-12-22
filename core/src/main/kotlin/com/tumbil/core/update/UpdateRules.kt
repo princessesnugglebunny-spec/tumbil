@@ -31,12 +31,24 @@ object UpdateRules {
         val tag = (element["tag_name"] as? JsonPrimitive)?.contentOrNull ?: return null
         val name = (element["name"] as? JsonPrimitive)?.contentOrNull ?: tag
         val assets = element["assets"] as? JsonArray ?: JsonArray(emptyList())
+        // Prefer the app release APK: the release also holds the debug and bridge APKs.
         val apk = assets
             .mapNotNull { it as? JsonObject }
-            .firstOrNull { (it["name"] as? JsonPrimitive)?.contentOrNull?.endsWith(".apk") == true }
-            ?.get("browser_download_url")
-            ?.let { it as? JsonPrimitive }
-            ?.contentOrNull
+            .mapNotNull { asset ->
+                val assetName = (asset["name"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+                val url = (asset["browser_download_url"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+                if (!assetName.endsWith(".apk")) return@mapNotNull null
+                assetName to url
+            }
+            .minByOrNull { (assetName, _) ->
+                when {
+                    assetName == "app-github-release.apk" -> 0
+                    assetName == "app-github-debug.apk" -> 1
+                    assetName.startsWith("app-") -> 2
+                    else -> 3
+                }
+            }
+            ?.second
         return RemoteRelease(
             tag = tag,
             name = name,

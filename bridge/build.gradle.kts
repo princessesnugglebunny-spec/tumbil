@@ -23,7 +23,7 @@ android {
             if (!encoded.isNullOrBlank()) {
                 val keystore = layout.buildDirectory.file("keystore/tumbil.jks").get().asFile
                 keystore.parentFile?.mkdirs()
-                keystore.writeBytes(java.util.java.util.Base64.getDecoder().decode(encoded))
+                keystore.writeBytes(java.util.Base64.getDecoder().decode(encoded))
                 storeFile = keystore
                 storePassword = System.getenv("TUMBIL_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("TUMBIL_KEY_ALIAS") ?: "tumbil"

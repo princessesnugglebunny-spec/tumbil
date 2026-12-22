@@ -176,6 +176,7 @@ fun DashboardScreen(
         nextAction(data, proposals, followUps, deposits, deliveries, lowParts)
     }
     var showAddStock by rememberSaveable { mutableStateOf(false) }
+    var showAllAttention by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
@@ -365,8 +366,14 @@ fun DashboardScreen(
                         onAction = onCopilot,
                     )
                 }
-                nudges.take(3).forEach { nudge ->
+                val shownNudges = if (showAllAttention) nudges else nudges.take(3)
+                shownNudges.forEach { nudge ->
                     ActionRow(nudge.title, nudge.detail, "Open") { onOpen(nudgeRoute(nudge.kind)) }
+                }
+                if (nudges.size > 3) {
+                    TextButton(onClick = { showAllAttention = !showAllAttention }) {
+                        Text(if (showAllAttention) "Show less" else "Show all ${nudges.size}")
+                    }
                 }
                 HorizontalDivider(
                     Modifier.padding(vertical = Space.xs),

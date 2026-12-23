@@ -299,6 +299,8 @@ fun BridgeSection(container: AppContainer) {
                                 text.lines(),
                                 container.repositories.data.value.stock.map { it.name },
                             )
+                            // Events are re-served after a Messenger restart until acknowledged.
+                            if (report.failed == 0) client.callTool("orca.ack", JsonObject(emptyMap()))
                             "$name: ${report.summary()}"
                         },
                         { error ->

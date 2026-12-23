@@ -32,6 +32,7 @@ object McpService {
         val handlers = when (host) {
             BridgeHost.ORCA -> mapOf(
                 "orca.threads" to { NotificationBuffer.lines().joinToString("\n") },
+                "orca.ack" to { "Acknowledged ${NotificationBuffer.ack()} event(s)." },
                 "orca.diagnostics" to {
                     "host=com.facebook.orca version=${version()} " +
                         "module=${BuildConfig.VERSION_NAME} hooks=$hooksInstalled " +
@@ -42,10 +43,18 @@ object McpService {
         }
         if (handlers.isEmpty()) return
         started = true
+        NotificationBuffer.attach(context()?.filesDir)
         android.util.Log.i("TumbilBridge", "starting MCP for $host")
         val server = BridgeMcpServer(handlers)
         Thread({ serve(server) }, "tumbil-bridge").start()
     }
+
+    /** The host application context, for private storage. */
+    private fun context(): android.content.Context? = runCatching {
+        Class.forName("android.app.ActivityThread")
+            .getMethod("currentApplication")
+            .invoke(null) as? android.content.Context
+    }.getOrNull()
 
     /** Accepts connections forever (until the process dies). */
     private fun serve(server: BridgeMcpServer) {

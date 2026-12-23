@@ -97,18 +97,6 @@ fun TumbilApp(container: AppContainer) {
         if (target != null) nav.navigate(target)
     }
 
-    /** Screens a `tumbil://route/<key>` link may open. */
-    fun routeFor(key: String): String? = when (key.lowercase()) {
-        "dashboard" -> Routes.DASHBOARD
-        "marketplace" -> Routes.MARKETPLACE
-        "jobs" -> Routes.JOBS
-        "inbox" -> Routes.INBOX
-        "sniper" -> Routes.SNIPER
-        "knowledge" -> Routes.KNOWLEDGE
-        "settings" -> Routes.SETTINGS
-        else -> null
-    }
-
     Scaffold(
         topBar = {
             AgentBar(
@@ -271,4 +259,16 @@ fun TumbilApp(container: AppContainer) {
             CopilotSheet(container, initialPrompt = copilotSeed)
         }
     }
+}
+
+/** Screens a `tumbil://route/<key>` link may open. */
+private fun routeFor(key: String): String? = when (key.lowercase()) {
+    "dashboard" -> Routes.DASHBOARD
+    "marketplace" -> Routes.MARKETPLACE
+    "jobs" -> Routes.JOBS
+    "inbox" -> Routes.INBOX
+    "sniper" -> Routes.SNIPER
+    "knowledge" -> Routes.KNOWLEDGE
+    "settings" -> Routes.SETTINGS
+    else -> null
 }

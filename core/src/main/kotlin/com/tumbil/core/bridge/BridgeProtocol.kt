@@ -74,6 +74,7 @@ object BridgeToolCatalog {
     /** Messenger tools. */
     val ORCA: List<BridgeTool> = listOf(
         BridgeTool("orca.threads", "List Marketplace threads", mutating = false),
+        BridgeTool("orca.ack", "Clear the buffered events after import", mutating = true),
         BridgeTool("orca.messages", "Read one thread's messages", mutating = false),
         BridgeTool("orca.reply", "Put a reply in the thread draft; the operator sends it", mutating = true),
         BridgeTool("orca.diagnostics", "Host version, hook state and buffer counts", mutating = false),

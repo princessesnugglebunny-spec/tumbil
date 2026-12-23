@@ -28,6 +28,7 @@ class BridgeProtocolTest {
         assertTrue(BridgeToolCatalog.isMutating("orca.reply"))
         assertTrue(BridgeToolCatalog.isMutating("katana.listingFill"))
         assertFalse(BridgeToolCatalog.isMutating("orca.threads"))
+        assertTrue(BridgeToolCatalog.isMutating("orca.ack"))
         assertFalse(BridgeToolCatalog.isMutating("orca.diagnostics"))
         assertFalse(BridgeToolCatalog.isMutating("katana.sessionState"))
     }
@@ -39,7 +40,7 @@ class BridgeProtocolTest {
 
     @Test
     fun `the catalog covers both hosts`() {
-        assertEquals(7, BridgeToolCatalog.all().size)
+        assertEquals(BridgeToolCatalog.ORCA.size + BridgeToolCatalog.KATANA.size, BridgeToolCatalog.all().size)
         assertTrue(BridgeToolCatalog.ORCA.all { it.name.startsWith("orca.") })
         assertTrue(BridgeToolCatalog.KATANA.all { it.name.startsWith("katana.") })
     }

@@ -7,6 +7,7 @@ import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.MessageDirection
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.ListingRules
+import com.tumbil.core.rules.OfferLadderRules
 import com.tumbil.core.rules.StageRules
 import com.tumbil.core.service.CatalogService
 import com.tumbil.core.service.DashboardService
@@ -171,6 +172,19 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
                         .getOrElse { return@Tool "Could not price that item: ${it.message}" }
                     "${suggestion.suggested.aud()} (range ${suggestion.low.aud()} to ${suggestion.high.aud()}, " +
                         "${suggestion.confidence.name.lowercase()}) \u2014 ${suggestion.reason}"
+                },
+                Tool("offer.evaluate", "Suggest a negotiation ladder for a listing", mutating = false) { args ->
+                    val item = s.stock.find(args["id"].orEmpty())
+                        ?: return@Tool "Unknown stock item."
+                    val asking = item.salePrice ?: return@Tool "No asking price set."
+                    val ladder = OfferLadderRules.ladder(
+                        askingPrice = asking,
+                        daysListed = args["days"]?.toIntOrNull() ?: 0,
+                        demand = args["demand"]?.toIntOrNull() ?: 0,
+                        maxOffer = Money.parse(args["max"].orEmpty()),
+                    )
+                    "Open ${ladder.opening.aud()} \u00b7 target ${ladder.target.aud()} \u00b7 " +
+                        "walk away ${ladder.walkAway.aud()} (${ladder.discountPercent}% off ${asking.aud()})"
                 },
                 Tool("listing.copy", "Generate Marketplace listing copy", mutating = false) { args ->
                     val job = s.jobs.find(args["jobId"].orEmpty())

@@ -69,6 +69,20 @@ class ToolRegistryTest {
     }
 
     @Test
+    fun `offer evaluate uses listing age and demand`() {
+        val item = world.stock.add("Fridge", Money.of(120), salePrice = Money.of(400))
+        assertTrue(
+            world.tools.execute("offer.evaluate", mapOf("id" to item.id, "days" to "45"))
+                .contains("20%"),
+        )
+        assertTrue(
+            world.tools.execute("offer.evaluate", mapOf("id" to item.id, "days" to "45", "demand" to "6"))
+                .contains("10%"),
+        )
+        assertTrue(world.tools.execute("offer.evaluate", emptyMap()).contains("Unknown stock item"))
+    }
+
+    @Test
     fun `unknown tool is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
             world.tools.execute("nope", emptyMap())

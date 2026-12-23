@@ -423,6 +423,10 @@ fun DashboardScreen(
             }
         }
 
+        item {
+            Column(Modifier.padding(horizontal = Space.lg)) { LearningSection(container) }
+        }
+
     }
     }
 

@@ -526,6 +526,7 @@ fun KnowledgeScreen(container: AppContainer) {
                     }
                 }
             }
+            item { AgentMemorySection(container) }
         }
     }
     val pendingImport = importText

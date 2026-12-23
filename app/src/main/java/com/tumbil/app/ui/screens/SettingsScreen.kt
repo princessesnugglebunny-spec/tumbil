@@ -39,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -210,9 +211,7 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                 )
             }
 
-            AgentMemorySection(container)
-
-            SectionLabel("Autonomy")
+            SectionLabel("Autonomy & automations")
             TumbilCard {
                 Text(
                     "Autopilot lets a tool run without an approval card. Everything is off by default.",
@@ -227,6 +226,68 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                             onCheckedChange = { container.agent.setAutopilot(tool.name, it) },
                         )
                     }
+                }
+                HorizontalDivider(Modifier.padding(vertical = Space.xs))
+                Text(
+                    "Tumbil checks these once a day and notifies you. Each rule stays quiet for a day per item.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AutomationKind.entries.forEach { kind ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(kind.title)
+                            Text(
+                                kind.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = data.automation.isEnabled(kind),
+                            onCheckedChange = {
+                                container.repositories.automation.saveSettings(data.automation.with(kind, it))
+                            },
+                        )
+                    }
+                    if (kind.defaultThreshold != null && data.automation.isEnabled(kind)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${data.automation.threshold(kind)} ${kind.thresholdUnit}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = {
+                                container.repositories.automation.saveSettings(
+                                    data.automation.withThreshold(kind, data.automation.threshold(kind) - 1),
+                                )
+                            }) { Text("\u2212") }
+                            TextButton(onClick = {
+                                container.repositories.automation.saveSettings(
+                                    data.automation.withThreshold(kind, data.automation.threshold(kind) + 1),
+                                )
+                            }) { Text("+") }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Quiet for ${data.automation.cooldownHours}h per item",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = {
+                        container.repositories.automation.saveSettings(
+                            data.automation.withCooldown(data.automation.cooldownHours - 1),
+                        )
+                    }) { Text("\u2212") }
+                    TextButton(onClick = {
+                        container.repositories.automation.saveSettings(
+                            data.automation.withCooldown(data.automation.cooldownHours + 1),
+                        )
+                    }) { Text("+") }
                 }
             }
 
@@ -291,7 +352,7 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                 }) { Text("Save SLA") }
             }
 
-            SectionLabel("Permissions")
+            SectionLabel("Permissions & security")
             TumbilCard {
                 TextButton(onClick = {
                     runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
@@ -332,75 +393,7 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                         }) { Text("Stop") }
                     }
                 }
-            }
-
-            SectionLabel("Automations")
-            TumbilCard {
-                Text(
-                    "Tumbil checks these once a day and notifies you. Each rule stays quiet for a day per item.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                AutomationKind.entries.forEach { kind ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(kind.title)
-                            Text(
-                                kind.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = data.automation.isEnabled(kind),
-                            onCheckedChange = {
-                                container.repositories.automation.saveSettings(data.automation.with(kind, it))
-                            },
-                        )
-                    }
-                    if (kind.defaultThreshold != null && data.automation.isEnabled(kind)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "${data.automation.threshold(kind)} ${kind.thresholdUnit}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.weight(1f))
-                            TextButton(onClick = {
-                                container.repositories.automation.saveSettings(
-                                    data.automation.withThreshold(kind, data.automation.threshold(kind) - 1),
-                                )
-                            }) { Text("\u2212") }
-                            TextButton(onClick = {
-                                container.repositories.automation.saveSettings(
-                                    data.automation.withThreshold(kind, data.automation.threshold(kind) + 1),
-                                )
-                            }) { Text("+") }
-                        }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Quiet for ${data.automation.cooldownHours}h per item",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = {
-                        container.repositories.automation.saveSettings(
-                            data.automation.withCooldown(data.automation.cooldownHours - 1),
-                        )
-                    }) { Text("\u2212") }
-                    TextButton(onClick = {
-                        container.repositories.automation.saveSettings(
-                            data.automation.withCooldown(data.automation.cooldownHours + 1),
-                        )
-                    }) { Text("+") }
-                }
-            }
-
-            SectionLabel("Security")
-            TumbilCard {
+                HorizontalDivider(Modifier.padding(vertical = Space.xs))
                 val blockShots by container.deviceSettings.blockScreenshots.collectAsState()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -510,10 +503,7 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                 }
             }
 
-            LearningSection(container)
             BridgeSection(container)
-
-            QuickSetupSection(container)
 
             SectionLabel("Appearance")
             TumbilCard {

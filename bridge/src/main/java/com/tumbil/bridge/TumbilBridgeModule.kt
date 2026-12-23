@@ -27,6 +27,9 @@ class TumbilBridgeModule : XposedModule() {
     @Volatile
     private var hooksInstalled = false
 
+    @Volatile
+    private var processName: String = ""
+
     /**
      * Starts serving as soon as the module is in the host's main process.
      *
@@ -35,6 +38,7 @@ class TumbilBridgeModule : XposedModule() {
      * `onModuleLoaded` always runs, so the bridge is up even then.
      */
     override fun onModuleLoaded(param: ModuleLoadedParam) {
+        processName = param.processName
         val host = when (param.processName) {
             ORCA -> BridgeHost.ORCA
             KATANA -> BridgeHost.KATANA
@@ -58,6 +62,8 @@ class TumbilBridgeModule : XposedModule() {
             KATANA -> BridgeHost.KATANA
             else -> return
         }
+        // One process owns the port: the host's main process.
+        if (processName.isNotEmpty() && processName != packageName) return
         // Serve first: a hook failure must not take the bridge down.
         McpService.start(host) { hostVersion }
         if (hooksInstalled) return

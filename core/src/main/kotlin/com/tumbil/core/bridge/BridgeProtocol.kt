@@ -65,8 +65,10 @@ data class BridgeTool(
 )
 
 /**
- * The tools each host exposes, and whether they need approval.
+ * The tools each host actually serves, and whether they need approval.
  *
+ * Planned tools (message history, reply drafts, listing fill) are documented
+ * in docs/BRIDGE.md and join this list only when the module serves them.
  * An unknown tool is treated as mutating: the safe default is to ask.
  */
 object BridgeToolCatalog {
@@ -75,8 +77,6 @@ object BridgeToolCatalog {
     val ORCA: List<BridgeTool> = listOf(
         BridgeTool("orca.threads", "List Marketplace threads", mutating = false),
         BridgeTool("orca.ack", "Clear the buffered events after import", mutating = true),
-        BridgeTool("orca.messages", "Read one thread's messages", mutating = false),
-        BridgeTool("orca.reply", "Put a reply in the thread draft; the operator sends it", mutating = true),
         BridgeTool("orca.diagnostics", "Host version, hook state and buffer counts", mutating = false),
     )
 
@@ -84,9 +84,6 @@ object BridgeToolCatalog {
     val KATANA: List<BridgeTool> = listOf(
         BridgeTool("katana.threads", "List Marketplace threads", mutating = false),
         BridgeTool("katana.diagnostics", "Host version, hook state and buffer counts", mutating = false),
-        BridgeTool("katana.listings", "Read saved Marketplace listings", mutating = false),
-        BridgeTool("katana.listingFill", "Fill the Marketplace composer from a Tumbil draft", mutating = true),
-        BridgeTool("katana.sessionState", "Read the login state", mutating = false),
     )
 
     /** Every tool from both hosts. */

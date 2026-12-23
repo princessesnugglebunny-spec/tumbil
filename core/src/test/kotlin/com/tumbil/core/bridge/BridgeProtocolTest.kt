@@ -25,12 +25,11 @@ class BridgeProtocolTest {
 
     @Test
     fun `write tools need approval`() {
-        assertTrue(BridgeToolCatalog.isMutating("orca.reply"))
-        assertTrue(BridgeToolCatalog.isMutating("katana.listingFill"))
-        assertFalse(BridgeToolCatalog.isMutating("orca.threads"))
         assertTrue(BridgeToolCatalog.isMutating("orca.ack"))
+        assertFalse(BridgeToolCatalog.isMutating("orca.threads"))
         assertFalse(BridgeToolCatalog.isMutating("orca.diagnostics"))
-        assertFalse(BridgeToolCatalog.isMutating("katana.sessionState"))
+        assertFalse(BridgeToolCatalog.isMutating("katana.threads"))
+        assertFalse(BridgeToolCatalog.isMutating("katana.diagnostics"))
     }
 
     @Test

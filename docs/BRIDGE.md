@@ -9,11 +9,15 @@ Marketplace signals and serves them to the Tumbil agent over loopback MCP.
   (`com.facebook.orca`) and the Facebook app (`com.facebook.katana`), and
   captures each ThreadKey the host constructs.
 - Keeps only Marketplace-looking threads (`MarketplaceThreadRules`), as
-  `BridgeCodec` events, in memory (50 max). Nothing is persisted, and personal
-  chats are dropped at the source.
-- Serves them as MCP tools at `http://127.0.0.1:38571`:
-  - `orca.threads` - the buffered events
-  - `orca.diagnostics` - host version, hook state, buffer size
+  `BridgeCodec` events, in a 50-event buffer persisted in the host's private
+  storage. Personal chats are dropped at the source.
+- Serves them as MCP tools, one port per host - Messenger on
+  `http://127.0.0.1:38571`, Facebook on `http://127.0.0.1:38572`:
+  - `<host>.threads` - the buffered events
+  - `<host>.diagnostics` - host and module version, hook state, seen/buffered,
+    last ThreadKey
+  - `orca.ack` - clears the buffer after Tumbil imported it
+- Only the host's main process serves (one process owns the port).
 
 ## Build
 
@@ -64,9 +68,11 @@ curl -s -X POST http://127.0.0.1:38571 -H 'Content-Type: application/json' \
 
 ## Connect Tumbil
 
-Settings -> Messenger bridge: the URL is `http://127.0.0.1:38571` by default.
-Press **Sync now**; Tumbil calls `orca.threads` and imports the events through
-`BridgeImportRules` (Marketplace only, deduped) as `BRIDGE` messages.
+Settings -> Messenger bridge: `http://127.0.0.1:38571` (Messenger) or
+`http://127.0.0.1:38572` (Facebook) - the chips switch between them.
+Press **Sync now**; Tumbil calls `<host>.threads` and imports the events through
+`BridgeImportRules` (Marketplace only, deduped) as `BRIDGE` messages, then
+acknowledges them.
 
 ## Limits
 

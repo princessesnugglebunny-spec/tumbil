@@ -205,6 +205,17 @@ class TumbilBridgeModule : XposedModule() {
                     recordThread(chain.args.getOrNull(0) as? android.content.Intent)
                 }
             }
+            // Modern Messenger is one activity with fragments, so the thread
+            // key is captured where it is created: its constructor.
+            val threadKey = Class.forName(THREAD_KEY, false, classLoader)
+            val constructor = threadKey.declaredConstructors.firstOrNull { it.parameterCount == 7 }
+                ?: error("ThreadKey constructor not found")
+            hook(constructor).intercept { chain ->
+                chain.proceed()
+                val key = chain.thisObject ?: return@intercept
+                val text = key.toString()
+                if (text.isNotBlank()) McpService.lastThread = text
+            }
             McpService.threadHook = "ok"
         }.onFailure {
             McpService.threadHook = "failed"
@@ -229,6 +240,7 @@ class TumbilBridgeModule : XposedModule() {
         const val CONVERSATION_TITLE = "android.conversationTitle"
         const val ORCA = "com.facebook.orca"
         const val THREAD_ACTIVITY = "com.facebook.messaging.msys.thread.fragment.MsysThreadViewActivity"
+        const val THREAD_KEY = "com.facebook.messaging.model.threadkey.ThreadKey"
         const val ORCA_THREAD_ACTIVITY = "com.facebook.orca.threadview.ThreadViewActivity"
         const val KATANA = "com.facebook.katana"
     }

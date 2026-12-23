@@ -8,6 +8,7 @@ import com.tumbil.core.model.CatalogPart
 import com.tumbil.core.model.Conversation
 import com.tumbil.core.model.ConversationStatus
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.Deal
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
@@ -81,6 +82,16 @@ class AutomationRulesTest {
         assertEquals(0, evaluate(AutomationInputs(invoices = listOf(invoice(InvoiceStatus.ISSUED, now)))).effects.count { it.ruleId == AutomationKind.INVOICE_OVERDUE.id })
         assertEquals(0, evaluate(AutomationInputs(invoices = listOf(invoice(InvoiceStatus.PAID, old)))).effects.count { it.ruleId == AutomationKind.INVOICE_OVERDUE.id })
         assertEquals(0, evaluate(AutomationInputs(invoices = listOf(invoice(InvoiceStatus.DRAFT, null)))).effects.count { it.ruleId == AutomationKind.INVOICE_OVERDUE.id })
+    }
+
+    @Test
+    fun `post-sale follow-up fires once in its window`() {
+        fun sold(daysAgo: Long) = Deal(
+            "d1", "Sam", stage = DealStage.SOLD, soldAt = now - daysAgo.days, createdAt = now - 60.days,
+        )
+        assertEquals(1, evaluate(AutomationInputs(deals = listOf(sold(10)))).effects.count { it.ruleId == AutomationKind.POST_SALE_FOLLOW_UP.id })
+        assertEquals(0, evaluate(AutomationInputs(deals = listOf(sold(2)))).effects.count { it.ruleId == AutomationKind.POST_SALE_FOLLOW_UP.id })
+        assertEquals(0, evaluate(AutomationInputs(deals = listOf(sold(30)))).effects.count { it.ruleId == AutomationKind.POST_SALE_FOLLOW_UP.id })
     }
 
     @Test

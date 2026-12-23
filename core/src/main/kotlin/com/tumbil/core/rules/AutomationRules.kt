@@ -220,6 +220,28 @@ object AutomationRules {
                 }
         }
 
+        if (settings.isEnabled(AutomationKind.POST_SALE_FOLLOW_UP)) {
+            val days = settings.threshold(AutomationKind.POST_SALE_FOLLOW_UP)
+            inputs.deals
+                .filter { it.stage == DealStage.SOLD && it.soldAt != null }
+                .forEach { deal ->
+                    val age = now - deal.soldAt!!
+                    // One window, so a follow-up does not nag forever.
+                    if (age < days.days || age >= (days + 7).days) return@forEach
+                    offer(
+                        AutomationEffect(
+                            ruleId = AutomationKind.POST_SALE_FOLLOW_UP.id,
+                            ruleTitle = AutomationKind.POST_SALE_FOLLOW_UP.title,
+                            subjectId = deal.id,
+                            title = "Follow up with ${deal.buyerName}",
+                            body = "Ask how the appliance is going and for a review.",
+                            createFollowUp = true,
+                            dealId = deal.id,
+                        ),
+                    )
+                }
+        }
+
         return AutomationResult(
             effects = effects,
             state = AutomationState(lastFired = state.lastFired + fired),

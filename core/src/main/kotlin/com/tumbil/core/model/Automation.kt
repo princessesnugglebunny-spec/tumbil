@@ -68,6 +68,13 @@ enum class AutomationKind(
         defaultThreshold = 14,
         thresholdUnit = "days",
     ),
+    POST_SALE_FOLLOW_UP(
+        "post-sale-follow-up",
+        "Post-sale follow-up",
+        "A sold item is old enough to ask how it went.",
+        defaultThreshold = 7,
+        thresholdUnit = "days",
+    ),
 }
 
 /** Which automations are switched on and how sensitive they are. */

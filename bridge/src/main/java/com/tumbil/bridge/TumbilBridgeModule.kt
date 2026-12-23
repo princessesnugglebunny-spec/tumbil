@@ -178,31 +178,37 @@ class TumbilBridgeModule : XposedModule() {
      * the ThreadKey, which names the thread for URLs and message hooks.
      */
     private fun installThreadHook(classLoader: ClassLoader) {
-        var installed = 0
-        listOf(THREAD_ACTIVITY, ORCA_THREAD_ACTIVITY).forEach { name ->
-            runCatching {
-                val activity = Class.forName(name, false, classLoader)
-                val onCreate = activity.getDeclaredMethod("onCreate", android.os.Bundle::class.java)
-                hook(onCreate).intercept { chain ->
-                    chain.proceed()
-                    recordThread((chain.thisObject as? android.app.Activity)?.intent)
+        // The activities inherit onCreate, so hook the framework method once
+        // and keep only the Messenger thread activities.
+        val targets = listOf(THREAD_ACTIVITY, ORCA_THREAD_ACTIVITY)
+            .mapNotNull { name -> runCatching { Class.forName(name, false, classLoader) }.getOrNull() }
+        if (targets.isEmpty()) {
+            McpService.threadHook = "failed"
+            return
+        }
+        runCatching {
+            val onCreate = android.app.Activity::class.java
+                .getDeclaredMethod("onCreate", android.os.Bundle::class.java)
+            hook(onCreate).intercept { chain ->
+                chain.proceed()
+                val activity = chain.thisObject as? android.app.Activity
+                if (activity != null && targets.any { it.isInstance(activity) }) {
+                    recordThread(activity.intent)
                 }
-                val onNewIntent = activity.getDeclaredMethod(
-                    "onNewIntent",
-                    android.content.Intent::class.java,
-                )
-                hook(onNewIntent).intercept { chain ->
-                    chain.proceed()
+            }
+            val onNewIntent = android.app.Activity::class.java
+                .getDeclaredMethod("onNewIntent", android.content.Intent::class.java)
+            hook(onNewIntent).intercept { chain ->
+                chain.proceed()
+                val activity = chain.thisObject as? android.app.Activity
+                if (activity != null && targets.any { it.isInstance(activity) }) {
                     recordThread(chain.args.getOrNull(0) as? android.content.Intent)
                 }
-                installed += 1
-            }.onFailure {
-                android.util.Log.w("TumbilBridge", "thread hook failed for $name", it)
             }
-        }
-        McpService.threadHook = when (installed) {
-            0 -> "failed"
-            else -> "ok"
+            McpService.threadHook = "ok"
+        }.onFailure {
+            McpService.threadHook = "failed"
+            android.util.Log.w("TumbilBridge", "thread hook failed", it)
         }
     }
 

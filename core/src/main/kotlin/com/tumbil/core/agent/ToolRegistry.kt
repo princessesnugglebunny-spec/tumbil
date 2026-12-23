@@ -10,6 +10,7 @@ import com.tumbil.core.model.MessageDirection
 import com.tumbil.core.model.Money
 import com.tumbil.core.model.StockStatus
 import com.tumbil.core.rules.BuyerReliabilityRules
+import com.tumbil.core.rules.ChatDistillRules
 import com.tumbil.core.rules.ListingRules
 import com.tumbil.core.rules.MoneyRules
 import com.tumbil.core.rules.OfferLadderRules
@@ -193,6 +194,35 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
                     )
                     "Open ${ladder.opening.aud()} \u00b7 target ${ladder.target.aud()} \u00b7 " +
                         "walk away ${ladder.walkAway.aud()} (${ladder.discountPercent}% off ${asking.aud()})"
+                },
+                Tool("listing.ready", "Check a listing before it goes live", mutating = false) { args ->
+                    runCatching { s.listings.quality(args["jobId"].orEmpty()) }
+                        .fold(
+                            { quality ->
+                                (if (quality.ready) "Ready" else "Not ready") + " (${quality.score})" +
+                                    if (quality.issues.isEmpty()) "" else
+                                        " - " + quality.issues.joinToString("; ")
+                            },
+                            { "Could not check: ${it.message}" },
+                        )
+                },
+                Tool("inbox.summarize", "Summarise what a buyer wants", mutating = false) { args ->
+                    val conversation = s.inbox.conversations()
+                        .firstOrNull { it.id == args["id"].orEmpty() }
+                        ?: return@Tool "Unknown conversation."
+                    val facts = ChatDistillRules.distill(s.inbox.messages(conversation.id).map { it.body })
+                    buildString {
+                        append("${conversation.customerName} | ${facts.intent.name.lowercase()}")
+                        append(" | confidence ${facts.confidence}%")
+                        facts.item?.let { append(" | item $it") }
+                        facts.offer?.let { append(" | offer ${it.aud()}") }
+                        facts.budget?.let { append(" | budget ${it.aud()}") }
+                        facts.suburb?.let { append(" | suburb $it") }
+                        facts.pickup?.let { append(" | pickup $it") }
+                        if (facts.scamSignals.isNotEmpty()) {
+                            append(" | care: " + facts.scamSignals.joinToString(", "))
+                        }
+                    }
                 },
                 Tool("listing.copy", "Generate Marketplace listing copy", mutating = false) { args ->
                     val job = s.jobs.find(args["jobId"].orEmpty())

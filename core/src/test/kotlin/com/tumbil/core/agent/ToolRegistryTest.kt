@@ -176,6 +176,22 @@ class ToolRegistryTest {
     }
 
     @Test
+    fun `listing ready reports the quality gate`() {
+        val item = world.stock.add("Fridge", Money.of(120), salePrice = Money.of(450))
+        val job = world.jobRepo.findByStock(item.id)!!
+        assertTrue(world.tools.execute("listing.ready", mapOf("jobId" to job.id)).contains("Not ready"))
+    }
+
+    @Test
+    fun `inbox summarize reads a buyer`() {
+        val conversation = world.inbox.open("Sam")
+        world.inbox.postInbound(conversation.id, "Hi, is the fridge still available? I can offer 300")
+        val out = world.tools.execute("inbox.summarize", mapOf("id" to conversation.id))
+        assertTrue(out.contains("Sam"))
+        assertTrue(out.contains("offer A\$300.00"))
+    }
+
+    @Test
     fun `unknown tool is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
             world.tools.execute("nope", emptyMap())

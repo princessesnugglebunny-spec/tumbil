@@ -30,6 +30,10 @@ object McpService {
     @Volatile
     var lastThread: String = ""
 
+    /** Whether the thread-view hooks are installed: none, ok or failed. */
+    @Volatile
+    var threadHook: String = "none"
+
     /** Starts the server for [host], once. */
     fun start(host: BridgeHost, version: () -> String = { "unknown" }) {
         if (started) return
@@ -41,7 +45,7 @@ object McpService {
                     "host=com.facebook.orca version=${version()} " +
                         "module=${BuildConfig.VERSION_NAME} hooks=$hooksInstalled " +
                         "seen=${NotificationBuffer.seenCount()} buffered=${NotificationBuffer.lines().size} " +
-                        "thread=${lastThread.ifEmpty { "none" }}"
+                        "thread=${lastThread.ifEmpty { "none" }} threadHook=$threadHook"
                 },
             )
             BridgeHost.KATANA -> emptyMap()

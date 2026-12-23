@@ -178,19 +178,41 @@ class TumbilBridgeModule : XposedModule() {
      * the ThreadKey, which names the thread for URLs and message hooks.
      */
     private fun installThreadHook(classLoader: ClassLoader) {
-        runCatching {
-            val activity = Class.forName(THREAD_ACTIVITY, false, classLoader)
-            val onCreate = activity.getDeclaredMethod("onCreate", android.os.Bundle::class.java)
-            hook(onCreate).intercept { chain ->
-                chain.proceed()
-                @Suppress("DEPRECATION")
-                val thread = (chain.thisObject as? android.app.Activity)
-                    ?.intent?.getParcelableExtra<android.os.Parcelable>("thread_key")
-                if (thread != null) McpService.lastThread = thread.toString()
+        var installed = 0
+        listOf(THREAD_ACTIVITY, ORCA_THREAD_ACTIVITY).forEach { name ->
+            runCatching {
+                val activity = Class.forName(name, false, classLoader)
+                val onCreate = activity.getDeclaredMethod("onCreate", android.os.Bundle::class.java)
+                hook(onCreate).intercept { chain ->
+                    chain.proceed()
+                    recordThread((chain.thisObject as? android.app.Activity)?.intent)
+                }
+                val onNewIntent = activity.getDeclaredMethod(
+                    "onNewIntent",
+                    android.content.Intent::class.java,
+                )
+                hook(onNewIntent).intercept { chain ->
+                    chain.proceed()
+                    recordThread(chain.args.getOrNull(0) as? android.content.Intent)
+                }
+                installed += 1
+            }.onFailure {
+                android.util.Log.w("TumbilBridge", "thread hook failed for $name", it)
             }
-        }.onFailure {
-            android.util.Log.w("TumbilBridge", "thread hook failed", it)
         }
+        McpService.threadHook = when (installed) {
+            0 -> "failed"
+            else -> "ok"
+        }
+    }
+
+    /** Records the ThreadKey of an activity intent, if it carries one. */
+    private fun recordThread(intent: android.content.Intent?) {
+        if (intent == null) return
+        @Suppress("DEPRECATION")
+        val key = intent.getParcelableExtra<android.os.Parcelable>("thread_key")
+            ?: intent.getStringExtra("thread_key_string")
+        if (key != null) McpService.lastThread = key.toString()
     }
 
     /** Stable thread key from the title when the host posts no tag. */
@@ -201,6 +223,7 @@ class TumbilBridgeModule : XposedModule() {
         const val CONVERSATION_TITLE = "android.conversationTitle"
         const val ORCA = "com.facebook.orca"
         const val THREAD_ACTIVITY = "com.facebook.messaging.msys.thread.fragment.MsysThreadViewActivity"
+        const val ORCA_THREAD_ACTIVITY = "com.facebook.orca.threadview.ThreadViewActivity"
         const val KATANA = "com.facebook.katana"
     }
 }

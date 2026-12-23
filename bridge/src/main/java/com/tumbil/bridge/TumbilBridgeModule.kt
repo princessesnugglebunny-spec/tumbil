@@ -212,9 +212,11 @@ class TumbilBridgeModule : XposedModule() {
                 ?: error("ThreadKey constructor not found")
             hook(constructor).intercept { chain ->
                 chain.proceed()
-                val key = chain.thisObject ?: return@intercept
-                val text = key.toString()
-                if (text.isNotBlank()) McpService.lastThread = text
+                val key = chain.thisObject
+                if (key != null) {
+                    val text = key.toString()
+                    if (text.isNotBlank()) McpService.lastThread = text
+                }
             }
             McpService.threadHook = "ok"
         }.onFailure {

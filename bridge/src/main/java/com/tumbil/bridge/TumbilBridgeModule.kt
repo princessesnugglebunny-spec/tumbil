@@ -221,11 +221,48 @@ class TumbilBridgeModule : XposedModule() {
                     if (text.isNotBlank()) McpService.lastThread = text
                 }
             }
+            // Probe the legacy message model by field type and length only.
+            val messageClass = Class.forName(MESSAGE_MODEL, false, classLoader)
+            messageClass.declaredConstructors.forEach { constructor ->
+                runCatching {
+                    hook(constructor).intercept { chain ->
+                        chain.proceed()
+                        probeMessage(chain.thisObject)
+                    }
+                }
+            }
             McpService.threadHook = "ok"
         }.onFailure {
             McpService.threadHook = "failed"
             android.util.Log.w("TumbilBridge", "thread hook failed", it)
         }
+    }
+
+    /**
+     * Records field names with value lengths from a Message.
+     *
+     * Lengths only: enough to map obfuscated fields against a message on
+     * screen without copying anyone's text off the device.
+     */
+    private fun probeMessage(message: Any?) {
+        if (message == null) return
+        val parts = mutableListOf<String>()
+        message.javaClass.fields.forEach { field ->
+            runCatching {
+                val value = field.get(message) ?: return@runCatching
+                when {
+                    field.type.name.endsWith("ThreadKey") ->
+                        parts += "${field.name}=$value"
+                    field.type.name.endsWith("SecretString") -> {
+                        val text = field.type.getField("A00").get(value) as? String
+                        parts += "${field.name}:${text?.length ?: -1}"
+                    }
+                    field.type.name.endsWith("ParticipantInfo") ->
+                        parts += "${field.name}:${value.toString().length}"
+                }
+            }
+        }
+        if (parts.isNotEmpty()) McpService.lastMessage = parts.joinToString(" ")
     }
 
     /** Records the ThreadKey of an activity intent, if it carries one. */
@@ -246,6 +283,7 @@ class TumbilBridgeModule : XposedModule() {
         const val ORCA = "com.facebook.orca"
         const val THREAD_ACTIVITY = "com.facebook.messaging.msys.thread.fragment.MsysThreadViewActivity"
         const val THREAD_KEY = "com.facebook.messaging.model.threadkey.ThreadKey"
+        const val MESSAGE_MODEL = "com.facebook.messaging.model.messages.Message"
         const val ORCA_THREAD_ACTIVITY = "com.facebook.orca.threadview.ThreadViewActivity"
         const val KATANA = "com.facebook.katana"
     }

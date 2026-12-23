@@ -34,6 +34,10 @@ object McpService {
     @Volatile
     var threadHook: String = "none"
 
+    /** Field-length probe of the last Message built, for mapping. */
+    @Volatile
+    var lastMessage: String = "none"
+
     /** Starts the server for [host], once. */
     fun start(host: BridgeHost, version: () -> String = { "unknown" }) {
         if (started) return
@@ -65,7 +69,8 @@ object McpService {
         return "host=$name version=$version module=${BuildConfig.VERSION_NAME} " +
             "hooks=$hooksInstalled seen=${NotificationBuffer.seenCount()} " +
             "buffered=${NotificationBuffer.lines().size} " +
-            "thread=${lastThread.ifEmpty { "none" }} threadHook=$threadHook"
+            "thread=${lastThread.ifEmpty { "none" }} threadHook=$threadHook " +
+            "msg=$lastMessage"
     }
 
     /** The host application context, for private storage. */

@@ -41,15 +41,15 @@ class TumbilBridgeModule : XposedModule() {
     }
 
     override fun onPackageLoaded(param: PackageLoadedParam) {
-        serveHost(param.packageName)
+        serveHost(param.packageName, param.defaultClassLoader)
     }
 
     override fun onPackageReady(param: PackageReadyParam) {
-        serveHost(param.packageName)
+        serveHost(param.packageName, param.classLoader)
     }
 
     /** Serves [packageName] if it is a host, and installs the hooks once. */
-    private fun serveHost(packageName: String) {
+    private fun serveHost(packageName: String, classLoader: ClassLoader) {
         val host = when (packageName) {
             ORCA -> BridgeHost.ORCA
             KATANA -> BridgeHost.KATANA
@@ -100,6 +100,8 @@ class TumbilBridgeModule : XposedModule() {
         notifyHook.onFailure {
             android.util.Log.w("TumbilBridge", "notification hook failed", it)
         }
+
+        installThreadHook(classLoader)
 
         runCatching {
             val onCreate = android.app.Application::class.java.getMethod("onCreate")
@@ -169,6 +171,28 @@ class TumbilBridgeModule : XposedModule() {
         }
     }
 
+    /**
+     * Records the thread key of every opened conversation.
+     *
+     * MsysThreadViewActivity is a stable entry point and its intent carries
+     * the ThreadKey, which names the thread for URLs and message hooks.
+     */
+    private fun installThreadHook(classLoader: ClassLoader) {
+        runCatching {
+            val activity = Class.forName(THREAD_ACTIVITY, false, classLoader)
+            val onCreate = activity.getDeclaredMethod("onCreate", android.os.Bundle::class.java)
+            hook(onCreate).intercept { chain ->
+                chain.proceed()
+                @Suppress("DEPRECATION")
+                val thread = (chain.thisObject as? android.app.Activity)
+                    ?.intent?.getParcelableExtra<android.os.Parcelable>("thread_key")
+                if (thread != null) McpService.lastThread = thread.toString()
+            }
+        }.onFailure {
+            android.util.Log.w("TumbilBridge", "thread hook failed", it)
+        }
+    }
+
     /** Stable thread key from the title when the host posts no tag. */
     private fun threadId(title: String): String =
         title.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "unknown" }
@@ -176,6 +200,7 @@ class TumbilBridgeModule : XposedModule() {
     private companion object {
         const val CONVERSATION_TITLE = "android.conversationTitle"
         const val ORCA = "com.facebook.orca"
+        const val THREAD_ACTIVITY = "com.facebook.messaging.msys.thread.fragment.MsysThreadViewActivity"
         const val KATANA = "com.facebook.katana"
     }
 }

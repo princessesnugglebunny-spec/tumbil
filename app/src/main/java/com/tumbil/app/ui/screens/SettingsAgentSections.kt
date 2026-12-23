@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
+import com.tumbil.core.bridge.ThreadKeyRules
 
 /** Remembered facts and links, with their manager. */
 @Composable
@@ -301,7 +302,13 @@ fun BridgeSection(container: AppContainer) {
                             )
                             // Events are re-served after a Messenger restart until acknowledged.
                             if (report.failed == 0) client.callTool("orca.ack", JsonObject(emptyMap()))
-                            "$name: ${report.summary()}"
+                            val diagnostics = client.callTool("orca.diagnostics", JsonObject(emptyMap()))
+                                .getOrNull()?.text().orEmpty()
+                            val threadKey = diagnostics.substringAfter("thread=", "")
+                                .substringBefore(' ')
+                                .takeIf { it.isNotBlank() && it != "none" }
+                            val threadUrl = threadKey?.let { ThreadKeyRules.threadUrl(it) }
+                            "$name: ${report.summary()}" + (threadUrl?.let { " \u00b7 ${it}" } ?: "")
                         },
                         { error ->
                             "Could not reach the bridge - open Messenger on this phone " +

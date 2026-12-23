@@ -1,6 +1,10 @@
 package com.tumbil.core.agent
 
 import com.tumbil.core.model.ApplianceCategory
+import com.tumbil.core.model.ConversationStatus
+import com.tumbil.core.model.InvoiceStatus
+import com.tumbil.core.model.JobStage
+import com.tumbil.core.model.MessageDirection
 import com.tumbil.core.model.Money
 import com.tumbil.core.rules.ListingRules
 import com.tumbil.core.rules.StageRules
@@ -15,6 +19,7 @@ import com.tumbil.core.service.ListingService
 import com.tumbil.core.service.PricingService
 import com.tumbil.core.service.SniperService
 import com.tumbil.core.service.StockService
+import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 
 /** One callable agent tool. */
@@ -41,6 +46,9 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
     }
 
     companion object {
+        /** Minutes an inbound buyer message may wait before it is flagged. */
+        private const val WAITING_MINUTES = 15
+
         /** Builds the standard CRM tool set over real services. */
         fun standard(services: ToolServices): ToolRegistry {
             val s = services
@@ -113,6 +121,50 @@ class ToolRegistry(private val tools: Map<String, Tool> = emptyMap()) {
                     "Stock ${k.stockValue.aud()} | ${k.activeJobs} active jobs | " +
                         "sold ${k.soldThisMonth} (${k.profitThisMonth.aud()}) | " +
                         "${k.pendingProposals} proposals pending | ${k.unreadInbox} unread"
+                },
+                Tool("today.brief", "What needs attention now", mutating = false) { args ->
+                    // Optional `now` keeps the waiting time deterministic in tests.
+                    val now = args["now"]?.let { runCatching { Instant.parse(it) }.getOrNull() }
+                        ?: Clock.System.now()
+                    val lines = mutableListOf<String>()
+                    val k = s.dashboard.kpis()
+                    lines += "Stock ${k.stockValue.aud()} | ${k.activeJobs} active jobs | " +
+                        "sold ${k.soldThisMonth} (${k.profitThisMonth.aud()})"
+                    s.inbox.conversations()
+                        .filter { it.status != ConversationStatus.CLOSED && !it.paused }
+                        .mapNotNull { conversation ->
+                            val last = s.inbox.messages(conversation.id).maxByOrNull { it.at }
+                                ?: return@mapNotNull null
+                            if (last.direction != MessageDirection.INBOUND) return@mapNotNull null
+                            val minutes = (now - last.at).inWholeMinutes
+                            if (minutes < WAITING_MINUTES) return@mapNotNull null
+                            "Buyer waiting ${minutes}m: ${conversation.customerName}"
+                        }
+                        .take(5)
+                        .forEach { lines += it }
+                    val low = s.catalog.lowStock()
+                    if (low.isNotEmpty()) {
+                        lines += "Low parts: " + low.joinToString(", ") { "${it.name} (${it.stockQty})" }
+                    }
+                    s.invoices.all()
+                        .filter { it.status == InvoiceStatus.ISSUED }
+                        .take(5)
+                        .forEach { lines += "Unpaid invoice ${it.number}: ${it.buyerName} ${it.totalIncGst().aud()}" }
+                    val stages = s.jobs.all()
+                        .filter { it.stage != JobStage.SOLD }
+                        .groupingBy { it.stage }
+                        .eachCount()
+                    if (stages.isNotEmpty()) {
+                        lines += "Jobs: " + stages.entries.joinToString(" | ") {
+                            "${it.value} ${it.key.label.lowercase()}"
+                        }
+                    }
+                    val matches = s.sniper.matches()
+                    if (matches.isNotEmpty()) {
+                        lines += "${matches.size} Sniper matches, best: ${matches.first().title}"
+                    }
+                    if (lines.size == 1) lines += "Nothing waiting."
+                    lines.joinToString("\n")
                 },
                 Tool("price.suggest", "Suggest an asking price from comparables", mutating = false) { args ->
                     val suggestion = runCatching { s.pricing.suggestFor(args["id"].orEmpty()) }

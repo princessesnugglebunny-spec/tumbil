@@ -1,9 +1,12 @@
 package com.tumbil.core.agent
 
+import com.tumbil.core.Fixtures
 import com.tumbil.core.TestWorld
 import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.Money
+import kotlin.time.Duration.Companion.minutes
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -42,6 +45,27 @@ class ToolRegistryTest {
         val item = world.stock.add("Fridge", Money.of(120), salePrice = Money.of(450))
         val job = world.jobRepo.findByStock(item.id)!!
         assertTrue(world.tools.execute("listing.generate", mapOf("jobId" to job.id)).contains("Could not generate"))
+    }
+
+    @Test
+    fun `today brief names waiting buyers and low parts`() {
+        val now = Fixtures.at
+        val conversation = world.inbox.open("Sam")
+        world.inbox.postInbound(conversation.id, "Is the fridge still available?", now - 45.minutes)
+        world.catalog.add("Compressor", cost = Money.of(90), stockQty = 1)
+        val brief = world.tools.execute("today.brief", mapOf("now" to now.toString()))
+        assertTrue(brief.contains("Buyer waiting"))
+        assertTrue(brief.contains("Sam"))
+        assertTrue(brief.contains("Compressor"))
+    }
+
+    @Test
+    fun `today brief ignores a fresh inbound message`() {
+        val now = Fixtures.at
+        val conversation = world.inbox.open("Alex")
+        world.inbox.postInbound(conversation.id, "hello", now - 5.minutes)
+        val brief = world.tools.execute("today.brief", mapOf("now" to now.toString()))
+        assertFalse(brief.contains("Buyer waiting"))
     }
 
     @Test

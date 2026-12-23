@@ -16,8 +16,11 @@ import java.net.Socket
  */
 object McpService {
 
-    /** Loopback port. */
+    /** Loopback port for Messenger. */
     const val PORT = 38571
+
+    /** Loopback port for the Facebook app, so both can serve at once. */
+    const val KATANA_PORT = 38572
 
     @Volatile
     private var started = false
@@ -57,7 +60,8 @@ object McpService {
         NotificationBuffer.attach(context()?.filesDir)
         android.util.Log.i("TumbilBridge", "starting MCP for $host")
         val server = BridgeMcpServer(handlers)
-        Thread({ serve(server) }, "tumbil-bridge").start()
+        val port = if (host == BridgeHost.ORCA) PORT else KATANA_PORT
+        Thread({ serve(server, port) }, "tumbil-bridge").start()
     }
 
     /** One line of host, module and hook state. */
@@ -81,13 +85,13 @@ object McpService {
     }.getOrNull()
 
     /** Accepts connections forever (until the process dies). */
-    private fun serve(server: BridgeMcpServer) {
+    private fun serve(server: BridgeMcpServer, port: Int) {
         try {
             // The Android JVM opens dual-stack sockets even for an IPv4 address, and
             // an IPv4 connection to a ::ffff:127.0.0.1 bind never completes here. The
             // IPv6 wildcard accepts both families; non-loopback peers are dropped.
-            ServerSocket(PORT, 4, InetAddress.getByName("::")).use { socket ->
-                android.util.Log.i("TumbilBridge", "MCP listening on $PORT")
+            ServerSocket(port, 4, InetAddress.getByName("::")).use { socket ->
+                android.util.Log.i("TumbilBridge", "MCP listening on $port")
                 while (true) {
                     val client = socket.accept()
                     if (!client.inetAddress.isLoopbackAddress) {

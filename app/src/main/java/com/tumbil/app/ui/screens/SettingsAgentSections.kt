@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.Dispatchers
@@ -268,6 +269,16 @@ fun BridgeSection(container: AppContainer) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+            AssistChip(
+                onClick = { url = "http://127.0.0.1:38571" },
+                label = { Text("Messenger") },
+            )
+            AssistChip(
+                onClick = { url = "http://127.0.0.1:38572" },
+                label = { Text("Facebook") },
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 when (reachable) {

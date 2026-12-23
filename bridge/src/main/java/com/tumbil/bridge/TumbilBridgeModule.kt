@@ -10,6 +10,7 @@ import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 
 /**
  * Tumbil Bridge.
@@ -116,27 +117,50 @@ class TumbilBridgeModule : XposedModule() {
         }
     }
 
-    /** Keeps Marketplace-looking notifications, tagged by their thread key. */
+    /**
+     * Keeps Marketplace-looking notifications, tagged by their thread key.
+     *
+     * The public MessagingStyle API carries every message the notification
+     * shows - sender, text and timestamp - so message-level events need no
+     * Messenger internals.
+     */
     private fun record(host: BridgeHost, tag: String?, notification: Notification) {
         NotificationBuffer.noteSeen()
         val title = notification.extras
             ?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = notification.extras
             ?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-        val marketplace = MarketplaceThreadRules.isMarketplace(title, text)
-        if (!marketplace || title.isBlank()) return
-        NotificationBuffer.add(
-            ChatMessageEvent(
-                host = host,
-                threadId = tag ?: threadId(title),
-                threadTitle = title,
-                sender = host.name.lowercase(),
-                body = text,
-                inbound = true,
-                marketplace = marketplace,
-                at = Clock.System.now(),
-            ),
-        )
+        val style = Notification.MessagingStyle.extractMessagingStyleFromNotification(notification)
+        val threadTitle = style?.conversationTitle?.toString()?.takeIf { it.isNotBlank() }
+            ?: title.takeIf { it.isNotBlank() }
+            ?: return
+        val threadKey = tag
+            ?: notification.shortcutId?.takeIf { it.isNotBlank() }
+            ?: threadId(threadTitle)
+        val messages = style?.messages.orEmpty()
+            .map { message ->
+                val sender = message.senderPerson?.name?.toString()
+                    ?: message.sender?.toString().orEmpty()
+                Triple(sender, message.text?.toString().orEmpty(), message.timestamp)
+            }
+            .filter { it.second.isNotBlank() }
+            .ifEmpty { listOf(Triple(host.name.lowercase(), text, System.currentTimeMillis())) }
+        val haystack = (listOf(threadTitle) + messages.map { it.second }).joinToString(" ")
+        if (!MarketplaceThreadRules.isMarketplace(threadTitle, haystack)) return
+        messages.forEach { (sender, body, at) ->
+            NotificationBuffer.add(
+                ChatMessageEvent(
+                    host = host,
+                    threadId = threadKey,
+                    threadTitle = threadTitle,
+                    sender = sender.ifBlank { host.name.lowercase() },
+                    body = body,
+                    inbound = true,
+                    marketplace = true,
+                    at = Instant.fromEpochMilliseconds(at),
+                ),
+            )
+        }
     }
 
     /** Stable thread key from the title when the host posts no tag. */

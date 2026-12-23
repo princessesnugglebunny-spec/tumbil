@@ -41,7 +41,9 @@ object NotificationBuffer {
 
     /** Adds one event, encoded for the wire, dropping the oldest. */
     fun add(event: BridgeEvent) {
-        items.add(BridgeCodec.encode(event))
+        val line = BridgeCodec.encode(event)
+        if (items.contains(line)) return
+        items.add(line)
         trim()
         persist()
     }

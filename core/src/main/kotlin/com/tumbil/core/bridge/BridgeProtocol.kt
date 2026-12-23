@@ -82,6 +82,8 @@ object BridgeToolCatalog {
 
     /** Facebook tools. */
     val KATANA: List<BridgeTool> = listOf(
+        BridgeTool("katana.threads", "List Marketplace threads", mutating = false),
+        BridgeTool("katana.diagnostics", "Host version, hook state and buffer counts", mutating = false),
         BridgeTool("katana.listings", "Read saved Marketplace listings", mutating = false),
         BridgeTool("katana.listingFill", "Fill the Marketplace composer from a Tumbil draft", mutating = true),
         BridgeTool("katana.sessionState", "Read the login state", mutating = false),

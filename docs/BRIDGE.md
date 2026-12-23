@@ -5,7 +5,9 @@ Marketplace signals and serves them to the Tumbil agent over loopback MCP.
 
 ## What it does today
 
-- Hooks `NotificationManager.notify` in the host app.
+- Hooks every `NotificationManager.notify` overload in Messenger
+  (`com.facebook.orca`) and the Facebook app (`com.facebook.katana`), and
+  captures each ThreadKey the host constructs.
 - Keeps only Marketplace-looking threads (`MarketplaceThreadRules`), as
   `BridgeCodec` events, in memory (50 max). Nothing is persisted, and personal
   chats are dropped at the source.

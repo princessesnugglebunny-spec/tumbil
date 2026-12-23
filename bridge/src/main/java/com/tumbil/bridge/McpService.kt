@@ -41,14 +41,12 @@ object McpService {
             BridgeHost.ORCA -> mapOf(
                 "orca.threads" to { NotificationBuffer.lines().joinToString("\n") },
                 "orca.ack" to { "Acknowledged ${NotificationBuffer.ack()} event(s)." },
-                "orca.diagnostics" to {
-                    "host=com.facebook.orca version=${version()} " +
-                        "module=${BuildConfig.VERSION_NAME} hooks=$hooksInstalled " +
-                        "seen=${NotificationBuffer.seenCount()} buffered=${NotificationBuffer.lines().size} " +
-                        "thread=${lastThread.ifEmpty { "none" }} threadHook=$threadHook"
-                },
+                "orca.diagnostics" to { report(host, version()) },
             )
-            BridgeHost.KATANA -> emptyMap()
+            BridgeHost.KATANA -> mapOf(
+                "katana.threads" to { NotificationBuffer.lines().joinToString("\n") },
+                "katana.diagnostics" to { report(host, version()) },
+            )
         }
         if (handlers.isEmpty()) return
         started = true
@@ -56,6 +54,18 @@ object McpService {
         android.util.Log.i("TumbilBridge", "starting MCP for $host")
         val server = BridgeMcpServer(handlers)
         Thread({ serve(server) }, "tumbil-bridge").start()
+    }
+
+    /** One line of host, module and hook state. */
+    private fun report(host: BridgeHost, version: String): String {
+        val name = when (host) {
+            BridgeHost.ORCA -> "com.facebook.orca"
+            BridgeHost.KATANA -> "com.facebook.katana"
+        }
+        return "host=$name version=$version module=${BuildConfig.VERSION_NAME} " +
+            "hooks=$hooksInstalled seen=${NotificationBuffer.seenCount()} " +
+            "buffered=${NotificationBuffer.lines().size} " +
+            "thread=${lastThread.ifEmpty { "none" }} threadHook=$threadHook"
     }
 
     /** The host application context, for private storage. */

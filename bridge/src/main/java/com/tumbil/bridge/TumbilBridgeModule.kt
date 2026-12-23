@@ -35,9 +35,12 @@ class TumbilBridgeModule : XposedModule() {
      * `onModuleLoaded` always runs, so the bridge is up even then.
      */
     override fun onModuleLoaded(param: ModuleLoadedParam) {
-        if (param.processName == ORCA) {
-            McpService.start(BridgeHost.ORCA) { hostVersion }
+        val host = when (param.processName) {
+            ORCA -> BridgeHost.ORCA
+            KATANA -> BridgeHost.KATANA
+            else -> return
         }
+        McpService.start(host) { hostVersion }
     }
 
     override fun onPackageLoaded(param: PackageLoadedParam) {

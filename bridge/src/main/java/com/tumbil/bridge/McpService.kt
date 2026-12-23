@@ -33,7 +33,8 @@ object McpService {
             BridgeHost.ORCA -> mapOf(
                 "orca.threads" to { NotificationBuffer.lines().joinToString("\n") },
                 "orca.diagnostics" to {
-                    "host=com.facebook.orca version=${version()} hooks=$hooksInstalled " +
+                    "host=com.facebook.orca version=${version()} " +
+                        "module=${BuildConfig.VERSION_NAME} hooks=$hooksInstalled " +
                         "seen=${NotificationBuffer.seenCount()} buffered=${NotificationBuffer.lines().size}"
                 },
             )

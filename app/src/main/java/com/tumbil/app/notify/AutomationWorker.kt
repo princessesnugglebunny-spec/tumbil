@@ -41,6 +41,8 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 messages = data.messages,
                 catalogParts = data.catalogParts,
                 stock = data.stock,
+                invoices = data.invoices,
+                jobs = data.jobs,
                 staffResponseMinutes = container.repositories.settings.slaPolicy().staffResponseMinutes,
             ),
         )

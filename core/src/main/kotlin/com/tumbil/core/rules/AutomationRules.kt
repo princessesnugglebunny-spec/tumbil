@@ -10,6 +10,10 @@ import com.tumbil.core.model.Conversation
 import com.tumbil.core.model.ConversationStatus
 import com.tumbil.core.model.Deal
 import com.tumbil.core.model.DealStage
+import com.tumbil.core.model.Invoice
+import com.tumbil.core.model.InvoiceStatus
+import com.tumbil.core.model.Job
+import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryStatus
 import com.tumbil.core.model.Message
@@ -32,6 +36,8 @@ data class AutomationInputs(
     val messages: List<Message> = emptyList(),
     val catalogParts: List<CatalogPart> = emptyList(),
     val stock: List<StockItem> = emptyList(),
+    val invoices: List<Invoice> = emptyList(),
+    val jobs: List<Job> = emptyList(),
     val staffResponseMinutes: Int = 15,
 )
 
@@ -173,6 +179,42 @@ object AutomationRules {
                             subjectId = delivery.id,
                             title = "Handover due",
                             body = "${delivery.method.label} at ${delivery.scheduledAt.toString().take(16)}.",
+                        ),
+                    )
+                }
+        }
+
+        if (settings.isEnabled(AutomationKind.STALE_LISTING)) {
+            val days = settings.threshold(AutomationKind.STALE_LISTING)
+            inputs.jobs
+                .filter { it.stage == JobStage.LISTED && it.updatedAt <= now - days.days }
+                .forEach { job ->
+                    offer(
+                        AutomationEffect(
+                            ruleId = AutomationKind.STALE_LISTING.id,
+                            ruleTitle = AutomationKind.STALE_LISTING.title,
+                            subjectId = job.id,
+                            title = "Stale listing",
+                            body = "Listed for over $days days - consider a price drop or new photos.",
+                        ),
+                    )
+                }
+        }
+
+        if (settings.isEnabled(AutomationKind.INVOICE_OVERDUE)) {
+            val days = settings.threshold(AutomationKind.INVOICE_OVERDUE)
+            inputs.invoices
+                .filter { it.status == InvoiceStatus.ISSUED }
+                .filter { invoice -> invoice.issuedAt?.let { it <= now - days.days } == true }
+                .forEach { invoice ->
+                    offer(
+                        AutomationEffect(
+                            ruleId = AutomationKind.INVOICE_OVERDUE.id,
+                            ruleTitle = AutomationKind.INVOICE_OVERDUE.title,
+                            subjectId = invoice.id,
+                            title = "Invoice overdue: ${invoice.number}",
+                            body = "${invoice.buyerName} owes ${invoice.totalIncGst().aud()}.",
+                            dealId = invoice.dealId,
                         ),
                     )
                 }

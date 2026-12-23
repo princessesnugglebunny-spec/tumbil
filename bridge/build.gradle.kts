@@ -9,6 +9,10 @@ android {
     namespace = "com.tumbil.bridge"
     compileSdk = 36
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.tumbil.bridge"
         minSdk = 28

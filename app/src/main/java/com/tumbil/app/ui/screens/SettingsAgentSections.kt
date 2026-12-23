@@ -267,7 +267,10 @@ fun BridgeSection(container: AppContainer) {
                             )
                             "$name: ${report.summary()}"
                         },
-                        { error -> "Could not reach the bridge: ${error.message}" },
+                        { error ->
+                            "Could not reach the bridge - open Messenger on this phone " +
+                                "and sync again (${error.message})"
+                        },
                     )
                     busy = false
                 }

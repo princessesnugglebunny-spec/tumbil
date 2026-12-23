@@ -11,6 +11,11 @@ import com.tumbil.core.model.DealStage
 import com.tumbil.core.model.Delivery
 import com.tumbil.core.model.DeliveryMethod
 import com.tumbil.core.model.DeliveryStatus
+import com.tumbil.core.model.Invoice
+import com.tumbil.core.model.InvoiceLine
+import com.tumbil.core.model.InvoiceStatus
+import com.tumbil.core.model.Job
+import com.tumbil.core.model.JobStage
 import com.tumbil.core.model.Message
 import com.tumbil.core.model.MessageDirection
 import com.tumbil.core.model.Money
@@ -54,6 +59,28 @@ class AutomationRulesTest {
             evaluate(AutomationInputs(conversations = listOf(conversation), messages = listOf(early)))
                 .effects.count { it.ruleId == AutomationKind.BUYER_WAITING.id },
         )
+    }
+
+    @Test
+    fun `stale listing fires after the threshold`() {
+        fun job(changed: kotlinx.datetime.Instant) = Job(
+            "j1", "s1", stage = JobStage.LISTED, createdAt = now - 60.days, updatedAt = changed,
+        )
+        assertEquals(1, evaluate(AutomationInputs(jobs = listOf(job(now - 30.days)))).effects.count { it.ruleId == AutomationKind.STALE_LISTING.id })
+        assertEquals(0, evaluate(AutomationInputs(jobs = listOf(job(now - 2.days)))).effects.count { it.ruleId == AutomationKind.STALE_LISTING.id })
+    }
+
+    @Test
+    fun `invoice overdue fires only for old issued invoices`() {
+        fun invoice(status: InvoiceStatus, issued: kotlinx.datetime.Instant?) = Invoice(
+            "i1", "INV-1", "d1", "s1", "Sam",
+            listOf(InvoiceLine("Fridge", 1, Money.of(100))), status = status, issuedAt = issued,
+        )
+        val old = now - 30.days
+        assertEquals(1, evaluate(AutomationInputs(invoices = listOf(invoice(InvoiceStatus.ISSUED, old)))).effects.count { it.ruleId == AutomationKind.INVOICE_OVERDUE.id })
+        assertEquals(0, evaluate(AutomationInputs(invoices = listOf(invoice(InvoiceStatus.ISSUED, now)))).effects.count { it.ruleId == AutomationKind.INVOICE_OVERDUE.id })
+        assertEquals(0, evaluate(AutomationInputs(invoices = listOf(invoice(InvoiceStatus.PAID, old)))).effects.count { it.ruleId == AutomationKind.INVOICE_OVERDUE.id })
+        assertEquals(0, evaluate(AutomationInputs(invoices = listOf(invoice(InvoiceStatus.DRAFT, null)))).effects.count { it.ruleId == AutomationKind.INVOICE_OVERDUE.id })
     }
 
     @Test

@@ -54,6 +54,20 @@ enum class AutomationKind(
         defaultThreshold = 2,
         thresholdUnit = "days",
     ),
+    STALE_LISTING(
+        "stale-listing",
+        "Stale listing",
+        "A listed job has not changed in a while.",
+        defaultThreshold = 21,
+        thresholdUnit = "days",
+    ),
+    INVOICE_OVERDUE(
+        "invoice-overdue",
+        "Invoice overdue",
+        "An issued invoice is still unpaid.",
+        defaultThreshold = 14,
+        thresholdUnit = "days",
+    ),
 }
 
 /** Which automations are switched on and how sensitive they are. */

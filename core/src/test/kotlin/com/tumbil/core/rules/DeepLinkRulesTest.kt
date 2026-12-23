@@ -8,6 +8,13 @@ import org.junit.jupiter.api.Test
 class DeepLinkRulesTest {
 
     @Test
+    fun `route links name a screen`() {
+        val link = DeepLinkRules.parse("tumbil://route/sniper")!!
+        assertEquals(DeepLinkKind.ROUTE, link.kind)
+        assertEquals("sniper", link.id)
+    }
+
+    @Test
     fun `a record link parses`() {
         assertEquals(DeepLink(DeepLinkKind.DEAL, "abc"), DeepLinkRules.parse("tumbil://deal/abc"))
         assertEquals(DeepLink(DeepLinkKind.JOB, "j1"), DeepLinkRules.parse("TUMBIL://job/j1/"))

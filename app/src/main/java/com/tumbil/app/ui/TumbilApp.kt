@@ -92,8 +92,21 @@ fun TumbilApp(container: AppContainer) {
             DeepLinkKind.JOB -> Routes.job(link.id)
             DeepLinkKind.INVOICE -> Routes.invoice(link.id)
             DeepLinkKind.STOCK -> data.jobs.firstOrNull { it.stockItemId == link.id }?.let { Routes.job(it.id) }
+            DeepLinkKind.ROUTE -> routeFor(link.id)
         }
         if (target != null) nav.navigate(target)
+    }
+
+    /** Screens a `tumbil://route/<key>` link may open. */
+    fun routeFor(key: String): String? = when (key.lowercase()) {
+        "dashboard" -> Routes.DASHBOARD
+        "marketplace" -> Routes.MARKETPLACE
+        "jobs" -> Routes.JOBS
+        "inbox" -> Routes.INBOX
+        "sniper" -> Routes.SNIPER
+        "knowledge" -> Routes.KNOWLEDGE
+        "settings" -> Routes.SETTINGS
+        else -> null
     }
 
     Scaffold(

@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.tumbil.app.ui.components.BusyButton
 import com.tumbil.app.mcp.McpClient
 import androidx.compose.runtime.rememberCoroutineScope
@@ -17,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -235,7 +238,21 @@ fun BridgeSection(container: AppContainer) {
     var url by rememberSaveable { mutableStateOf(container.agentSettings.bridgeUrl()) }
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var probe by remember { mutableStateOf(0) }
+    var reachable by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(url, probe) {
+        reachable = withContext(Dispatchers.IO) {
+            runCatching {
+                val uri = java.net.URI(url.trim())
+                val host = uri.host ?: "127.0.0.1"
+                val port = if (uri.port > 0) uri.port else 38571
+                java.net.Socket().use { socket ->
+                    socket.connect(java.net.InetSocketAddress(host, port), 400)
+                }
+            }.isSuccess
+        }
+    }
     SectionLabel("Messenger bridge")
     TumbilCard {
         Text(
@@ -250,6 +267,23 @@ fun BridgeSection(container: AppContainer) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when (reachable) {
+                    null -> "Checking the bridge\u2026"
+                    true -> "Bridge reachable"
+                    false -> "Bridge not running - open Messenger"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (reachable == false) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { probe += 1 }) { Text("Check") }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             BusyButton(text = "Sync now", busy = busy, onClick = {
                 container.agentSettings.saveBridgeUrl(url)

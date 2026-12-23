@@ -3,6 +3,7 @@ package com.tumbil.app
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -42,8 +43,8 @@ class ImportDraftDialogTest {
             }
         }
         compose.onNodeWithText("Fridge").performTextReplacement("Westinghouse fridge")
-        compose.onNodeWithText("washer").performScrollTo().performClick()
-        compose.onNodeWithText("washer").assertIsSelected()
+        compose.onNodeWithTag("category-WASHER").performScrollTo().performClick()
+        compose.onNodeWithTag("category-WASHER").assertIsSelected()
         compose.onNodeWithText("Save stock").performClick()
         assertEquals("Westinghouse fridge", saved!!.title)
         assertEquals(Money.of(100), saved!!.price)

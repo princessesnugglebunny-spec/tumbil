@@ -368,6 +368,22 @@ fun SettingsScreen(container: AppContainer, onOpen: (String) -> Unit = {}) {
                     }
                 }) { Text("Display over other apps") }
                 TextButton(onClick = {
+                    // No exemption request: Play restricts that permission. The
+                    // list lets the operator pick Tumbil for backups and automations.
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    }.onFailure {
+                        runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}"),
+                                ),
+                            )
+                        }
+                    }
+                }) { Text("Battery optimisation (for backups and automations)") }
+                TextButton(onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         runCatching {
                             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)

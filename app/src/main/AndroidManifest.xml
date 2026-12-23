@@ -23,6 +23,7 @@
     </queries>
 
     <application
+        android:enableOnBackInvokedCallback="true"
         android:name=".TumbilApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

@@ -5,7 +5,10 @@ enum class DeepLinkKind {
     DEAL,
     JOB,
     STOCK,
-    INVOICE;
+    INVOICE,
+
+    /** A screen rather than a record, e.g. `tumbil://route/sniper`. */
+    ROUTE;
 
     companion object {
         /** Case-insensitive kind lookup. */

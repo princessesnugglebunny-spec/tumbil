@@ -96,7 +96,10 @@ class TestWorld {
     )
     val ruleProvider = RuleProvider()
     val tools = ToolRegistry.standard(
-        ToolServices(stock, jobs, deals, invoices, knowledge, sniper, catalog, inbox, listings, dashboard, pricing),
+        ToolServices(
+            stock, jobs, deals, invoices, knowledge, sniper, catalog, inbox, listings, dashboard,
+            pricing, agentRepo, memoryGraph, salesRepo,
+        ),
     )
     val agent = AgentService(agentRepo, ruleProvider, tools, ids, clock)
     val stocktake = StocktakeService(stockRepo, catalogRepo, ids, clock)

@@ -120,30 +120,22 @@ class TumbilBridgeModule : XposedModule() {
     /**
      * Keeps Marketplace-looking notifications, tagged by their thread key.
      *
-     * The public MessagingStyle API carries every message the notification
-     * shows - sender, text and timestamp - so message-level events need no
-     * Messenger internals.
+     * The notification extras carry every shown message (sender, text, time),
+     * so message-level events need no Messenger internals.
      */
     private fun record(host: BridgeHost, tag: String?, notification: Notification) {
         NotificationBuffer.noteSeen()
-        val title = notification.extras
-            ?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = notification.extras
-            ?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-        val style = Notification.MessagingStyle.extractMessagingStyleFromNotification(notification)
-        val threadTitle = style?.conversationTitle?.toString()?.takeIf { it.isNotBlank() }
+        val extras = notification.extras
+        val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        val threadTitle = extras?.getCharSequence(CONVERSATION_TITLE)?.toString()
+            ?.takeIf { it.isNotBlank() }
             ?: title.takeIf { it.isNotBlank() }
             ?: return
         val threadKey = tag
             ?: notification.shortcutId?.takeIf { it.isNotBlank() }
             ?: threadId(threadTitle)
-        val messages = style?.messages.orEmpty()
-            .map { message ->
-                val sender = message.senderPerson?.name?.toString()
-                    ?: message.sender?.toString().orEmpty()
-                Triple(sender, message.text?.toString().orEmpty(), message.timestamp)
-            }
-            .filter { it.second.isNotBlank() }
+        val messages = shownMessages(notification)
             .ifEmpty { listOf(Triple(host.name.lowercase(), text, System.currentTimeMillis())) }
         val haystack = (listOf(threadTitle) + messages.map { it.second }).joinToString(" ")
         if (!MarketplaceThreadRules.isMarketplace(threadTitle, haystack)) return
@@ -163,11 +155,26 @@ class TumbilBridgeModule : XposedModule() {
         }
     }
 
+    /** The messages a notification shows, from the standard extras bundles. */
+    private fun shownMessages(notification: Notification): List<Triple<String, String, Long>> {
+        val raw = notification.extras?.getParcelableArray(Notification.EXTRA_MESSAGES)
+            ?: return emptyList()
+        return raw.mapNotNull { it as? android.os.Bundle }.mapNotNull { bundle ->
+            val body = bundle.getCharSequence("text")?.toString()?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val sender = (bundle.getParcelable("sender_person") as? android.app.Person)
+                ?.name?.toString()
+                ?: bundle.getCharSequence("sender")?.toString().orEmpty()
+            Triple(sender, body, bundle.getLong("time"))
+        }
+    }
+
     /** Stable thread key from the title when the host posts no tag. */
     private fun threadId(title: String): String =
         title.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "unknown" }
 
     private companion object {
+        const val CONVERSATION_TITLE = "android.conversationTitle"
         const val ORCA = "com.facebook.orca"
         const val KATANA = "com.facebook.katana"
     }

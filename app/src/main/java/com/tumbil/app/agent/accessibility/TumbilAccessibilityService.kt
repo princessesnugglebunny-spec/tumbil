@@ -26,7 +26,7 @@ class TumbilAccessibilityService : AccessibilityService() {
      * is in front. Requires flagRetrieveInteractiveWindows (set in the config).
      */
     fun windowFor(packageName: String): AccessibilityNodeInfo? =
-        windows.firstOrNull { it.packageName?.toString() == packageName }?.root
+        windows.firstOrNull { it.root?.packageName?.toString() == packageName }?.root
 
     override fun onDestroy() {
         instance = null

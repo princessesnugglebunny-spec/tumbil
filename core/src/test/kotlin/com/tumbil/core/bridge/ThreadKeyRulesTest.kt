@@ -12,6 +12,10 @@ class ThreadKeyRulesTest {
         assertEquals("12345678", ThreadKeyRules.threadId("ONE_TO_ONE:12345678"))
         assertEquals("https://www.messenger.com/t/12345678", ThreadKeyRules.threadUrl("ONE_TO_ONE:12345678"))
         assertEquals("https://www.messenger.com/t/42", ThreadKeyRules.threadUrl("GROUP:42"))
+        assertEquals(
+            "https://www.messenger.com/t/100001822475083",
+            ThreadKeyRules.threadUrl("ONE_TO_ONE:100000063111735:100001822475083"),
+        )
     }
 
     @Test

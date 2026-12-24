@@ -12,6 +12,14 @@ class ScreenReader(private val service: TumbilAccessibilityService) {
         return out.toString()
     }
 
+    /** Returns the visible text of [packageName]'s window, if it is exposed. */
+    fun screenText(packageName: String): String {
+        val root = service.windowFor(packageName) ?: return ""
+        val out = StringBuilder()
+        walk(root, out, 0)
+        return out.toString()
+    }
+
     /** Finds the first node whose text or description contains [match], preferring clickable ancestors. */
     fun findNode(match: String): AccessibilityNodeInfo? {
         if (match.isBlank()) return null

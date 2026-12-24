@@ -2,6 +2,7 @@ package com.tumbil.app.agent.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 
 /**
  * The agent's hands.
@@ -19,6 +20,13 @@ class TumbilAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() = Unit
+
+    /**
+     * Returns the root node of [packageName]'s window, even when another app
+     * is in front. Requires flagRetrieveInteractiveWindows (set in the config).
+     */
+    fun windowFor(packageName: String): AccessibilityNodeInfo? =
+        windows.firstOrNull { it.packageName?.toString() == packageName }?.root
 
     override fun onDestroy() {
         instance = null

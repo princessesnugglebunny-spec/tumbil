@@ -28,7 +28,12 @@ object ScreenCapture {
         host: BridgeHost = BridgeHost.ORCA,
     ): String? {
         val service = TumbilAccessibilityService.current() ?: return null
-        val screen = ScreenReader(service).screenText()
+        val hostPackage = when (host) {
+            BridgeHost.ORCA -> "com.facebook.orca"
+            BridgeHost.KATANA -> "com.facebook.katana"
+        }
+        val screen = ScreenReader(service).screenText(hostPackage)
+        if (screen.isBlank()) return "Open the $hostPackage conversation first, then read the screen."
         val lines = ScreenMessageRules.capture(
             screenText = screen,
             threadTitle = threadTitle,

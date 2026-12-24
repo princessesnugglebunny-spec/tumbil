@@ -5,6 +5,7 @@ import com.tumbil.core.model.ActionProposal
 import com.tumbil.core.model.AutomationSettings
 import com.tumbil.core.model.AutomationState
 import com.tumbil.core.model.AgentRun
+import com.tumbil.core.model.CopilotLine
 import com.tumbil.core.model.AutonomySettings
 import com.tumbil.core.model.BuyLogEntry
 import com.tumbil.core.model.CatalogPart
@@ -230,6 +231,9 @@ class LocalMediaRepository(private val workspace: WorkspaceState) : MediaReposit
 }
 
 /** In-process [AgentRepository]. */class LocalAgentRepository(private val workspace: WorkspaceState) : AgentRepository {
+    override fun copilotChat(): List<CopilotLine> = workspace.data.value.copilotChat
+    override fun saveCopilotChat(lines: List<CopilotLine>) =
+        workspace.update { it.copy(copilotChat = lines.takeLast(200)) }
     override fun runs(): List<AgentRun> = workspace.data.value.agentRuns.reversed()
     override fun saveRun(run: AgentRun) =
         workspace.update { it.copy(agentRuns = it.agentRuns + run) }

@@ -73,6 +73,7 @@ import com.tumbil.core.agent.ToolRouter
 import com.tumbil.core.agent.ToolStep
 import com.tumbil.core.agent.ToolTurnParser
 import com.tumbil.core.mcp.McpTool
+import com.tumbil.core.model.CopilotLine
 import com.tumbil.core.model.ProposalStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
@@ -96,7 +97,18 @@ fun CopilotSheet(
     initialPrompt: String? = null,
 ) {
     val data by container.repositories.data.collectAsState()
-    var lines by remember { mutableStateOf(listOf<ChatLine>()) }
+    var lines by remember {
+        mutableStateOf(container.repositories.agent.copilotChat().map { ChatLine(it.text, it.fromUser) })
+    }
+    fun appendLine(text: String, fromUser: Boolean) {
+        val next = (lines + ChatLine(text, fromUser)).takeLast(200)
+        lines = next
+        container.repositories.agent.saveCopilotChat(next.map { CopilotLine(it.text, it.fromUser) })
+    }
+    fun clearChat() {
+        lines = emptyList()
+        container.repositories.agent.saveCopilotChat(emptyList())
+    }
     var input by rememberSaveable { mutableStateOf("") }
     var suggestions by remember { mutableStateOf(listOf<String>()) }
     var busy by remember { mutableStateOf(false) }
@@ -181,13 +193,13 @@ fun CopilotSheet(
             var steps = 0
             while (steps < MAX_TOOL_STEPS) {
                 val reply = container.llm.complete(system, scratch).getOrElse { error ->
-                    lines = lines + ChatLine("Provider error: ${error.message}", false)
+                    appendLine("Provider error: ${error.message}", false)
                     busy = false
                     return@launch
                 }
                 when (val turn = ToolTurnParser.step(reply, container.tools)) {
                     is ToolStep.Answer -> {
-                        lines = lines + ChatLine(turn.text, false)
+                        appendLine(turn.text, false)
                         break
                     }
                     is ToolStep.Call -> {
@@ -212,7 +224,7 @@ fun CopilotSheet(
                                 mcpPrompt = null
                                 if (!allowed) {
                                     plan = plan.dropLast(1) + plan.last().copy(failed = true)
-                                    lines = lines + ChatLine("Skipped ${turn.call.name}.", false)
+                                    appendLine("Skipped ${turn.call.name}.", false)
                                     break
                                 }
                                 val toolName = turn.call.name.removePrefix(ToolRouter.MCP_PREFIX)
@@ -236,13 +248,13 @@ fun CopilotSheet(
                                 if (turn.mutating) {
                                     val proposal = container.agent.propose(turn.call.name, turn.call.arguments)
                                     resume = Resume(question, scratch, proposal.id)
-                                    lines = lines + ChatLine(
+                                    appendLine(
                                         "Proposed ${turn.call.name}. Approve it below and I'll finish.",
                                         false,
                                     )
                                     break
                                 }
-                                lines = lines + ChatLine("Ran ${turn.call.name}\u2026", false)
+                                appendLine("Ran ${turn.call.name}\u2026", false)
                                 val outcome = runCatching {
                                     container.tools.execute(turn.call.name, turn.call.arguments)
                                 }
@@ -256,7 +268,7 @@ fun CopilotSheet(
                 }
             }
             if (steps >= MAX_TOOL_STEPS) {
-                lines = lines + ChatLine("Stopped after $MAX_TOOL_STEPS tool steps.", false)
+                appendLine("Stopped after $MAX_TOOL_STEPS tool steps.", false)
             }
             busy = false
             listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
@@ -272,7 +284,7 @@ fun CopilotSheet(
             return
         }
         container.agent.suggestMemory(trimmed)
-        lines = lines + ChatLine(trimmed, true)
+        appendLine(trimmed, true)
         input = ""
         plan = emptyList()
         resume = null
@@ -285,7 +297,7 @@ fun CopilotSheet(
                     AgentFacts(knowledge = container.knowledge.search(trimmed, limit = 1)),
                 )
                 suggestions = run.suggestions
-                lines = lines + ChatLine(run.reply, false)
+                appendLine(run.reply, false)
                 listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
             }
         }
@@ -368,6 +380,9 @@ fun CopilotSheet(
                 },
             )
             Spacer(Modifier.weight(1f))
+            if (lines.isNotEmpty()) {
+                TextButton(onClick = { clearChat() }) { Text("Clear chat") }
+            }
             if (container.llm.isConfigured()) {
                 StatusPill(container.llm.providerLabel(), MaterialTheme.tumbilColors().success)
             } else {
@@ -488,9 +503,9 @@ fun CopilotSheet(
                         Button(onClick = {
                             val executed = runCatching { container.agent.approve(proposal.id) }.getOrNull()
                             if (executed == null) {
-                                lines = lines + ChatLine("Could not run it.", false)
+                                appendLine("Could not run it.", false)
                             } else {
-                                lines = lines + ChatLine(executed.result ?: "Done.", false)
+                                appendLine(executed.result ?: "Done.", false)
                                 if (plan.isNotEmpty()) {
                                     plan = plan.dropLast(1) + plan.last().copy(done = true)
                                 }
@@ -555,7 +570,7 @@ fun CopilotSheet(
                 val entry = container.undoJournal.undo()
                 if (entry != null) {
                     container.repositories.restore(entry.before)
-                    lines = lines + ChatLine("Undone: ${entry.label}", false)
+                    appendLine("Undone: ${entry.label}", false)
                 }
             }) { Text("Undo: ${container.undoJournal.labels().firstOrNull()?.take(36).orEmpty()}") }
         }

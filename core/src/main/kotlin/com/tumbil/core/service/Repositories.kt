@@ -4,6 +4,7 @@ import com.tumbil.core.model.ActionProposal
 import com.tumbil.core.model.AutomationSettings
 import com.tumbil.core.model.AutomationState
 import com.tumbil.core.model.AgentRun
+import com.tumbil.core.model.CopilotLine
 import com.tumbil.core.model.AutonomySettings
 import com.tumbil.core.model.BuyLogEntry
 import com.tumbil.core.model.CatalogPart
@@ -212,6 +213,12 @@ interface KnowledgeRepository {
 
 /** Persistence boundary for agent runs, proposals, memory and autonomy. */
 interface AgentRepository {
+    /** Returns the persistent Copilot conversation, oldest first. */
+    fun copilotChat(): List<CopilotLine>
+
+    /** Replaces the persistent Copilot conversation. */
+    fun saveCopilotChat(lines: List<CopilotLine>)
+
     /** Returns every run, newest first. */
     fun runs(): List<AgentRun>
 

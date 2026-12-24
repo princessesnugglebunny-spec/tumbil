@@ -4,6 +4,7 @@ import com.tumbil.core.model.ActionProposal
 import com.tumbil.core.model.AutomationSettings
 import com.tumbil.core.model.AutomationState
 import com.tumbil.core.model.AgentRun
+import com.tumbil.core.model.CopilotLine
 import com.tumbil.core.model.AutonomySettings
 import com.tumbil.core.model.BuyLogEntry
 import com.tumbil.core.model.CatalogPart
@@ -64,6 +65,7 @@ data class BackupBundle(
     val customers: List<Customer> = emptyList(),
     val knowledge: List<KnowledgeDocument> = emptyList(),
     val agentRuns: List<AgentRun> = emptyList(),
+    val copilotChat: List<CopilotLine> = emptyList(),
     val proposals: List<ActionProposal> = emptyList(),
     val memory: List<MemoryFact> = emptyList(),
     val memoryCandidates: List<MemoryCandidate> = emptyList(),

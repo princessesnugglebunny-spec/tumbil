@@ -2,6 +2,7 @@ package com.tumbil.core.fakes
 
 import com.tumbil.core.model.ActionProposal
 import com.tumbil.core.model.AgentRun
+import com.tumbil.core.model.CopilotLine
 import com.tumbil.core.model.AutonomySettings
 import com.tumbil.core.model.BuyLogEntry
 import com.tumbil.core.model.CatalogPart
@@ -212,6 +213,9 @@ class MemoryAgentRepository : AgentRepository {
     private val nodes = MemoryTable<MemoryNode, String> { it.id }
     private val edges = MemoryTable<MemoryEdge, String> { it.id }
     private var autonomy = AutonomySettings()
+    private var chat: List<CopilotLine> = emptyList()
+    override fun copilotChat(): List<CopilotLine> = chat
+    override fun saveCopilotChat(lines: List<CopilotLine>) { chat = lines }
     override fun runs(): List<AgentRun> = runs.values()
     override fun saveRun(run: AgentRun) = runs.put(run)
     override fun proposals(): List<ActionProposal> = proposals.values()

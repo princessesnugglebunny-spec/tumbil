@@ -32,6 +32,8 @@ import com.tumbil.app.AppContainer
 import com.tumbil.app.ui.components.TumbilCard
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.bridge.ThreadKeyRules
+import com.tumbil.app.agent.accessibility.ScreenCapture
+import com.tumbil.core.bridge.BridgeHost
 
 /** Remembered facts and links, with their manager. */
 @Composable
@@ -295,6 +297,26 @@ fun BridgeSection(container: AppContainer) {
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { probe += 1 }) { Text("Check") }
+        }
+        var captureTitle by rememberSaveable { mutableStateOf("") }
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = captureTitle,
+                onValueChange = { captureTitle = it },
+                label = { Text("Open chat name (screen capture)") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                enabled = captureTitle.isNotBlank() && ScreenCapture.available(),
+                onClick = {
+                    result = ScreenCapture.capture(
+                        container = container,
+                        threadTitle = captureTitle.trim(),
+                        host = if (url.contains("38572")) BridgeHost.KATANA else BridgeHost.ORCA,
+                    ) ?: "Enable the Accessibility service first."
+                },
+            ) { Text("Read screen") }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             BusyButton(text = "Sync now", busy = busy, onClick = {

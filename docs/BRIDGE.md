@@ -74,6 +74,13 @@ Press **Sync now**; Tumbil calls `<host>.threads` and imports the events through
 `BridgeImportRules` (Marketplace only, deduped) as `BRIDGE` messages, then
 acknowledges them.
 
+### Token (optional, backward compatible)
+
+- Tumbil can send a bearer token (Settings -> bridge token). If set, it is sent on sync.
+- The bridge enforces the token only when `bridge_token.txt` exists in the host app's private files dir (`files/bridge_token.txt`). If the file is missing/empty, requests are allowed (current default).
+- Mismatch returns HTTP 401 / `Unauthorized: bridge token mismatch` and Tumbil shows a clear token-mismatch message.
+- Diagnostics include `token=on|off` (never the token value).
+
 ## Limits
 
 - Loopback only: the socket is dual-stack, but non-loopback peers are closed

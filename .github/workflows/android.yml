@@ -14,6 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: File size gate (<=666 lines)
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            lines=$(wc -l < "$f")
+            if [ "$lines" -gt 666 ]; then
+              echo "OVER 666: $lines $f"
+              bad=1
+            fi
+          done < <(find app/src bridge/src core/src -name '*.kt' -not -path '*/build/*' | sort)
+          exit $bad
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -81,6 +93,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: File size gate (<=666 lines)
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            lines=$(wc -l < "$f")
+            if [ "$lines" -gt 666 ]; then
+              echo "OVER 666: $lines $f"
+              bad=1
+            fi
+          done < <(find app/src bridge/src core/src -name '*.kt' -not -path '*/build/*' | sort)
+          exit $bad
 
       - uses: actions/setup-java@v4
         with:

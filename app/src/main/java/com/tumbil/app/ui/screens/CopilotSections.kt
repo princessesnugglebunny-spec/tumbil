@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -167,6 +168,70 @@ internal fun CopilotInputRow(
         IconButton(onClick = onMic) { Icon(Icons.Outlined.Mic, contentDescription = "Speak") }
         IconButton(enabled = input.isNotBlank() && !busy, onClick = onSend) {
             Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send")
+        }
+    }
+}
+
+@Composable
+internal fun TranscriptRow(
+    line: ChatLine,
+    onCopy: () -> Unit,
+) {
+    val isTool = line.kind == com.tumbil.core.model.CopilotLineKind.TOOL
+    val isStatus = line.kind == com.tumbil.core.model.CopilotLineKind.STATUS
+    var expanded by androidx.compose.runtime.remember(line.text, line.detail) { androidx.compose.runtime.mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = if (line.fromUser) Arrangement.End else Arrangement.Start,
+    ) {
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            color = when {
+                line.fromUser -> MaterialTheme.colorScheme.primaryContainer
+                isStatus -> MaterialTheme.colorScheme.tertiaryContainer
+                isTool -> MaterialTheme.colorScheme.surface
+                else -> MaterialTheme.colorScheme.surfaceVariant
+            },
+            tonalElevation = if (isTool) 1.dp else 0.dp,
+            modifier = Modifier.fillMaxWidth(if (isTool || isStatus) 0.96f else 0.9f),
+        ) {
+            Column(Modifier.padding(Space.md)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(line.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    if (isTool && line.detail.isNotBlank()) {
+                        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide" else "Details") }
+                    }
+                }
+                if (isTool && expanded && line.detail.isNotBlank()) {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(
+                            line.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when {
+                            line.fromUser -> "you"
+                            isStatus -> "status"
+                            isTool -> "tool"
+                            else -> "tumbil"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onCopy, modifier = Modifier.size(28.dp)) {
+                        Icon(
+                            Icons.Outlined.ContentCopy,
+                            contentDescription = "Copy message",
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

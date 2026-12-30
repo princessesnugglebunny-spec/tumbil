@@ -4,7 +4,12 @@ import com.tumbil.core.agent.CopilotLoopGuard
 import kotlinx.coroutines.CompletableDeferred
 
 /** One line in the Copilot transcript. */
-internal data class ChatLine(val text: String, val fromUser: Boolean)
+internal data class ChatLine(
+    val text: String,
+    val fromUser: Boolean,
+    val kind: String = com.tumbil.core.model.CopilotLineKind.TEXT,
+    val detail: String = "",
+)
 
 /** Conversation state needed to resume after an approval. */
 internal data class Resume(

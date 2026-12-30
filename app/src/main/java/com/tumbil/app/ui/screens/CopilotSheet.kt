@@ -100,12 +100,23 @@ fun CopilotSheet(
 ) {
     val data by container.repositories.data.collectAsState()
     var lines by remember {
-        mutableStateOf(container.repositories.agent.copilotChat().map { ChatLine(it.text, it.fromUser) })
+        mutableStateOf(
+            container.repositories.agent.copilotChat().map {
+                ChatLine(it.text, it.fromUser, it.kind, it.detail)
+            },
+        )
     }
-    fun appendLine(text: String, fromUser: Boolean) {
-        val next = (lines + ChatLine(text, fromUser)).takeLast(200)
+    fun appendLine(
+        text: String,
+        fromUser: Boolean,
+        kind: String = com.tumbil.core.model.CopilotLineKind.TEXT,
+        detail: String = "",
+    ) {
+        val next = (lines + ChatLine(text, fromUser, kind, detail)).takeLast(200)
         lines = next
-        container.repositories.agent.saveCopilotChat(next.map { CopilotLine(it.text, it.fromUser) })
+        container.repositories.agent.saveCopilotChat(
+            next.map { CopilotLine(it.text, it.fromUser, it.kind, it.detail) },
+        )
     }
     fun clearChat() {
         lines = emptyList()
@@ -212,7 +223,7 @@ fun CopilotSheet(
                 if (completed == null) {
                     stopReason = guard.onProviderOutcome(true)
                     if (stopReason != null) {
-                        appendLine(stopMessage(stopReason!!), false)
+                        appendLine(stopMessage(stopReason!!), false, com.tumbil.core.model.CopilotLineKind.STATUS)
                         break
                     }
                     continue
@@ -220,7 +231,7 @@ fun CopilotSheet(
                 val reply = completed.getOrElse { error ->
                     stopReason = guard.onProviderOutcome(true)
                     if (stopReason != null) {
-                        appendLine("Provider error: ${error.message}", false)
+                        appendLine("Provider error: ${error.message}", false, com.tumbil.core.model.CopilotLineKind.STATUS)
                     }
                     ""
                 }
@@ -240,7 +251,7 @@ fun CopilotSheet(
                         if (blocked != null) {
                             plan = plan.dropLast(1) + plan.last().copy(failed = true)
                             stopReason = blocked
-                            appendLine(stopMessage(blocked), false)
+                            appendLine(stopMessage(blocked), false, com.tumbil.core.model.CopilotLineKind.STATUS)
                             break
                         }
                         when (ToolRouter.kindOf(turn.call.name)) {
@@ -257,7 +268,7 @@ fun CopilotSheet(
                                 scratch = guard.appendScratch(scratch, call, recorded.result)
                                 if (recorded.stop != null) {
                                     stopReason = recorded.stop
-                                    appendLine(stopMessage(recorded.stop), false)
+                                    appendLine(stopMessage(recorded.stop), false, com.tumbil.core.model.CopilotLineKind.STATUS)
                                     break
                                 }
                             }
@@ -295,9 +306,15 @@ fun CopilotSheet(
                                 val recorded = guard.onToolOutcome(call, result, failed)
                                 plan = plan.dropLast(1) + plan.last().copy(done = true, failed = failed)
                                 scratch = guard.appendScratch(scratch, call, recorded.result)
+                                appendLine(
+                                    if (failed) "MCP failed ${turn.call.name}" else "MCP result ${turn.call.name}",
+                                    false,
+                                    com.tumbil.core.model.CopilotLineKind.TOOL,
+                                    recorded.result,
+                                )
                                 if (recorded.stop != null) {
                                     stopReason = recorded.stop
-                                    appendLine(stopMessage(recorded.stop), false)
+                                    appendLine(stopMessage(recorded.stop), false, com.tumbil.core.model.CopilotLineKind.STATUS)
                                     break
                                 }
                             }
@@ -312,10 +329,15 @@ fun CopilotSheet(
                                             val recorded = guard.onToolOutcome(call, result, failed)
                                             plan = plan.dropLast(1) + plan.last().copy(done = true, failed = failed)
                                             scratch = guard.appendScratch(scratch, call, recorded.result)
-                                            appendLine(result, false)
+                                            appendLine(
+                                                if (failed) "Tool failed ${turn.call.name}" else "Tool result ${turn.call.name}",
+                                                false,
+                                                com.tumbil.core.model.CopilotLineKind.TOOL,
+                                                result,
+                                            )
                                             if (recorded.stop != null) {
                                                 stopReason = recorded.stop
-                                                appendLine(stopMessage(recorded.stop), false)
+                                                appendLine(stopMessage(recorded.stop), false, com.tumbil.core.model.CopilotLineKind.STATUS)
                                                 break
                                             }
                                         }
@@ -329,7 +351,7 @@ fun CopilotSheet(
                                         }
                                     }
                                 } else {
-                                    appendLine("Ran ${turn.call.name}\u2026", false)
+                                    appendLine("Tool ${turn.call.name}", false, com.tumbil.core.model.CopilotLineKind.TOOL, turn.call.arguments.entries.joinToString(", ") { "${it.key}=${it.value}" })
                                     val outcome = runCatching {
                                         container.tools.execute(turn.call.name, turn.call.arguments)
                                     }
@@ -337,6 +359,12 @@ fun CopilotSheet(
                                     val recorded = guard.onToolOutcome(call, rawResult, outcome.isFailure)
                                     plan = plan.dropLast(1) + plan.last().copy(done = true, failed = outcome.isFailure)
                                     scratch = guard.appendScratch(scratch, call, recorded.result)
+                                    appendLine(
+                                        if (outcome.isFailure) "Tool failed ${turn.call.name}" else "Tool result ${turn.call.name}",
+                                        false,
+                                        com.tumbil.core.model.CopilotLineKind.TOOL,
+                                        recorded.result,
+                                    )
                                     if (recorded.stop != null) {
                                         stopReason = recorded.stop
                                         appendLine(stopMessage(recorded.stop), false)
@@ -489,44 +517,13 @@ fun CopilotSheet(
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             items(lines) { line ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (line.fromUser) Arrangement.End else Arrangement.Start,
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (line.fromUser) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        modifier = Modifier.fillMaxWidth(0.9f),
-                    ) {
-                        Column(Modifier.padding(Space.md)) {
-                            SelectionContainer {
-                                Text(line.text, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    if (line.fromUser) "you" else "tumbil",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Spacer(Modifier.weight(1f))
-                                IconButton(
-                                    onClick = { clipboard.setText(AnnotatedString(line.text)) },
-                                    modifier = Modifier.size(28.dp),
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.ContentCopy,
-                                        contentDescription = "Copy message",
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                TranscriptRow(
+                    line = line,
+                    onCopy = {
+                        val payload = if (line.detail.isBlank()) line.text else "${line.text}\n${line.detail}"
+                        clipboard.setText(AnnotatedString(payload))
+                    },
+                )
             }
             if (busy) {
                 item { CircularProgressIndicator(Modifier.padding(Space.sm)) }

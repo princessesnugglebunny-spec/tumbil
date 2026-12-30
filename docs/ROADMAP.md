@@ -8,7 +8,7 @@ learns from use.
 
 - [ ] Confirm Chats on the device (chooser: Marketplace inbox / Messenger desktop /
       buyer inbox) and send one Page log.
-- [ ] Confirm the agent tool loop after the parser fix.
+- [ ] Confirm the agent tool loop on device after budget-guard refactor (code done; CI queued).
 - [ ] Messenger web inbox: blank at one check; the Marketplace inbox falls back to the
       selling page.
 - [ ] Open audit findings: Facebook DOM drift, snapshot persistence at scale, the
@@ -99,8 +99,11 @@ learns from use.
 - iFixit research links, knowledge uploads with similarity replacement, the research browser.
 - Prompt-injection guard, proactive proposals, golden tests, session trust, undo journal.
 - Play flavour and subscription scaffold.
+- Copilot loop guard (budget/failure/repeat/cycle/invocation) replacing fixed step cap; tool results sanitized/capped.
+- Bridge/MCP hardening: host-aware bridge sync/ack, read-only bridge tool classification, MCP isError on handler failure, bounded bridge connections.
 
 **Now**
+- Confirm CI green for latest main commits (bridge/screen-size refactor + loop guard).
 - Chats and Import device log.
 - Confirm the tool loop on the device.
 

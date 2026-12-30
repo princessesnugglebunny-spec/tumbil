@@ -66,6 +66,9 @@ import com.tumbil.app.ui.components.Stamp
 import com.tumbil.app.ui.components.TicketCard
 import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.agent.AgentSnapshot
+import com.tumbil.core.agent.CopilotCall
+import com.tumbil.core.agent.CopilotLoopGuard
+import com.tumbil.core.agent.CopilotStopReason
 import com.tumbil.core.agent.PatternLearning
 import com.tumbil.core.agent.StepKind
 import com.tumbil.core.agent.ProposalPreview
@@ -76,6 +79,7 @@ import com.tumbil.core.mcp.McpTool
 import com.tumbil.core.model.CopilotLine
 import com.tumbil.core.model.ProposalStatus
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -165,7 +169,7 @@ fun CopilotSheet(
     val scope = rememberCoroutineScope()
     val proposals = data.proposals.filter { it.status == ProposalStatus.PENDING }
 
-    fun runLoop(question: String, initialScratch: String) {
+    fun runLoop(question: String, initialScratch: String, guard: CopilotLoopGuard = CopilotLoopGuard()) {
         scope.launch {
             busy = true
             val snapshot = AgentSnapshot.build(
@@ -190,13 +194,42 @@ fun CopilotSheet(
                 append(ToolRouter.describe(callables))
             }
             var scratch = initialScratch
-            var steps = 0
-            while (steps < MAX_TOOL_STEPS) {
-                val reply = container.llm.complete(system, scratch).getOrElse { error ->
-                    appendLine("Provider error: ${error.message}", false)
-                    busy = false
-                    return@launch
+            var stopReason: CopilotStopReason? = null
+            fun stopMessage(reason: CopilotStopReason): String = when (reason) {
+                CopilotStopReason.TIME_BUDGET -> "Stopped: the time budget for this run was reached."
+                CopilotStopReason.CIRCUIT_OPEN -> "Stopped: repeated failures opened the circuit breaker."
+                CopilotStopReason.REPEATED_CALL -> "Stopped: the same tool call kept repeating."
+                CopilotStopReason.INVOCATION_BACKSTOP -> "Stopped: the tool-invocation budget for this run was reached."
+                CopilotStopReason.USER_STOP -> "Stopped."
+            }
+            while (true) {
+                val providerStop = guard.beforeProvider()
+                if (providerStop != null) {
+                    stopReason = providerStop
+                    break
                 }
+                val completed = withTimeoutOrNull(guard.policy.perCompletionTimeoutMs) {
+                    container.llm.complete(system, scratch)
+                }
+                if (completed == null) {
+                    stopReason = guard.onProviderOutcome(true)
+                    if (stopReason != null) {
+                        appendLine(stopMessage(stopReason!!), false)
+                        break
+                    }
+                    continue
+                }
+                val reply = completed.getOrElse { error ->
+                    stopReason = guard.onProviderOutcome(true)
+                    if (stopReason != null) {
+                        appendLine("Provider error: ${error.message}", false)
+                    }
+                    ""
+                }
+                if (completed.isFailure) {
+                    if (stopReason != null) break else continue
+                }
+                guard.onProviderOutcome(false)
                 when (val turn = ToolTurnParser.step(reply, container.tools)) {
                     is ToolStep.Answer -> {
                         appendLine(turn.text, false)
@@ -204,6 +237,14 @@ fun CopilotSheet(
                     }
                     is ToolStep.Call -> {
                         plan = plan + PlanStep(turn.call.name)
+                        val call = CopilotCall(turn.call.name, turn.call.arguments, turn.mutating)
+                        val blocked = guard.beforeTool(call)
+                        if (blocked != null) {
+                            plan = plan.dropLast(1) + plan.last().copy(failed = true)
+                            stopReason = blocked
+                            appendLine(stopMessage(blocked), false)
+                            break
+                        }
                         when (ToolRouter.kindOf(turn.call.name)) {
                             StepKind.SKILL -> {
                                 val skill = container.skills.all()
@@ -213,9 +254,14 @@ fun CopilotSheet(
                                 } else {
                                     container.skills.contextFor(skill, turn.call.arguments)
                                 }
-                                plan = plan.dropLast(1) + plan.last().copy(done = true)
-                                scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
-                                steps += 1
+                                val recorded = guard.onToolOutcome(call, result, skill == null)
+                                plan = plan.dropLast(1) + plan.last().copy(done = true, failed = skill == null)
+                                scratch = guard.appendScratch(scratch, call, recorded.result)
+                                if (recorded.stop != null) {
+                                    stopReason = recorded.stop
+                                    appendLine(stopMessage(recorded.stop), false)
+                                    break
+                                }
                             }
                             StepKind.MCP -> {
                                 val decision = CompletableDeferred<Boolean>()
@@ -232,43 +278,83 @@ fun CopilotSheet(
                                 val arguments = JsonObject(
                                     turn.call.arguments.mapValues { JsonPrimitive(it.value) },
                                 )
-                                val outcome = client?.callTool(toolName, arguments)
-                                val result = outcome?.fold(
-                                    { it.text().ifBlank { "(no text result)" } },
-                                    { "MCP failed: ${it.message}" },
-                                ) ?: "MCP server is not connected."
-                                plan = plan.dropLast(1) + plan.last().copy(
-                                    done = true,
-                                    failed = client == null || outcome?.isFailure == true,
-                                )
-                                scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
-                                steps += 1
+                                val outcome = client?.let {
+                                    withTimeoutOrNull(guard.policy.perToolTimeoutMs) {
+                                        it.callTool(toolName, arguments)
+                                    }
+                                }
+                                val failed = client == null || outcome == null || outcome?.isFailure == true
+                                val result = when {
+                                    client == null -> "MCP server is not connected."
+                                    outcome == null ->
+                                        "MCP timed out after ${guard.policy.perToolTimeoutMs / 1000} seconds."
+                                    outcome?.isFailure == true ->
+                                        "MCP failed: ${outcome?.exceptionOrNull()?.message}"
+                                    else ->
+                                        outcome?.getOrThrow()?.text()?.ifBlank { "(no text result)" }
+                                            ?: "(no text result)"
+                                }
+                                val recorded = guard.onToolOutcome(call, result, failed)
+                                plan = plan.dropLast(1) + plan.last().copy(done = true, failed = failed)
+                                scratch = guard.appendScratch(scratch, call, recorded.result)
+                                if (recorded.stop != null) {
+                                    stopReason = recorded.stop
+                                    appendLine(stopMessage(recorded.stop), false)
+                                    break
+                                }
                             }
                             StepKind.LOCAL -> {
                                 if (turn.mutating) {
                                     val proposal = container.agent.propose(turn.call.name, turn.call.arguments)
-                                    resume = Resume(question, scratch, proposal.id)
-                                    appendLine(
-                                        "Proposed ${turn.call.name}. Approve it below and I'll finish.",
-                                        false,
-                                    )
-                                    break
+                                    when (proposal.status) {
+                                        ProposalStatus.EXECUTED, ProposalStatus.FAILED -> {
+                                            val failed = proposal.status == ProposalStatus.FAILED
+                                            val result = proposal.result
+                                                ?: if (failed) "Tool failed." else "Done."
+                                            val recorded = guard.onToolOutcome(call, result, failed)
+                                            plan = plan.dropLast(1) + plan.last().copy(done = true, failed = failed)
+                                            scratch = guard.appendScratch(scratch, call, recorded.result)
+                                            appendLine(result, false)
+                                            if (recorded.stop != null) {
+                                                stopReason = recorded.stop
+                                                appendLine(stopMessage(recorded.stop), false)
+                                                break
+                                            }
+                                        }
+                                        else -> {
+                                            resume = Resume(question, scratch, proposal.id, guard)
+                                            appendLine(
+                                                "Proposed ${turn.call.name}. Approve it below and I'll finish.",
+                                                false,
+                                            )
+                                            break
+                                        }
+                                    }
+                                } else {
+                                    appendLine("Ran ${turn.call.name}\u2026", false)
+                                    val outcome = runCatching {
+                                        container.tools.execute(turn.call.name, turn.call.arguments)
+                                    }
+                                    val rawResult = outcome.getOrElse { "Tool failed: ${it.message}" }
+                                    val recorded = guard.onToolOutcome(call, rawResult, outcome.isFailure)
+                                    plan = plan.dropLast(1) + plan.last().copy(done = true, failed = outcome.isFailure)
+                                    scratch = guard.appendScratch(scratch, call, recorded.result)
+                                    if (recorded.stop != null) {
+                                        stopReason = recorded.stop
+                                        appendLine(stopMessage(recorded.stop), false)
+                                        break
+                                    }
                                 }
-                                appendLine("Ran ${turn.call.name}\u2026", false)
-                                val outcome = runCatching {
-                                    container.tools.execute(turn.call.name, turn.call.arguments)
-                                }
-                                val result = outcome.getOrElse { "Tool failed: ${it.message}" }
-                                plan = plan.dropLast(1) + plan.last().copy(done = true, failed = outcome.isFailure)
-                                scratch += "\n\nTOOL ${turn.call.name} RETURNED:\n$result\n\nUse it to answer, or call another tool."
-                                steps += 1
                             }
                         }
                     }
                 }
             }
-            if (steps >= MAX_TOOL_STEPS) {
-                appendLine("Stopped after $MAX_TOOL_STEPS tool steps.", false)
+            stopReason?.let { reason ->
+                val message = stopMessage(reason)
+                if (lines.lastOrNull()?.text != message) {
+                    appendLine(message, false)
+                }
             }
             busy = false
             listState.animateScrollToItem((lines.size - 1).coerceAtLeast(0))
@@ -289,7 +375,7 @@ fun CopilotSheet(
         plan = emptyList()
         resume = null
         if (container.llm.isConfigured()) {
-            runLoop(trimmed, trimmed)
+            runLoop(trimmed, trimmed, CopilotLoopGuard())
         } else {
             scope.launch {
                 val run = container.agent.chat(
@@ -507,15 +593,33 @@ fun CopilotSheet(
                             } else {
                                 appendLine(executed.result ?: "Done.", false)
                                 if (plan.isNotEmpty()) {
-                                    plan = plan.dropLast(1) + plan.last().copy(done = true)
+                                    plan = plan.dropLast(1) + plan.last().copy(
+                                        done = true,
+                                        failed = executed.status == ProposalStatus.FAILED,
+                                    )
                                 }
                                 val pending = resume
                                 if (pending != null && pending.proposalId == proposal.id) {
                                     resume = null
+                                    val approvedCall = CopilotCall(
+                                        proposal.toolName,
+                                        proposal.arguments,
+                                        mutating = true,
+                                    )
+                                    val approvedResult = executed.result ?: "Done."
+                                    pending.guard.onToolOutcome(
+                                        approvedCall,
+                                        approvedResult,
+                                        executed.status == ProposalStatus.FAILED,
+                                    )
                                     runLoop(
                                         pending.question,
-                                        pending.scratch +
-                                            "\n\nTOOL ${proposal.toolName} RETURNED:\n${executed.result ?: ""}\n\nUse it to finish, or answer.",
+                                        pending.guard.appendScratch(
+                                            pending.scratch,
+                                            approvedCall,
+                                            approvedResult,
+                                        ),
+                                        pending.guard,
                                     )
                                 }
                             }
@@ -664,10 +768,13 @@ fun CopilotSheet(
 }
 
 /** Tool calls allowed per Copilot question. */
-private const val MAX_TOOL_STEPS = 3
-
 /** Conversation state needed to resume after an approval. */
-private data class Resume(val question: String, val scratch: String, val proposalId: String)
+private data class Resume(
+    val question: String,
+    val scratch: String,
+    val proposalId: String,
+    val guard: CopilotLoopGuard = CopilotLoopGuard(),
+)
 
 /** One visible step of the agent's plan. */
 private data class PlanStep(val label: String, val done: Boolean = false, val failed: Boolean = false)

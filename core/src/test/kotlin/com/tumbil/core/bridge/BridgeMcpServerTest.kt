@@ -55,6 +55,7 @@ class BridgeMcpServerTest {
         ).jsonObject["result"]!!.jsonObject
         val text = result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
         assertEquals("Sam: is it available?", text)
+        assertEquals(false, result["isError"]!!.jsonPrimitive.content.toBoolean())
     }
 
     @Test
@@ -63,6 +64,7 @@ class BridgeMcpServerTest {
             call("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"broken"}}"""),
         ).jsonObject["result"]!!.jsonObject
         assertTrue(result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content.contains("boom"))
+        assertEquals(true, result["isError"]!!.jsonPrimitive.content.toBoolean())
     }
 
     @Test

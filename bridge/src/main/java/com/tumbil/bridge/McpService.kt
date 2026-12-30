@@ -7,6 +7,9 @@ import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The loopback MCP server inside the patched host app.
@@ -24,6 +27,17 @@ object McpService {
 
     @Volatile
     private var started = false
+
+    /** Max simultaneous MCP connections (bounds local DoS). */
+    private const val MAX_CONNECTIONS = 4
+
+    /** Max request body size in bytes. */
+    private const val MAX_BODY_BYTES = 64 * 1024
+
+    private val connections = Semaphore(MAX_CONNECTIONS)
+    private val executor = Executors.newFixedThreadPool(MAX_CONNECTIONS) { runnable ->
+        Thread(runnable, "tumbil-bridge-conn-${AtomicInteger(0).incrementAndGet()}").apply { isDaemon = true }
+    }
 
     /** Whether the notification hook is installed in this process. */
     @Volatile
@@ -98,8 +112,19 @@ object McpService {
                         client.close()
                         continue
                     }
+                    if (!connections.tryAcquire()) {
+                        android.util.Log.w("TumbilBridge", "rejecting connection: limit reached")
+                        client.close()
+                        continue
+                    }
                     android.util.Log.i("TumbilBridge", "connection from ${client.inetAddress}")
-                    Thread({ client.use { handle(it, server) } }, "tumbil-bridge-conn").start()
+                    executor.execute {
+                        try {
+                            client.use { handle(it, server) }
+                        } finally {
+                            connections.release()
+                        }
+                    }
                 }
             }
         } catch (error: Exception) {
@@ -131,7 +156,10 @@ object McpService {
                 length = header.substringAfter(':').trim().toIntOrNull() ?: 0
             }
         }
-        if (length <= 0) return
+        if (length <= 0 || length > MAX_BODY_BYTES) {
+            android.util.Log.w("TumbilBridge", "rejecting request with length=$length")
+            return
+        }
         val chars = CharArray(length)
         var read = 0
         while (read < length) {

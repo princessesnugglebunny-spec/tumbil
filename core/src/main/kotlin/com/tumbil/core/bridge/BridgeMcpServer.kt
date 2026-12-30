@@ -79,7 +79,8 @@ class BridgeMcpServer(
                 if (tool == null) {
                     error(id, -32602, "Unknown tool $name")
                 } else {
-                    val result = runCatching { tool() }.getOrElse { "Error: ${it.message}" }
+                    val outcome = runCatching { tool() }
+                    val result = outcome.getOrElse { "Error: ${it.message}" }
                     reply(
                         id,
                         buildJsonObject {
@@ -94,7 +95,7 @@ class BridgeMcpServer(
                                     )
                                 },
                             )
-                            put("isError", false)
+                            put("isError", outcome.isFailure)
                         },
                     )
                 }

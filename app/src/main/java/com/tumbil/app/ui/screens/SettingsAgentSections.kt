@@ -257,7 +257,7 @@ fun BridgeSection(container: AppContainer) {
             }.isSuccess
         }
     }
-    SectionLabel("Messenger bridge")
+    SectionLabel("Meta bridge")
     TumbilCard {
         Text(
             "Reads Marketplace buyer messages that the Tumbil Bridge module collects inside Messenger. Manual sync only until it is proven.",
@@ -286,7 +286,7 @@ fun BridgeSection(container: AppContainer) {
                 when (reachable) {
                     null -> "Checking the bridge\u2026"
                     true -> "Bridge reachable"
-                    false -> "Bridge not running - open Messenger"
+                    false -> "Bridge not running - open ${if (url.contains("38572")) "Facebook" else "Messenger"}"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (reachable == false) {
@@ -324,18 +324,22 @@ fun BridgeSection(container: AppContainer) {
                 busy = true
                 result = null
                 scope.launch {
+                    val host = if (url.contains("38572")) BridgeHost.KATANA else BridgeHost.ORCA
+                    val prefix = if (host == BridgeHost.KATANA) "katana" else "orca"
                     val client = McpClient(url.trim(), "")
                     result = client.initialize().fold(
                         { name ->
-                            val call = client.callTool("orca.threads", JsonObject(emptyMap()))
+                            val call = client.callTool("$prefix.threads", JsonObject(emptyMap()))
                             val text = call.getOrNull()?.text().orEmpty()
                             val report = container.bridgeSync.sync(
                                 text.lines(),
                                 container.repositories.data.value.stock.map { it.name },
                             )
-                            // Events are re-served after a Messenger restart until acknowledged.
-                            if (report.failed == 0) client.callTool("orca.ack", JsonObject(emptyMap()))
-                            val diagnostics = client.callTool("orca.diagnostics", JsonObject(emptyMap()))
+                            // Events are re-served after a restart until acknowledged.
+                            if (report.failed == 0 && host == BridgeHost.ORCA) {
+                                client.callTool("orca.ack", JsonObject(emptyMap()))
+                            }
+                            val diagnostics = client.callTool("$prefix.diagnostics", JsonObject(emptyMap()))
                                 .getOrNull()?.text().orEmpty()
                             val threadKey = diagnostics.substringAfter("thread=", "")
                                 .substringBefore(' ')
@@ -344,7 +348,8 @@ fun BridgeSection(container: AppContainer) {
                             "$name: ${report.summary()}" + (threadUrl?.let { " \u00b7 ${it}" } ?: "")
                         },
                         { error ->
-                            "Could not reach the bridge - open Messenger on this phone " +
+                            val hostName = if (host == BridgeHost.KATANA) "Facebook" else "Messenger"
+                            "Could not reach the bridge - open $hostName on this phone " +
                                 "and sync again (${error.message})"
                         },
                     )

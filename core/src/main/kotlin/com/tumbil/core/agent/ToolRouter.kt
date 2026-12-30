@@ -1,5 +1,6 @@
 package com.tumbil.core.agent
 
+import com.tumbil.core.bridge.BridgeToolCatalog
 import com.tumbil.core.mcp.McpTool
 import com.tumbil.core.skills.Skill
 
@@ -41,12 +42,17 @@ object ToolRouter {
             add(CallableStep(SKILL_PREFIX + it.id, "Plan with ${it.name}", StepKind.SKILL, mutating = false))
         }
         mcpTools.forEach {
+            val mutating = if (BridgeToolCatalog.all().any { tool -> tool.name == it.name }) {
+                BridgeToolCatalog.isMutating(it.name)
+            } else {
+                true
+            }
             add(
                 CallableStep(
                     MCP_PREFIX + it.name,
                     it.description.ifBlank { "MCP tool ${it.name}" },
                     StepKind.MCP,
-                    mutating = true,
+                    mutating = mutating,
                 ),
             )
         }

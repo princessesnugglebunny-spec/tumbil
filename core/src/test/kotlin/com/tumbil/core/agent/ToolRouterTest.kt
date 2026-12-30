@@ -32,6 +32,25 @@ class ToolRouterTest {
     }
 
     @Test
+    fun `bridge read-only mcp tools are not mutating`() {
+        val steps = ToolRouter.steps(
+            tools = emptyList(),
+            mcpTools = listOf(
+                McpTool("orca.threads", "List threads"),
+                McpTool("orca.diagnostics", "Diagnostics"),
+                McpTool("orca.ack", "Ack"),
+                McpTool("katana.threads", "List threads"),
+                McpTool("katana.diagnostics", "Diagnostics"),
+            ),
+        )
+        assertTrue(steps.first { it.name == "mcp.orca.threads" }.mutating == false)
+        assertTrue(steps.first { it.name == "mcp.orca.diagnostics" }.mutating == false)
+        assertTrue(steps.first { it.name == "mcp.orca.ack" }.mutating == true)
+        assertTrue(steps.first { it.name == "mcp.katana.threads" }.mutating == false)
+        assertTrue(steps.first { it.name == "mcp.katana.diagnostics" }.mutating == false)
+    }
+
+    @Test
     fun `the description carries the protocol and the gates`() {
         val text = ToolRouter.describe(
             ToolRouter.steps(

@@ -84,11 +84,12 @@ object McpService {
             BridgeHost.ORCA -> "com.facebook.orca"
             BridgeHost.KATANA -> "com.facebook.katana"
         }
+        val token = if (requiredToken() != null) "on" else "off"
         return "host=$name version=$version module=${BuildConfig.VERSION_NAME} " +
             "hooks=$hooksInstalled seen=${NotificationBuffer.seenCount()} " +
             "buffered=${NotificationBuffer.lines().size} " +
             "thread=${lastThread.ifEmpty { "none" }} threadHook=$threadHook " +
-            "msg=$lastMessage"
+            "msg=$lastMessage token=$token"
     }
 
     /** The host application context, for private storage. */
@@ -97,6 +98,12 @@ object McpService {
             .getMethod("currentApplication")
             .invoke(null) as? android.content.Context
     }.getOrNull()
+
+    /** Required bearer token, or null when token auth is not configured. */
+    private fun requiredToken(): String? {
+        val file = context()?.filesDir?.resolve("bridge_token.txt") ?: return null
+        return runCatching { file.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
 
     /** Accepts connections forever (until the process dies). */
     private fun serve(server: BridgeMcpServer, port: Int) {
@@ -149,12 +156,22 @@ object McpService {
         android.util.Log.i("TumbilBridge", "request: ${requestLine.take(60)}")
         if (!requestLine.startsWith("POST")) return
         var length = 0
+        var auth: String? = null
         while (true) {
             val header = reader.readLine() ?: break
             if (header.isEmpty()) break
             if (header.startsWith("Content-Length:", ignoreCase = true)) {
                 length = header.substringAfter(':').trim().toIntOrNull() ?: 0
             }
+            if (header.startsWith("Authorization:", ignoreCase = true)) {
+                auth = header.substringAfter(':').trim()
+            }
+        }
+        val expected = requiredToken()
+        if (expected != null && auth != "Bearer $expected") {
+            android.util.Log.w("TumbilBridge", "unauthorized bridge request")
+            writeJson(client, """{"jsonrpc":"2.0","id":null,"error":{"code":401,"message":"Unauthorized: bridge token mismatch"}}""", 401)
+            return
         }
         if (length <= 0 || length > MAX_BODY_BYTES) {
             android.util.Log.w("TumbilBridge", "rejecting request with length=$length")
@@ -170,10 +187,15 @@ object McpService {
         val body = String(chars, 0, read)
         val reply = server.handle(body) ?: "{}"
         android.util.Log.i("TumbilBridge", "replying with ${reply.length} chars")
-        val bytes = reply.toByteArray(Charsets.UTF_8)
+        writeJson(client, reply, 200)
+    }
+    /** Writes a JSON HTTP response. */
+    private fun writeJson(client: Socket, body: String, status: Int) {
+        val bytes = body.toByteArray(Charsets.UTF_8)
+        val reason = if (status == 401) "Unauthorized" else "OK"
         val writer = client.getOutputStream()
         writer.write(
-            ("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" +
+            ("HTTP/1.1 $status $reason\r\nContent-Type: application/json\r\n" +
                 "Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
         )
         writer.write(bytes)

@@ -34,6 +34,7 @@ import com.tumbil.app.ui.theme.Space
 import com.tumbil.core.bridge.ThreadKeyRules
 import com.tumbil.app.agent.accessibility.ScreenCapture
 import com.tumbil.core.bridge.BridgeHost
+import com.tumbil.core.bridge.BridgeHostRules
 
 /** Remembered facts and links, with their manager. */
 @Composable
@@ -240,7 +241,10 @@ fun LearningSection(container: AppContainer) {
 @Composable
 fun BridgeSection(container: AppContainer) {
     var url by rememberSaveable { mutableStateOf(container.agentSettings.bridgeUrl()) }
+    var token by rememberSaveable { mutableStateOf(container.agentSettings.bridgeToken()) }
     var result by remember { mutableStateOf<String?>(null) }
+    var diagnostics by remember { mutableStateOf<String?>(null) }
+    var lastSyncAt by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var probe by remember { mutableStateOf(0) }
     var reachable by remember { mutableStateOf<Boolean?>(null) }
@@ -268,6 +272,13 @@ fun BridgeSection(container: AppContainer) {
             value = url,
             onValueChange = { url = it },
             label = { Text("Bridge URL") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it },
+            label = { Text("Bridge token (optional)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -321,27 +332,32 @@ fun BridgeSection(container: AppContainer) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BusyButton(text = "Sync now", busy = busy, onClick = {
                 container.agentSettings.saveBridgeUrl(url)
+                container.agentSettings.saveBridgeToken(token)
                 busy = true
                 result = null
+                diagnostics = null
                 scope.launch {
-                    val host = if (url.contains("38572")) BridgeHost.KATANA else BridgeHost.ORCA
-                    val prefix = if (host == BridgeHost.KATANA) "katana" else "orca"
-                    val client = McpClient(url.trim(), "")
+                    val host = BridgeHostRules.hostForUrl(url)
+                    val prefix = BridgeHostRules.prefix(host)
+                    val client = McpClient(url.trim(), token.trim().ifBlank { null })
                     result = client.initialize().fold(
                         { name ->
-                            val call = client.callTool("$prefix.threads", JsonObject(emptyMap()))
+                            val call = client.callTool(BridgeHostRules.threadsTool(host), JsonObject(emptyMap()))
                             val text = call.getOrNull()?.text().orEmpty()
                             val report = container.bridgeSync.sync(
                                 text.lines(),
                                 container.repositories.data.value.stock.map { it.name },
                             )
                             // Events are re-served after a restart until acknowledged.
-                            if (report.failed == 0 && host == BridgeHost.ORCA) {
-                                client.callTool("orca.ack", JsonObject(emptyMap()))
+                            val ack = BridgeHostRules.ackTool(host)
+                            if (report.failed == 0 && ack != null) {
+                                client.callTool(ack, JsonObject(emptyMap()))
                             }
-                            val diagnostics = client.callTool("$prefix.diagnostics", JsonObject(emptyMap()))
+                            val diagnosticsText = client.callTool(BridgeHostRules.diagnosticsTool(host), JsonObject(emptyMap()))
                                 .getOrNull()?.text().orEmpty()
-                            val threadKey = diagnostics.substringAfter("thread=", "")
+                            diagnostics = diagnosticsText
+                            lastSyncAt = java.time.Instant.now().toString()
+                            val threadKey = diagnosticsText.substringAfter("thread=", "")
                                 .substringBefore(' ')
                                 .takeIf { it.isNotBlank() && it != "none" }
                             val threadUrl = threadKey?.let { ThreadKeyRules.threadUrl(it) }
@@ -349,23 +365,31 @@ fun BridgeSection(container: AppContainer) {
                         },
                         { error ->
                             val hostName = if (host == BridgeHost.KATANA) "Facebook" else "Messenger"
-                            "Could not reach the bridge - open $hostName on this phone " +
-                                "and sync again (${error.message})"
+                            val msg = error.message.orEmpty()
+                            if (msg.contains("401") || msg.contains("Unauthorized", ignoreCase = true)) {
+                                "Bridge token mismatch - set the same token in Tumbil and the bridge."
+                            } else {
+                                "Could not reach the bridge - open $hostName on this phone and sync again ($msg)"
+                            }
                         },
                     )
                     busy = false
                 }
             })
-            TextButton(onClick = { container.agentSettings.saveBridgeUrl(url); result = "Saved" }) {
-                Text("Save URL")
-            }
+            TextButton(onClick = {
+                container.agentSettings.saveBridgeUrl(url)
+                container.agentSettings.saveBridgeToken(token)
+                result = "Saved"
+            }) { Text("Save") }
         }
         result?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        lastSyncAt?.let {
+            Text("Last sync: $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        diagnostics?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

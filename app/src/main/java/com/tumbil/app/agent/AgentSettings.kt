@@ -95,6 +95,14 @@ class AgentSettings(context: Context) {
         prefs.edit().putString(KEY_BRIDGE_URL, url.trim()).apply()
     }
 
+    /** Returns the bridge MCP bearer token (empty when unset). */
+    fun bridgeToken(): String = prefs.getString(KEY_BRIDGE_TOKEN, "").orEmpty()
+
+    /** Saves the bridge MCP bearer token. */
+    fun saveBridgeToken(token: String) {
+        prefs.edit().putString(KEY_BRIDGE_TOKEN, token.trim()).apply()
+    }
+
     private val mcpJson = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -171,6 +179,7 @@ class AgentSettings(context: Context) {
         const val KEY_MCP_URL = "mcp_url"
         const val KEY_MCP_SERVERS = "mcp_servers"
         const val KEY_BRIDGE_URL = "bridge_url"
+        const val KEY_BRIDGE_TOKEN = "bridge_token"
 
         /** Loopback default of the bridge module. */
         const val DEFAULT_BRIDGE_URL = "http://127.0.0.1:38571"

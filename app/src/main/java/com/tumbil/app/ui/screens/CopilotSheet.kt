@@ -84,8 +84,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** One line in the Copilot transcript. */
-private data class ChatLine(val text: String, val fromUser: Boolean)
 
 /**
  * The on-device Copilot.
@@ -535,139 +533,55 @@ fun CopilotSheet(
             }
         }
 
-        if (plan.isNotEmpty()) {
-            TicketCard {
-                Text("Plan", style = MaterialTheme.typography.titleMedium)
-                plan.forEach { step ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            when {
-                                step.failed -> "\u00d7"
-                                step.done -> "\u2713"
-                                else -> "\u2022"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = when {
-                                step.failed -> MaterialTheme.tumbilColors().danger
-                                step.done -> MaterialTheme.tumbilColors().success
-                                else -> MaterialTheme.colorScheme.primary
-                            },
-                        )
-                        Spacer(Modifier.width(Space.sm))
-                        Text(
-                            step.label,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        StatusPill(
-                            when {
-                                step.failed -> "failed"
-                                step.done -> "done"
-                                else -> "waiting"
-                            },
-                        )
-                    }
-                }
-            }
-        }
+        if (plan.isNotEmpty()) PlanCard(plan)
 
         if (proposals.isNotEmpty()) {
-            TicketCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Waiting for you", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.weight(1f))
-                    Stamp("approval", rotate = 4f)
-                }
-                proposals.forEach { proposal ->
-                    Text(proposal.summary, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        ProposalPreview.describe(proposal, data),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        Button(onClick = {
-                            val executed = runCatching { container.agent.approve(proposal.id) }.getOrNull()
-                            if (executed == null) {
-                                appendLine("Could not run it.", false)
-                            } else {
-                                appendLine(executed.result ?: "Done.", false)
-                                if (plan.isNotEmpty()) {
-                                    plan = plan.dropLast(1) + plan.last().copy(
-                                        done = true,
-                                        failed = executed.status == ProposalStatus.FAILED,
-                                    )
-                                }
-                                val pending = resume
-                                if (pending != null && pending.proposalId == proposal.id) {
-                                    resume = null
-                                    val approvedCall = CopilotCall(
-                                        proposal.toolName,
-                                        proposal.arguments,
-                                        mutating = true,
-                                    )
-                                    val approvedResult = executed.result ?: "Done."
-                                    pending.guard.onToolOutcome(
-                                        approvedCall,
-                                        approvedResult,
-                                        executed.status == ProposalStatus.FAILED,
-                                    )
-                                    runLoop(
-                                        pending.question,
-                                        pending.guard.appendScratch(
-                                            pending.scratch,
-                                            approvedCall,
-                                            approvedResult,
-                                        ),
-                                        pending.guard,
-                                    )
-                                }
-                            }
-                        }) { Text("Approve") }
-                        TextButton(onClick = { container.agent.reject(proposal.id) }) { Text("Reject") }
+            ProposalsCard(
+                proposals = proposals,
+                data = data,
+                onApprove = { proposal ->
+                    val executed = runCatching { container.agent.approve(proposal.id) }.getOrNull()
+                    if (executed == null) {
+                        appendLine("Could not run it.", false)
+                    } else {
+                        appendLine(executed.result ?: "Done.", false)
+                        if (plan.isNotEmpty()) {
+                            plan = plan.dropLast(1) + plan.last().copy(
+                                done = true,
+                                failed = executed.status == ProposalStatus.FAILED,
+                            )
+                        }
+                        val pending = resume
+                        if (pending != null && pending.proposalId == proposal.id) {
+                            resume = null
+                            val approvedCall = CopilotCall(proposal.toolName, proposal.arguments, mutating = true)
+                            val approvedResult = executed.result ?: "Done."
+                            pending.guard.onToolOutcome(approvedCall, approvedResult, executed.status == ProposalStatus.FAILED)
+                            runLoop(
+                                pending.question,
+                                pending.guard.appendScratch(pending.scratch, approvedCall, approvedResult),
+                                pending.guard,
+                            )
+                        }
                     }
-                }
-            }
+                },
+                onReject = { container.agent.reject(it.id) },
+            )
         }
 
-        val learned = PatternLearning.suggestions(
-            PatternLearning.learn(data.agentRuns, data.proposals),
-        )
+        val learned = PatternLearning.suggestions(PatternLearning.learn(data.agentRuns, data.proposals))
         val chips = (suggestions + learned).distinct().take(6)
-        if (chips.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                chips.forEach { suggestion ->
-                    AssistChip(onClick = { send(suggestion) }, label = { Text(suggestion) })
-                }
-            }
-        }
-
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            items(snippets, key = { it.id }) { snippet ->
-                AssistChip(onClick = { input = snippet.body }, label = { Text(snippet.title) })
-            }
-            if (snippets.isNotEmpty()) {
-                item {
-                    AssistChip(onClick = { showManagePrompts = true }, label = { Text("Manage") })
-                }
-            }
-            if (input.isNotBlank()) {
-                item {
-                    AssistChip(
-                        onClick = { showSavePrompt = true },
-                        label = { Text("Save prompt") },
-                        leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                    )
-                }
-            }
-        }
+        SuggestionChips(chips = chips, onPick = { send(it) })
+        PromptChips(
+            snippets = snippets,
+            input = input,
+            onInput = { input = it },
+            onManage = { showManagePrompts = true },
+            onSave = { showSavePrompt = true },
+        )
 
         hint?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         if (container.undoJournal.canUndo()) {
             TextButton(onClick = {
@@ -679,21 +593,13 @@ fun CopilotSheet(
             }) { Text("Undo: ${container.undoJournal.labels().firstOrNull()?.take(36).orEmpty()}") }
         }
 
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                placeholder = { Text("Ask Tumbil\u2026") },
-                modifier = Modifier.weight(1f).testTag("copilot-input"),
-                maxLines = 4,
-            )
-            IconButton(onClick = { speakReplies = !speakReplies }) {
-                Icon(
-                    if (speakReplies) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
-                    contentDescription = if (speakReplies) "Mute replies" else "Speak replies",
-                )
-            }
-            IconButton(onClick = {
+        CopilotInputRow(
+            input = input,
+            onInput = { input = it },
+            busy = busy,
+            speakReplies = speakReplies,
+            onToggleSpeak = { speakReplies = !speakReplies },
+            onMic = {
                 if (androidx.core.content.ContextCompat.checkSelfPermission(
                         context,
                         android.Manifest.permission.RECORD_AUDIO,
@@ -703,84 +609,12 @@ fun CopilotSheet(
                 } else {
                     micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                 }
-            }) { Icon(Icons.Outlined.Mic, contentDescription = "Speak") }
-            IconButton(enabled = input.isNotBlank() && !busy, onClick = { send(input) }) {
-                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send")
-            }
-        }
-    }
-
-    if (showSavePrompt) {
-        var title by rememberSaveable { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showSavePrompt = false },
-            title = { Text("Save prompt") },
-            text = {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Title") },
-                    singleLine = true,
-                )
             },
-            confirmButton = {
-                TextButton(
-                    enabled = title.isNotBlank(),
-                    onClick = {
-                        container.promptLibrary.save(title, input)
-                        showSavePrompt = false
-                    },
-                ) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSavePrompt = false }) { Text("Cancel") }
-            },
+            onSend = { send(input) },
         )
     }
 
-    if (showManagePrompts) {
-        AlertDialog(
-            onDismissRequest = { showManagePrompts = false },
-            title = { Text("Prompts") },
-            text = {
-                Column {
-                    snippets.forEach { snippet ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                snippet.title,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            TextButton(onClick = {
-                                container.promptLibrary.delete(snippet.id)
-                            }) { Text("Delete") }
-                        }
-                    }
-                    if (snippets.isEmpty()) Text("No saved prompts.")
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showManagePrompts = false }) { Text("Close") }
-            },
-        )
-    }
+    if (showSavePrompt) SavePromptDialog(initial = input, container = container) { showSavePrompt = false }
+    if (showManagePrompts) ManagePromptsDialog(snippets = snippets, container = container) { showManagePrompts = false }
 }
 
-/** Tool calls allowed per Copilot question. */
-/** Conversation state needed to resume after an approval. */
-private data class Resume(
-    val question: String,
-    val scratch: String,
-    val proposalId: String,
-    val guard: CopilotLoopGuard = CopilotLoopGuard(),
-)
-
-/** One visible step of the agent's plan. */
-private data class PlanStep(val label: String, val done: Boolean = false, val failed: Boolean = false)
-
-/** An MCP call waiting for the operator's confirmation. */
-private data class McpPrompt(
-    val name: String,
-    val decision: CompletableDeferred<Boolean>,
-)

@@ -91,7 +91,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** One recommended next action. */
-private data class NextAction(
+internal data class NextAction(
     val title: String,
     val detail: String,
     val action: String,
